@@ -1,4 +1,4 @@
-# DuoFrame Studio v1.4.1
+# DuoFrame Studio v1.5
 
 Una toma. Dos formatos. Listo para publicar.
 
@@ -39,3 +39,10 @@ presenta con PeerJS; ningún video se sube a un servidor.
 - Todo en una pantalla sin scroll ni desplegables; QR centrado.
 - Filtros superpuestos sobre la imagen; botón «Cero» regresa los ajustes.
 - Pausar/reanudar la grabación en el mismo archivo para ajustar o cambiar de toma.
+
+## v1.5
+- Calidad máxima: cámara pedida en 4K ideal, envío hasta 16 Mbps, guardado 2560×1440 / 1440×2560 en Máxima, badge con resolución y Mbps reales.
+- 19 filtros/LUTs (Noir, Vintage, Neón, Atardecer, Bosque, Océano, Rosa, Dorado, Suave, HDR, Retro, Cyber, Película…) con tinte y viñeta.
+- Ajustes: brillo, contraste, color, temperatura, tinte, viñeta, sombras, luces, nitidez.
+- Título movible con flechas, fondo negro / sin fondo / contorno, 5 tipografías, texto extra y marca.
+- Editor post-grabación con pestañas Color/Texto/Editor: subtítulos por líneas o SRT (o desde el guion) con tamaño/posición/estilo, corte, corrección de color, exportar duo o sin cambios.

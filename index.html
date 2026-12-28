@@ -119,13 +119,24 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
 .mini2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .switch{margin-top:7px;font-size:.84rem}
 .mini3 label{margin-top:4px}
+/* ===== v1.5 ===== */
+.chips{max-width:94%;overflow-x:auto;justify-content:flex-start;padding:4px;scrollbar-width:thin}
+.chip{flex:0 0 auto}
+#qualityBadge{position:absolute;right:14px;top:12px;z-index:7;background:rgba(0,0,0,.65);padding:5px 12px;border-radius:999px;font-size:.75rem;font-weight:800}
+.tabs{display:flex;gap:6px;margin:10px 0 4px}
+.tabs button{flex:1;padding:9px 2px;font-size:.88rem}
+.tabs button.active{background:linear-gradient(135deg,var(--acc),#00b8ff);color:#04241a;border:0}
+.tabPane{display:none}.tabPane.open{display:block}
+.arrows{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.arrows button{padding:9px 0;font-size:1rem}
+textarea{resize:none}
 </style>
 </head>
 <body>
 <header>
   <div class="logo">Duo<span>Frame</span> Studio</div>
   <div class="tag">Una toma. Dos formatos. Listo para publicar.</div>
-  <div class="ver">v1.4.1 prototipo</div>
+  <div class="ver">v1.5 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -144,10 +155,16 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
       <button class="lensBtn" data-lens="main">1×</button>
       <button class="lensBtn" data-lens="tele">Tele</button>
     </div>
-    <p class="small" style="margin-top:8px">1× es la principal. 0.5× abre mucho más el encuadre. Cambia con el cel ya conectado.</p>
-    <div class="stack">
-      <button id="localCamBtn">🎥 Usar cámara de esta PC</button>
-      <button id="demoBtn" class="ghost">▶ Probar sin cámara (demo)</button>
+    <label>Calidad de guardado</label>
+    <input type="hidden" id="quality" value="max">
+    <div class="seg" data-seg="quality">
+      <button data-value="hd">HD</button>
+      <button data-value="fhd">Full HD</button>
+      <button class="active" data-value="max">Máxima</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="localCamBtn">🎥 Cámara PC</button>
+      <button id="demoBtn" class="ghost">▶ Demo</button>
     </div>
     <label>🎙 Audio de dónde</label>
     <input type="hidden" id="audioSource" value="phone">
@@ -163,9 +180,10 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
 
   <section class="centerCol">
     <div class="stage">
-      <canvas id="hPrev" width="1280" height="720"></canvas>
+      <canvas id="hPrev" width="2560" height="1440"></canvas>
       <div class="hlabel">16:9 · YouTube / Facebook</div>
-      <div class="vwrap"><canvas id="vPrev" width="720" height="1280"></canvas><span>9:16 · TikTok / Reels / Shorts</span></div>
+      <div id="qualityBadge">Sin cámara</div>
+      <div class="vwrap"><canvas id="vPrev" width="1440" height="2560"></canvas><span>9:16 · TikTok / Reels / Shorts</span></div>
       <div id="prompter"><div id="prompterText"></div></div>
       <div id="orientWarn">🔄 Acuesta el celular en horizontal</div>
       <div id="countdown">3</div>
@@ -177,6 +195,19 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
       <button class="chip" data-filter="frio">Frío</button>
       <button class="chip" data-filter="cine">Cine</button>
       <button class="chip" data-filter="bn">B/N</button>
+      <button class="chip" data-filter="noir">Noir</button>
+      <button class="chip" data-filter="vintage">Vintage</button>
+      <button class="chip" data-filter="neon">Neón</button>
+      <button class="chip" data-filter="atardecer">Atardecer</button>
+      <button class="chip" data-filter="bosque">Bosque</button>
+      <button class="chip" data-filter="oceano">Océano</button>
+      <button class="chip" data-filter="rosa">Rosa</button>
+      <button class="chip" data-filter="dorado">Dorado</button>
+      <button class="chip" data-filter="suave">Suave</button>
+      <button class="chip" data-filter="hdr">HDR</button>
+      <button class="chip" data-filter="retro">Retro</button>
+      <button class="chip" data-filter="cyber">Cyber</button>
+      <button class="chip" data-filter="pelicula">Película</button>
       </div>
       <div class="controls">
         <button class="rec" id="recBtn" disabled>● GRABAR</button>
@@ -192,7 +223,7 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
   </section>
 
   <section class="card">
-    <h2>🎬 2. Encuadre y guion</h2>
+    <h2>🎬 2. Encuadre</h2>
     <div class="mini3">
       <div><label>Encuadre ↔</label><input type="range" id="offX" min="-50" max="50" value="0"></div>
       <div><label>Encuadre ↕</label><input type="range" id="offY" min="-50" max="50" value="0"></div>
@@ -202,44 +233,115 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
       <div class="switch"><span>Fondo borroso</span><input type="checkbox" id="fitBlur"></div>
       <div class="switch"><span>Cuenta 3-2-1</span><input type="checkbox" id="countToggle" checked></div>
     </div>
-    <label>Tu guion (teleprompter)</label>
-    <textarea id="script" rows="3" placeholder="Pega aquí tu guion…&#10;&#10;Ejemplo: Tengo 46 años, trabajo de día y de noche creo contenido. Hoy les cuento…"></textarea>
-    <div class="mini2">
-      <div><label>Velocidad guion</label><input type="range" id="promptSpeed" min="1" max="10" value="4"></div>
-      <div><label>Letra guion</label><input type="range" id="promptSize" min="20" max="64" value="34"></div>
+    <div class="tabs">
+      <button class="active" data-tab="color">🎨 Color</button>
+      <button data-tab="texto">✍ Texto</button>
+      <button data-tab="editor">✂ Editor</button>
     </div>
-    <div class="row" style="margin-top:8px">
-      <button id="promptPlay">▶ Leer guion</button>
-      <button id="promptReset">↺ Reiniciar</button>
-    </div>
-    <div class="switch"><span>Espejo cristal teleprompter</span><input type="checkbox" id="promptMirror"></div>
 
-    <h2 style="margin-top:14px">✂️ 3. Editor rápido</h2>
-    <label>Cargar video existente</label>
-    <input type="file" id="loadFile" accept="video/*">
-    <div class="mini2">
-      <div><label>Cortar inicio</label><input type="range" id="trimStart" min="0" max="60" step="0.1" value="0"></div>
-      <div><label>Cortar final</label><input type="range" id="trimEnd" min="0" max="60" step="0.1" value="60"></div>
+    <div class="tabPane open" id="pane-color">
+      <p class="small">Filtros/LUTs: los botones sobre la imagen. Aquí el ajuste fino, en vivo y al exportar.</p>
+      <div class="mini3">
+        <div><label>Brillo</label><input type="range" id="bright" min="50" max="150" value="100"></div>
+        <div><label>Contraste</label><input type="range" id="contrast" min="50" max="160" value="100"></div>
+        <div><label>Color</label><input type="range" id="saturate" min="0" max="220" value="100"></div>
+      </div>
+      <div class="mini3">
+        <div><label>Temperatura</label><input type="range" id="temp" min="-50" max="50" value="0"></div>
+        <div><label>Tinte</label><input type="range" id="tint" min="-40" max="40" value="0"></div>
+        <div><label>Viñeta</label><input type="range" id="vignette" min="0" max="80" value="0"></div>
+      </div>
+      <div class="mini3">
+        <div><label>Sombras</label><input type="range" id="shadows" min="-40" max="40" value="0"></div>
+        <div><label>Luces</label><input type="range" id="highlights" min="-40" max="40" value="0"></div>
+        <div><label>Nitidez</label><input type="range" id="sharp" min="0" max="50" value="0"></div>
+      </div>
+      <button id="resetColorBtn" style="width:100%;margin-top:12px">↺ Color en cero</button>
+      <p class="small" style="margin-top:10px">El filtro que ves queda grabado. Al exportar editado puedes sumar corrección de color encima.</p>
     </div>
-    <p class="small" id="trimInfo">Graba o carga un video para editar.</p>
-    <label>Título grande en pantalla</label>
-    <input id="titleText" placeholder="Ej. Streamer a los 46 🔥">
-    <input type="hidden" id="titlePos" value="top">
-    <input type="hidden" id="filterSel" value="normal">
-    <label>Título: posición</label>
-    <div class="seg" data-seg="titlePos">
-      <button class="active" data-value="top">Arriba</button>
-      <button data-value="bottom">Abajo</button>
+
+    <div class="tabPane" id="pane-texto">
+      <label>Tu guion (teleprompter)</label>
+      <textarea id="script" rows="3" placeholder="Pega aquí tu guion…"></textarea>
+      <div class="mini2">
+        <div><label>Velocidad guion</label><input type="range" id="promptSpeed" min="1" max="10" value="4"></div>
+        <div><label>Letra guion</label><input type="range" id="promptSize" min="20" max="64" value="34"></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="promptPlay">▶ Leer guion</button>
+        <button id="promptReset">↺ Reiniciar</button>
+      </div>
+      <div class="switch"><span>Espejo cristal teleprompter</span><input type="checkbox" id="promptMirror"></div>
+      <label>Título grande</label>
+      <input id="titleText" placeholder="Ej. Streamer a los 46 🔥">
+      <input type="hidden" id="filterSel" value="normal">
+      <input type="hidden" id="titleStyle" value="bg">
+      <input type="hidden" id="titleFont" value="fuerte">
+      <label>Mover título con flechas</label>
+      <div class="arrows">
+        <button data-move="left">◀</button><button data-move="right">▶</button>
+        <button data-move="up">▲</button><button data-move="down">▼</button>
+      </div>
+      <div class="mini2">
+        <div><label>Tamaño título</label><input type="range" id="titleSize" min="50" max="160" value="100"></div>
+        <div><label>Texto extra tamaño</label><input type="range" id="text2Size" min="50" max="160" value="100"></div>
+      </div>
+      <label>Estilo del título</label>
+      <div class="seg" data-seg="titleStyle">
+        <button class="active" data-value="bg">Fondo negro</button>
+        <button data-value="none">Sin fondo</button>
+        <button data-value="outline">Contorno</button>
+      </div>
+      <label>Tipografía</label>
+      <div class="seg" data-seg="titleFont">
+        <button class="active" data-value="fuerte">Fuerte</button>
+        <button data-value="moderna">Moderna</button>
+        <button data-value="elegante">Elegante</button>
+        <button data-value="divertida">Divertida</button>
+        <button data-value="mono">Mono</button>
+      </div>
+      <label>Texto extra (abajo izquierda)</label>
+      <input id="text2" placeholder="Ej. Día 12 creando contenido">
+      <label>Superposición (marca / usuario)</label>
+      <input id="overlayText" placeholder="@richyto777">
     </div>
-    <div class="mini3">
-      <div><label>Brillo</label><input type="range" id="bright" min="60" max="140" value="100"></div>
-      <div><label>Contraste</label><input type="range" id="contrast" min="60" max="140" value="100"></div>
-      <div><label>Color</label><input type="range" id="saturate" min="0" max="200" value="100"></div>
+
+    <div class="tabPane" id="pane-editor">
+      <label>Cargar video existente</label>
+      <input type="file" id="loadFile" accept="video/*">
+      <div class="mini2">
+        <div><label>Cortar inicio</label><input type="range" id="trimStart" min="0" max="60" step="0.1" value="0"></div>
+        <div><label>Cortar final</label><input type="range" id="trimEnd" min="0" max="60" step="0.1" value="60"></div>
+      </div>
+      <p class="small" id="trimInfo">Graba o carga un video para editar.</p>
+      <label>Subtítulos (una línea por subtítulo, o pega un SRT)</label>
+      <textarea id="subs" rows="4" placeholder="Tengo 46 años&#10;Trabajo de día&#10;Y de noche creo contenido"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button id="subsFromScript">📜 Usar mi guion</button>
+        <button id="subsClear">Borrar</button>
+      </div>
+      <div class="mini2">
+        <div><label>Tamaño subtítulos</label><input type="range" id="subSize" min="50" max="180" value="100"></div>
+        <div><label>Posición subtítulos</label>
+          <input type="hidden" id="subPos" value="bottom">
+          <div class="seg" data-seg="subPos">
+            <button class="active" data-value="bottom">Abajo</button>
+            <button data-value="middle">Centro</button>
+          </div>
+        </div>
+      </div>
+      <input type="hidden" id="subStyle" value="bg">
+      <label>Estilo subtítulos</label>
+      <div class="seg" data-seg="subStyle">
+        <button class="active" data-value="bg">Fondo negro</button>
+        <button data-value="none">Sin fondo</button>
+        <button data-value="outline">Contorno</button>
+      </div>
+      <button class="primary" id="exportBtn" style="width:100%;margin-top:12px" disabled>⬇ Exportar editado (vertical + horizontal)</button>
+      <button id="exportCleanBtn" style="width:100%;margin-top:8px" disabled>⬇ Exportar sin cambios (para otro programa)</button>
+      <progress id="exportProg" max="100" value="0"></progress>
+      <p class="small" style="margin-top:8px">La exportación tarda lo que dura el clip. No cierres esta pestaña.</p>
     </div>
-    <label>Superposición (marca / usuario)</label>
-    <input id="overlayText" placeholder="@richyto777">
-    <button class="primary" id="exportBtn" style="width:100%;margin-top:10px" disabled>⬇ Exportar editado (duo)</button>
-    <progress id="exportProg" max="100" value="0"></progress>
   </section>
 </main>
 
@@ -256,6 +358,8 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
       <button class="lensBtn" data-lens="main">1×<br><small>principal</small></button>
       <button class="lensBtn" data-lens="tele">Tele<br><small>acercamiento</small></button>
     </div>
+    <label>Zoom del lente</label>
+    <input type="range" id="camZoom" min="1" max="5" step="0.1" value="1">
     <label>Cuál cámara (todas)</label>
     <select id="camSelect"><option value="">Trasera principal (automática)</option></select>
     <div class="row">
@@ -270,7 +374,7 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
   </div>
 </div>
 
-<footer>DuoFrame Studio v1.4.1 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
+<footer>DuoFrame Studio v1.5 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
@@ -294,6 +398,10 @@ let recording=false, recorders=[], recChunks={h:[],v:[]}, recStart=0, timerInt=n
 let dirHandle=null, lastBlobs=null, lastDuration=0, editBlob=null, editDuration=0, exporting=false;
 let mirrorOn=false, pcAudioStream=null, audioCtx=null, analyser=null, editFromRecording=false;
 let paused=false, recElapsed=0, segmentStart=0;
+let titleX=50, titleY=6;
+const QUALITY={hd:{h:[1280,720],v:[720,1280],bps:[9000000,7000000]},fhd:{h:[1920,1080],v:[1080,1920],bps:[14000000,11000000]},max:{h:[2560,1440],v:[1440,2560],bps:[20000000,16000000]}};
+function quality(){return QUALITY[$('quality')?$('quality').value:'max']||QUALITY.max;}
+function applyQuality(){const q=quality();$('hPrev').width=q.h[0];$('hPrev').height=q.h[1];$('vPrev').width=q.v[0];$('vPrev').height=q.v[1];}
 
 function makeCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<6;i++)s+=A[Math.floor(Math.random()*A.length)];return s;}
 
@@ -323,7 +431,14 @@ function drawCover(ctx,vid,W,H,opts){
     try{ctx.drawImage(vid,sx,sy,cw,ch,0,0,W,H);}catch(e){}
   }
   ctx.restore();
-  if(opts.title)drawTitle(ctx,W,H,opts.title,opts.titlePos||"top");
+  if(opts.tint){ctx.save();ctx.globalCompositeOperation="overlay";ctx.fillStyle=opts.tint;ctx.fillRect(0,0,W,H);ctx.restore();}
+  const vig=(opts.vignette||0)/100;
+  if(vig>0){ctx.save();const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.35,W/2,H/2,Math.max(W,H)*0.72);
+    g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,"+(0.75*vig)+")");
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.restore();}
+  if(opts.title)drawTitle(ctx,W,H,opts.title,opts);
+  if(opts.text2)drawText2(ctx,W,H,opts.text2,opts);
+  if(opts.subtitle)drawSubtitle(ctx,W,H,opts.subtitle,opts);
   if(opts.overlay)drawOverlay(ctx,W,H,opts.overlay);
 }
 function wrapLines(ctx,text,maxW){
@@ -332,16 +447,35 @@ function wrapLines(ctx,text,maxW){
     if(ctx.measureText(t).width>maxW&&line){lines.push(line);line=w;}else line=t;}
   if(line)lines.push(line);return lines.slice(0,3);
 }
-function drawTitle(ctx,W,H,text,pos){
-  const fs=Math.round(W*0.062);
-  ctx.save();ctx.font="900 "+fs+"px system-ui,sans-serif";ctx.textAlign="center";
-  const lines=wrapLines(ctx,text,W*0.88), lh=fs*1.18, bh=lines.length*lh+fs*0.7;
-  const y=pos==="top"?H*0.045:H-bh-H*0.045;
-  ctx.fillStyle="rgba(0,0,0,.62)";
-  ctx.beginPath();ctx.roundRect(W*0.04,y,W*0.92,bh,fs*0.35);ctx.fill();
-  ctx.fillStyle="#fff";ctx.textBaseline="top";
-  lines.forEach((l,i)=>ctx.fillText(l,W/2,y+fs*0.35+i*lh));
-  ctx.restore();
+const FONTS={fuerte:"900 %spx 'Arial Black',system-ui,sans-serif",moderna:"700 %spx 'Segoe UI',system-ui,sans-serif",elegante:"700 %spx Georgia,serif",divertida:"800 %spx 'Comic Sans MS',system-ui,sans-serif",mono:"800 %spx Consolas,monospace"};
+function fontFor(name,fs){return (FONTS[name]||FONTS.fuerte).replace("%s",fs);}
+function drawStyledText(ctx,W,H,text,cx,y,fs,style,fontName,align){
+  ctx.save();ctx.font=fontFor(fontName,fs);ctx.textAlign=align||"center";ctx.textBaseline="top";
+  const lines=wrapLines(ctx,text,W*0.9),lh=fs*1.18;
+  const maxW=Math.max(...lines.map(l=>ctx.measureText(l).width));
+  const bx=(align==="left"?cx:cx-maxW/2)-fs*0.45,bw=maxW+fs*0.9,bh=lines.length*lh+fs*0.6;
+  if(style==="bg"){ctx.fillStyle="rgba(0,0,0,.66)";ctx.beginPath();ctx.roundRect(bx,y,bw,bh,fs*0.32);ctx.fill();}
+  lines.forEach((l,i)=>{
+    const lx=align==="left"?cx+fs*0.0:cx, ly=y+fs*0.3+i*lh;
+    if(style==="outline"){ctx.lineWidth=Math.max(3,fs*0.14);ctx.strokeStyle="#000";ctx.strokeText(l,lx,ly);ctx.fillStyle="#fff";ctx.fillText(l,lx,ly);}
+    else if(style==="none"){ctx.shadowColor="rgba(0,0,0,.85)";ctx.shadowBlur=fs*0.22;ctx.fillStyle="#fff";ctx.fillText(l,lx,ly);}
+    else{ctx.fillStyle="#fff";ctx.fillText(l,lx,ly);}
+  });
+  ctx.restore();return bh;
+}
+function drawTitle(ctx,W,H,text,opts){
+  const fs=Math.round(W*0.062*((opts.titleSize||100)/100));
+  drawStyledText(ctx,W,H,text,W*(opts.titleX!=null?opts.titleX:50)/100,H*(opts.titleY!=null?opts.titleY:6)/100,fs,opts.titleStyle||"bg",opts.titleFont||"fuerte","center");
+}
+function drawText2(ctx,W,H,text,opts){
+  const fs=Math.round(W*0.04*((opts.text2Size||100)/100));
+  ctx.save();ctx.font=fontFor(opts.titleFont||"moderna",fs);const tw=ctx.measureText(text).width;ctx.restore();
+  drawStyledText(ctx,W,H,text,W*0.04+tw/2,H*0.90,fs,"bg",opts.titleFont||"moderna","center");
+}
+function drawSubtitle(ctx,W,H,text,opts){
+  const fs=Math.round(W*0.045*((opts.subSize||100)/100));
+  const y=opts.subPos==="middle"?H*0.46:H*0.84;
+  drawStyledText(ctx,W,H,text,W/2,y,fs,opts.subStyle||"bg","moderna","center");
 }
 function drawOverlay(ctx,W,H,text){
   const fs=Math.round(W*0.04);
@@ -349,15 +483,23 @@ function drawOverlay(ctx,W,H,text){
   ctx.shadowColor="rgba(0,0,0,.8)";ctx.shadowBlur=8;ctx.fillStyle="#fff";
   ctx.fillText(text,W*0.96,H*0.975);ctx.restore();
 }
+function lookOpts(){
+  const lut=LUTS[$("filterSel").value]||LUTS.normal;
+  return {filter:filterString(),tint:lut.tint||null,
+    vignette:Math.min(100,(lut.vignette||0)+(+$("vignette").value||0)),
+    title:$("titleText").value.trim(),titleX,titleY,titleStyle:$("titleStyle").value,
+    titleFont:$("titleFont").value,titleSize:+$("titleSize").value,
+    text2:$("text2").value.trim(),text2Size:+$("text2Size").value,
+    overlay:$("overlayText").value.trim()};
+}
 function frameOpts(extra){
   return Object.assign({offX:+$("offX").value,offY:+$("offY").value,zoom:+$("zoom").value,fitBlur:$("fitBlur").checked,mirror:mirrorOn},extra||{});
 }
 function previewLoop(){
   if(!isCam&&srcVideo.readyState>=2){
-    const live=frameOpts({filter:filterString(),title:$("titleText").value.trim(),
-      titlePos:$("titlePos").value,overlay:$("overlayText").value.trim()});
-    drawCover($("hPrev").getContext("2d"),srcVideo,1280,720,live);
-    drawCover($("vPrev").getContext("2d"),srcVideo,720,1280,live);
+    const live=frameOpts(lookOpts());
+    drawCover($("hPrev").getContext("2d"),srcVideo,$("hPrev").width,$("hPrev").height,live);
+    drawCover($("vPrev").getContext("2d"),srcVideo,$("vPrev").width,$("vPrev").height,live);
     updateAudioMeter();
     const portrait=srcVideo.videoWidth>0&&srcVideo.videoWidth<srcVideo.videoHeight;
     $("orientWarn").style.display=(portrait&&sourceKind!=="demo")?"block":"none";
@@ -376,6 +518,7 @@ function setSource(stream,kind,label){
 }
 function initStudio(){
   document.body.classList.add("studio");
+  applyQuality();
   roomCode=makeCode();
   $("roomCode").textContent=roomCode;
   const link=location.origin+location.pathname+"?cam="+roomCode;
@@ -388,6 +531,7 @@ function initStudio(){
   peer=new Peer("duoframe-"+roomCode.toLowerCase(),{debug:0});
   peer.on("call",call=>{
     call.answer();
+    startStats(call);
     call.on("stream",stream=>setSource(stream,"phone","📱 Celular conectado"));
     call.on("close",()=>setStatus("📱 El celular se desconectó. Escanea el QR otra vez.","err"));
     call.on("error",e=>setStatus("❌ Error de video: "+esc(String(e.message||e)),"err"));
@@ -399,11 +543,29 @@ function initStudio(){
   });
   previewLoop();
 }
+let statsInt=null,lastBytes=0,lastStatsT=0;
+function startStats(call){
+  if(statsInt)clearInterval(statsInt);
+  statsInt=setInterval(async()=>{
+    try{
+      const pc=call.peerConnection;if(!pc)return;
+      const stats=await pc.getStats();
+      stats.forEach(r=>{
+        if(r.type==="inbound-rtp"&&r.kind==="video"&&r.frameWidth){
+          const now=Date.now();let mbps="";
+          if(lastBytes&&now>lastStatsT)mbps=" · "+(((r.bytesReceived-lastBytes)*8)/((now-lastStatsT)/1000)/1000000).toFixed(1)+" Mbps";
+          lastBytes=r.bytesReceived;lastStatsT=now;
+          $("qualityBadge").textContent="📱 "+r.frameWidth+"×"+r.frameHeight+mbps;
+        }
+      });
+    }catch(e){}
+  },1500);
+}
 function initStudioRetry(){try{peer.destroy();}catch(e){} setTimeout(initStudio,400);}
 
 $("copyLink").onclick=async()=>{try{await navigator.clipboard.writeText($("camLink").value);$("copyLink").textContent="¡Copiado!";setTimeout(()=>$("copyLink").textContent="Copiar",1600);}catch(e){$("camLink").select();}};
 $("localCamBtn").onclick=async()=>{
-  try{const s=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1920},height:{ideal:1080}},audio:{echoCancellation:true,noiseSuppression:true}});
+  try{const s=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:3840},height:{ideal:2160},frameRate:{ideal:30}},audio:{echoCancellation:true,noiseSuppression:true}});
     setSource(s,"local","🎥 Cámara de esta PC");}
   catch(e){setStatus("❌ No pude abrir la cámara de la PC: "+esc(e.message),"err");}
 };
@@ -476,9 +638,32 @@ document.querySelectorAll(".seg").forEach(seg=>{
 $("resetBtn").onclick=()=>{
   $("offX").value=0;$("offY").value=0;$("zoom").value=100;$("fitBlur").checked=false;
   mirrorOn=false;$("mirrorBtn").classList.remove("active");$("mirrorBtn").textContent="🪞 Espejo";
-  resetLookAfterRecord();
+  titleX=50;titleY=6;resetColor();resetLookAfterRecord();
   setStatus("↺ Ajustes en cero: encuadre, zoom, filtro, brillo, contraste, color, título y espejo.","ok");
 };
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));
+  document.querySelectorAll(".tabPane").forEach(p=>p.classList.toggle("open",p.id==="pane-"+b.dataset.tab));
+});
+document.querySelectorAll("[data-move]").forEach(b=>b.onclick=()=>{
+  const m=b.dataset.move;
+  if(m==="left")titleX=Math.max(8,titleX-3);
+  if(m==="right")titleX=Math.min(92,titleX+3);
+  if(m==="up")titleY=Math.max(1,titleY-3);
+  if(m==="down")titleY=Math.min(88,titleY+3);
+});
+function resetColor(){
+  $("filterSel").value="normal";
+  ["bright","contrast","saturate"].forEach(id=>$(id).value=100);
+  ["temp","tint","vignette","shadows","highlights","sharp"].forEach(id=>$(id).value=0);
+  document.querySelectorAll("#filterChips .chip").forEach(c=>c.classList.toggle("active",c.dataset.filter==="normal"));
+}
+$("resetColorBtn").onclick=()=>{resetColor();setStatus("↺ Color en cero.","ok");};
+$("quality").addEventListener("change",()=>{
+  if(recording){setStatus("⚠️ La calidad se cambia antes de grabar.","err");return;}
+  applyQuality();
+  setStatus("🎥 Calidad de guardado: "+$("hPrev").width+"×"+$("hPrev").height+" horizontal · "+$("vPrev").width+"×"+$("vPrev").height+" vertical.","ok");
+});
 $("mirrorBtn").onclick=()=>{
   mirrorOn=!mirrorOn;
   $("mirrorBtn").classList.toggle("active",mirrorOn);
@@ -498,8 +683,8 @@ $("filterSel").onchange=()=>{
 };
 function resetLookAfterRecord(){
   /* El filtro/título ya quedaron grabados: el editor arranca limpio para no duplicarlos */
-  $("filterSel").value="normal";$("bright").value=100;$("contrast").value=100;$("saturate").value=100;
-  $("titleText").value="";$("overlayText").value="";
+  resetColor();
+  $("titleText").value="";$("overlayText").value="";$("text2").value="";
   document.querySelectorAll("#filterChips .chip").forEach(c=>c.classList.toggle("active",c.dataset.filter==="normal"));
 }
 
@@ -544,7 +729,7 @@ function startRecording(){
     rec.ondataavailable=e=>{if(e.data.size)recChunks[key].push(e.data);};
     rec.start(500);recorders.push(rec);
   };
-  try{mk($("hPrev"),"h",9000000);mk($("vPrev"),"v",7000000);}
+  try{const q=quality();mk($("hPrev"),"h",q.bps[0]);mk($("vPrev"),"v",q.bps[1]);}
   catch(e){setStatus("❌ No pude grabar: "+esc(e.message),"err");return;}
   recording=true;paused=false;recElapsed=0;segmentStart=Date.now();recStart=Date.now();
   $("recBtn").textContent="■ DETENER";
@@ -637,11 +822,35 @@ $("promptReset").onclick=()=>{promptRestart();promptApply();};
 ["script","promptSize","promptMirror"].forEach(id=>$(id).addEventListener("input",promptApply));
 
 /* ---- Editor rápido ---- */
+const LUTS={
+ normal:{f:""},vivo:{f:" saturate(1.4) contrast(1.1)"},
+ calido:{f:" sepia(.38) saturate(1.25)",tint:"rgba(255,150,50,.35)"},
+ frio:{f:" hue-rotate(18deg) saturate(1.12)",tint:"rgba(60,140,255,.30)"},
+ cine:{f:" contrast(1.2) saturate(.8) sepia(.2)",vignette:35},
+ bn:{f:" grayscale(1) contrast(1.08)"},
+ noir:{f:" grayscale(1) contrast(1.45) brightness(.92)",vignette:55},
+ vintage:{f:" sepia(.55) saturate(.75) contrast(.92) brightness(1.05)",vignette:30},
+ neon:{f:" saturate(1.9) contrast(1.25) hue-rotate(-12deg)",tint:"rgba(255,0,180,.28)"},
+ atardecer:{f:" sepia(.45) saturate(1.5) hue-rotate(-14deg)",tint:"rgba(255,110,40,.4)"},
+ bosque:{f:" saturate(1.35) hue-rotate(28deg) contrast(1.05)",tint:"rgba(30,160,70,.3)"},
+ oceano:{f:" saturate(1.3) hue-rotate(24deg)",tint:"rgba(0,150,220,.35)"},
+ rosa:{f:" saturate(1.25) brightness(1.06) hue-rotate(-18deg)",tint:"rgba(255,120,190,.32)"},
+ dorado:{f:" sepia(.5) saturate(1.45) contrast(1.08)",tint:"rgba(255,190,60,.38)"},
+ suave:{f:" brightness(1.08) contrast(.88) saturate(.9)"},
+ hdr:{f:" contrast(1.32) saturate(1.35) brightness(1.03)"},
+ retro:{f:" sepia(.4) saturate(.85) hue-rotate(-8deg) contrast(.95)",vignette:25},
+ cyber:{f:" saturate(1.7) contrast(1.3) hue-rotate(32deg)",tint:"rgba(0,230,255,.3)"},
+ pelicula:{f:" contrast(1.14) saturate(.88) sepia(.28)",vignette:42}
+};
 function filterString(){
-  const base="brightness("+$("bright").value+"%) contrast("+$("contrast").value+"%) saturate("+$("saturate").value+"%)";
-  const extra={normal:"",vivo:" saturate(1.35) contrast(1.08)",calido:" sepia(.35) saturate(1.2)",
-    frio:" hue-rotate(15deg) saturate(1.1)",cine:" contrast(1.18) saturate(.82) sepia(.18)",bn:" grayscale(1)"}[$("filterSel").value]||"";
-  return base+extra;
+  const temp=+$("temp").value,tint=+$("tint").value;
+  const bright=+$("bright").value+(+$("shadows").value)*0.4+(+$("highlights").value)*0.3;
+  const contrast=+$("contrast").value+(+$("sharp").value)*0.5;
+  const base="brightness("+bright+"%) contrast("+contrast+"%) saturate("+$("saturate").value+"%)"+
+    (temp>0?" sepia("+(temp/130)+")":temp<0?" hue-rotate("+(-temp*0.5)+"deg)":"")+
+    (tint?" hue-rotate("+tint+"deg)":"");
+  const lut=LUTS[$("filterSel").value]||LUTS.normal;
+  return base+(lut.f||"");
 }
 function setEditSource(blob,dur,fromRecording){
   editBlob=blob;editDuration=dur||0;editFromRecording=!!fromRecording;
@@ -650,7 +859,7 @@ function setEditSource(blob,dur,fromRecording){
     if(isFinite(v.duration)&&v.duration>0)editDuration=v.duration;
     $("trimStart").max=editDuration;$("trimEnd").max=editDuration;
     $("trimStart").value=0;$("trimEnd").value=editDuration;
-    trimInfo();$("exportBtn").disabled=false;
+    trimInfo();$("exportBtn").disabled=false;$("exportCleanBtn").disabled=false;
   };
 }
 function trimInfo(){
@@ -658,6 +867,46 @@ function trimInfo(){
   $("trimInfo").textContent=editBlob?("Clip de "+fmtTime(editDuration)+" · exportarás de "+fmtTime(a)+" a "+fmtTime(b)+" ("+fmtTime(Math.max(0,b-a))+")"):"Graba o carga un video para editar.";
 }
 ["trimStart","trimEnd"].forEach(id=>$(id).addEventListener("input",trimInfo));
+function parseSubs(start,end){
+  const raw=$("subs").value.trim();if(!raw)return[];
+  if(/\d{2}:\d{2}:\d{2}[,.]\d{3}\s*-->/.test(raw)){
+    const out=[];
+    raw.split(/\n\s*\n/).forEach(block=>{
+      const m=block.match(/(\d{2}):(\d{2}):(\d{2})[,.](\d{3})\s*-->\s*(\d{2}):(\d{2}):(\d{2})[,.](\d{3})/);
+      if(!m)return;
+      const t0=(+m[1])*3600+(+m[2])*60+(+m[3])+(+m[4])/1000;
+      const t1=(+m[5])*3600+(+m[6])*60+(+m[7])+(+m[8])/1000;
+      const text=block.split("\n").filter(l=>!/^\d+$/.test(l.trim())&&!l.includes("-->")).join(" ").trim();
+      if(text)out.push({t0,t1,text});
+    });
+    return out;
+  }
+  const lines=raw.split("\n").map(l=>l.trim()).filter(Boolean);
+  const dur=Math.max(0.5,end-start),each=dur/lines.length;
+  return lines.map((text,i)=>({t0:start+i*each,t1:start+(i+1)*each,text}));
+}
+function subAt(subs,t){const hit=subs.find(x=>t>=x.t0&&t<x.t1);return hit?hit.text:"";}
+$("subsFromScript").onclick=()=>{
+  const script=$("script").value.trim();
+  if(!script){setStatus("📜 Primero pega tu guion en la pestaña Texto.","err");return;}
+  const parts=script.replace(/\s+/g," ").split(/(?<=[.!?…])\s+/).map(x=>x.trim()).filter(Boolean);
+  const lines=[];
+  parts.forEach(p=>{const w=p.split(" ");for(let i=0;i<w.length;i+=6)lines.push(w.slice(i,i+6).join(" "));});
+  $("subs").value=lines.join("\n");
+  setStatus("✅ Subtítulos creados desde tu guion: "+lines.length+" líneas, repartidas en el clip. Ajusta el tamaño y exporta.","ok");
+};
+$("subsClear").onclick=()=>{$("subs").value="";};
+$("exportCleanBtn").onclick=async()=>{
+  const ext=(window._recExt)||"mp4",base="duoframe-sin-cambios-"+stamp();
+  if(lastBlobs){
+    await saveBlob(lastBlobs.h,base+"-horizontal."+ext);
+    await saveBlob(lastBlobs.v,base+"-vertical."+ext);
+    setStatus("✅ Exportado sin cambios: vertical + horizontal originales, listos para CapCut u otro programa.","ok");
+  }else if(editBlob){
+    await saveBlob(editBlob,base+"."+ext);
+    setStatus("✅ Exportado sin cambios.","ok");
+  }
+};
 $("loadFile").onchange=e=>{
   const f=e.target.files[0];if(!f)return;
   setEditSource(f,0);
@@ -669,8 +918,10 @@ $("exportBtn").onclick=async()=>{
   const prog=$("exportProg");prog.style.display="block";prog.value=0;
   const v=$("editVideo"), start=+$("trimStart").value, end=Math.max(start+0.3,+$("trimEnd").value);
   const mime=pickMime(), ext=mime.includes("mp4")?"mp4":"webm";
-  const hC=document.createElement("canvas");hC.width=1280;hC.height=720;
-  const vC=document.createElement("canvas");vC.width=720;vC.height=1280;
+  const q=quality();
+  const hC=document.createElement("canvas");hC.width=q.h[0];hC.height=q.h[1];
+  const vC=document.createElement("canvas");vC.width=q.v[0];vC.height=q.v[1];
+  const subs=parseSubs(start,end);
   v.currentTime=start;v.muted=false;
   await new Promise(r=>{v.onseeked=r;setTimeout(r,1200);});
   let audioTrack=null;
@@ -680,16 +931,17 @@ $("exportBtn").onclick=async()=>{
     if(audioTrack)s.addTrack(audioTrack.clone());
     const r=new MediaRecorder(s,{mimeType:mime||undefined,videoBitsPerSecond:bps,audioBitsPerSecond:160000});
     r.ondataavailable=e=>{if(e.data.size)chunks[key].push(e.data);};r.start(500);recs.push(r);};
-  mk(hC,"h",9000000);mk(vC,"v",7000000);
+  mk(hC,"h",q.bps[0]);mk(vC,"v",q.bps[1]);
   setStatus("✂️ Exportando editado en vertical + horizontal… no cierres la pestaña.");
   await v.play().catch(()=>{});
   await new Promise(resolve=>{
     (function loop(){
-      const opts=frameOpts({filter:filterString(),title:$("titleText").value.trim(),
-        titlePos:$("titlePos").value,overlay:$("overlayText").value.trim()});
+      const opts=frameOpts(lookOpts());
+      opts.subtitle=subAt(subs,v.currentTime);
+      opts.subSize=+$("subSize").value;opts.subStyle=$("subStyle").value;opts.subPos=$("subPos").value;
       if(editFromRecording){opts.mirror=false;opts.fitBlur=false;opts.offX=0;opts.offY=0;opts.zoom=100;}
-      drawCover(hC.getContext("2d"),v,1280,720,opts);
-      drawCover(vC.getContext("2d"),v,720,1280,opts);
+      drawCover(hC.getContext("2d"),v,hC.width,hC.height,opts);
+      drawCover(vC.getContext("2d"),v,vC.width,vC.height,opts);
       prog.value=Math.min(100,((v.currentTime-start)/(end-start))*100);
       if(v.currentTime>=end||v.ended){v.pause();resolve();return;}
       requestAnimationFrame(loop);
@@ -735,17 +987,17 @@ async function startCamera(deviceId,lens){
   lens=lens||currentLens;
   if(camStream)camStream.getTracks().forEach(t=>t.stop());
   if(deviceId){
-    camStream=await getCamStream({deviceId:{exact:deviceId},width:{ideal:1920},height:{ideal:1080}});
+    camStream=await getCamStream({deviceId:{exact:deviceId},width:{ideal:3840},height:{ideal:2160},frameRate:{ideal:30}});
   }else{
     /* Primero una trasera cualquiera para poder leer los nombres de los lentes */
-    camStream=await getCamStream({facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}});
+    camStream=await getCamStream({facingMode:{ideal:facing},width:{ideal:3840},height:{ideal:2160},frameRate:{ideal:30}});
     await listCameras();
     if(facing==="environment"){
       const dev=pickLensDevice(lens);
       const curId=camStream.getVideoTracks()[0].getSettings().deviceId;
       if(dev&&dev.deviceId&&dev.deviceId!==curId){
         camStream.getTracks().forEach(t=>t.stop());
-        camStream=await getCamStream({deviceId:{exact:dev.deviceId},width:{ideal:1920},height:{ideal:1080}});
+        camStream=await getCamStream({deviceId:{exact:dev.deviceId},width:{ideal:3840},height:{ideal:2160},frameRate:{ideal:30}});
       }
     }
   }
@@ -783,6 +1035,27 @@ function connectToStudio(){
 function dialStudio(){
   if(camCall)try{camCall.close();}catch(e){}
   camCall=camPeer.call("duoframe-"+camCode.toLowerCase(),camStream);
+  try{
+    const pc=camCall.peerConnection;
+    pc.getSenders().forEach(async sender=>{
+      if(sender.track&&sender.track.kind==="video"){
+        const p=sender.getParameters();
+        if(!p.encodings||!p.encodings.length)p.encodings=[{}];
+        p.encodings[0].maxBitrate=16000000;
+        p.encodings[0].scaleResolutionDownBy=1;
+        p.degradationPreference="maintain-resolution";
+        try{await sender.setParameters(p);}catch(e){}
+      }
+    });
+    pc.getTransceivers().forEach(tr=>{
+      if(tr.sender.track&&tr.sender.track.kind==="video"&&tr.setCodecPreferences&&window.RTCRtpReceiver){
+        const codecs=RTCRtpReceiver.getCapabilities("video").codecs;
+        const h264=codecs.filter(c=>/h264/i.test(c.mimeType));
+        const rest=codecs.filter(c=>!/h264/i.test(c.mimeType));
+        if(h264.length)try{tr.setCodecPreferences([...h264,...rest]);}catch(e){}
+      }
+    });
+  }catch(e){}
   const conn=camPeer.connect("duoframe-"+camCode.toLowerCase());
   conn.on("data",async d=>{
     if(!d)return;
@@ -824,6 +1097,13 @@ function initCamera(){
     try{await vt.applyConstraints({advanced:[{torch:torchOn}]});}catch(e){setStatus("❌ Linterna: "+esc(e.message),"err");}
   };
   $("wakeBtn").onclick=async()=>{await requestWake();setStatus("☀ Pantalla encendida mientras grabas.","ok");};
+  $("camZoom").oninput=async e=>{
+    const vt=camStream&&camStream.getVideoTracks()[0];
+    if(!vt||!vt.getCapabilities||!vt.getCapabilities().zoom)return;
+    const cap=vt.getCapabilities().zoom;
+    const z=Math.min(cap.max||5,Math.max(cap.min||1,+e.target.value));
+    try{await vt.applyConstraints({advanced:[{zoom:z}]});}catch(err){}
+  };
 }
 document.querySelectorAll("#studioView .lensBtn").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#studioView .lensBtn").forEach(x=>x.classList.toggle("active",x===b));
