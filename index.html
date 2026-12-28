@@ -176,6 +176,14 @@ body.podcast #encuadrePanel{display:none}
 .srcCard.preview .srcTag{display:block;background:#22c55e}
 .srcCard.program .srcTag{display:block;background:var(--red)}
 .cutRow{display:flex;gap:8px;margin-top:12px}
+@media(max-width:1100px){
+  .vpanel{margin-top:12px}
+  .vwrap{position:relative;right:auto;bottom:auto;width:min(320px,80vw);margin:0 auto;border:2px solid #00b8a9;border-radius:18px;overflow:hidden;background:#0b0e14}
+  .controls{position:static;transform:none;margin-top:12px;flex-wrap:wrap;border-radius:18px}
+  .chips{position:static;transform:none;margin-top:10px}
+  #timer{position:static}
+  #audioMeterWrap{position:static;margin-top:10px}
+}
 .cutRow button{flex:1;padding:14px 0;font-size:1.05rem;font-weight:900}
 #autoBtn{background:linear-gradient(135deg,#00b8a9,#00b8ff);color:#fff;border:0}
 </style>
@@ -187,7 +195,7 @@ body.podcast #encuadrePanel{display:none}
     <button id="modeGrabar" class="active">🎬 Grabar</button>
     <button id="modePodcast">🎙 Podcast switch</button>
   </div>
-  <div class="ver">v2.0 prototipo</div>
+  <div class="ver">v2.0.1 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -467,7 +475,7 @@ body.podcast #encuadrePanel{display:none}
   </div>
 </div>
 
-<footer>DuoFrame Studio v2.0 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
+<footer>DuoFrame Studio v2.0.1 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
@@ -907,6 +915,7 @@ function setMode(pod){
   document.body.classList.toggle("podcast",pod);
   $("modeGrabar").classList.toggle("active",!pod);
   $("modePodcast").classList.toggle("active",pod);
+  if(!pod)setStatus("🎬 Modo Grabar: una toma, vertical + horizontal.");
   if(pod){refreshPodSources();
     setStatus("🎙 Modo Podcast: comparte el link de invitados, toca una cámara para Preview y CUT/AUTO para Program. GRABAR guarda duo vertical + horizontal.","ok");}
 }
