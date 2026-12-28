@@ -213,6 +213,19 @@ body.hideRight #rightPanel{display:none}
 .sceneGrid button{padding:10px 4px;font-size:.78rem;font-weight:800;border-radius:14px;line-height:1.25}
 .sceneGrid button.active{background:#00b8a9;color:#fff;border:0}
 .sceneGrid .ico{display:block;font-size:1.15rem;margin-bottom:3px}
+
+/* ===== v2.2.1 todo cabe sin desplazar ===== */
+main>*{min-width:0}
+.centerCol{min-width:0}
+@media(min-width:1101px){
+  main{grid-template-columns:238px minmax(0,1fr) 232px 292px}
+  body.hideLeft main{grid-template-columns:minmax(0,1fr) 232px 292px}
+  body.hideRight main{grid-template-columns:238px minmax(0,1fr) 232px}
+  body.hideLeft.hideRight main{grid-template-columns:minmax(0,1fr) 232px}
+  .stage{flex:none}
+  .stage canvas#hPrev{width:100%;height:auto;max-height:calc(100dvh - 285px);object-fit:contain}
+  .vwrap canvas{width:100%;height:auto;max-height:calc(100dvh - 150px);object-fit:contain}
+}
 </style>
 </head>
 <body>
@@ -222,7 +235,7 @@ body.hideRight #rightPanel{display:none}
     <button id="modeGrabar" class="active">🎬 Grabar</button>
     <button id="modePodcast">🎙 Podcast switch</button>
   </div>
-  <button class="panelToggle" id="toggleLeft" title="Mostrar/ocultar menú izquierdo">◀ Menú</button><button class="panelToggle" id="toggleRight" title="Mostrar/ocultar menú derecho">Menú ▶</button><div class="ver">v2.2 prototipo</div>
+  <button class="panelToggle" id="toggleLeft" title="Mostrar/ocultar menú izquierdo">◀ Menú</button><button class="panelToggle" id="toggleRight" title="Mostrar/ocultar menú derecho">Menú ▶</button><div class="ver">v2.2.1 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -369,7 +382,7 @@ body.hideRight #rightPanel{display:none}
     </div>
 
     <div class="tabPane open" id="pane-color">
-      <p class="small">Filtros/LUTs: los botones sobre la imagen. Aquí el ajuste fino, en vivo y al exportar.</p>
+      <p class="small">Filtros/LUTs: botones en la barra de abajo. Aquí el ajuste fino, en vivo y al exportar.</p>
       <div class="mini3">
         <div><label>Brillo</label><input type="range" id="bright" min="50" max="150" value="100"></div>
         <div><label>Contraste</label><input type="range" id="contrast" min="50" max="160" value="100"></div>
@@ -525,7 +538,7 @@ body.hideRight #rightPanel{display:none}
   <p class="small" style="margin-top:10px">Estás controlando el switch a distancia. La grabación se guarda en la PC principal.</p>
 </div>
 
-<footer>DuoFrame Studio v2.2 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
+<footer>DuoFrame Studio v2.2.1 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
