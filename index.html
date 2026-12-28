@@ -42,6 +42,8 @@ main{display:grid;grid-template-columns:300px 1fr 300px;gap:16px;padding:16px 20
 .vwrap span{position:absolute;left:8px;top:6px;font-size:.68rem;font-weight:800;background:rgba(0,0,0,.65);padding:3px 8px;border-radius:999px}
 .hlabel{position:absolute;left:14px;top:12px;font-size:.72rem;font-weight:800;background:rgba(0,0,0,.65);padding:4px 10px;border-radius:999px}
 #countdown{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:9rem;font-weight:900;background:rgba(0,0,0,.45);z-index:5}
+#orientWarn{position:absolute;left:50%;top:52px;transform:translateX(-50%);z-index:6;display:none;background:var(--yel);color:#3a2a00;font-weight:900;padding:12px 20px;border-radius:999px;font-size:1rem;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#camOrientWarn{display:none;background:var(--yel);color:#3a2a00;text-align:center;font-weight:900;font-size:1.15rem;padding:16px;border-radius:16px;margin:14px 0}
 #prompter{position:absolute;left:50%;top:8%;transform:translateX(-50%);width:min(76%,760px);max-height:46%;overflow:hidden;background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.25);border-radius:18px;padding:18px 24px;display:none;z-index:4;pointer-events:none}
 #prompterText{font-size:2rem;line-height:1.45;font-weight:700;text-align:center;white-space:pre-wrap;will-change:transform}
 #prompter.mirror #prompterText{transform:scaleX(-1)}
@@ -69,6 +71,12 @@ progress{width:100%;height:14px;accent-color:var(--acc);display:none;margin-top:
 .big{width:100%;padding:20px;font-size:1.2rem;border-radius:18px}
 .lensBtn{font-size:1.05rem;padding:14px 6px}
 .lensBtn.active{background:linear-gradient(135deg,var(--acc),#00b8ff);color:#04241a;border:0}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.chip{border-radius:999px;padding:10px 18px;font-size:.95rem}
+.chip.active,button.active{background:linear-gradient(135deg,var(--acc),#00b8ff);color:#04241a;border:0}
+#audioMeterWrap{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:12px;color:var(--mut);font-size:.85rem;font-weight:700}
+#audioMeter{width:min(320px,60%);height:12px;background:#0e1424;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+#audioLevel{height:100%;width:0%;background:linear-gradient(90deg,var(--acc),var(--yel),var(--red));transition:width .08s}
 footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
 </style>
 </head>
@@ -76,7 +84,7 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
 <header>
   <div class="logo">Duo<span>Frame</span> Studio</div>
   <div class="tag">Una toma. Dos formatos. Listo para publicar.</div>
-  <div class="ver">v1.1 prototipo</div>
+  <div class="ver">v1.3 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -100,6 +108,13 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
       <button id="localCamBtn">🎥 Usar cámara de esta PC</button>
       <button id="demoBtn" class="ghost">▶ Probar sin cámara (demo)</button>
     </div>
+    <label>🎙 ¿De dónde sale el audio?</label>
+    <select id="audioSource">
+      <option value="phone">Micrófono del celular (recomendado)</option>
+      <option value="pc">Micrófono de la PC</option>
+      <option value="none">Sin audio</option>
+    </select>
+    <p class="small" style="margin-top:8px">Con el cel conectado, tu voz se captura del micrófono del celular, que está junto a ti. La PC solo graba.</p>
     <label>Carpeta donde guardar en tu PC</label>
     <button id="folderBtn" style="width:100%">📁 Elegir carpeta de guardado</button>
     <p class="small" id="folderInfo" style="margin-top:8px">Si no eliges carpeta, los videos se descargan a Descargas.</p>
@@ -111,13 +126,25 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
       <div class="hlabel">16:9 · YouTube / Facebook</div>
       <div class="vwrap"><canvas id="vPrev" width="720" height="1280"></canvas><span>9:16 · TikTok / Reels / Shorts</span></div>
       <div id="prompter"><div id="prompterText"></div></div>
+      <div id="orientWarn">🔄 Acuesta el celular en horizontal</div>
       <div id="countdown">3</div>
     </div>
     <div class="controls">
       <div id="timer">00:00</div>
       <button class="rec" id="recBtn" disabled>● GRABAR</button>
       <button id="prompterBtn">📜 Teleprompter</button>
+      <button id="mirrorBtn">🪞 Espejo</button>
+      <button id="fullBtn">⛶ Pantalla completa</button>
     </div>
+    <div class="chips" id="filterChips">
+      <button class="chip active" data-filter="normal">Normal</button>
+      <button class="chip" data-filter="vivo">Vivo</button>
+      <button class="chip" data-filter="calido">Cálido</button>
+      <button class="chip" data-filter="frio">Frío</button>
+      <button class="chip" data-filter="cine">Cine</button>
+      <button class="chip" data-filter="bn">B/N</button>
+    </div>
+    <div id="audioMeterWrap"><span id="audioSourceLabel">🎙 Audio: celular</span><div id="audioMeter"><div id="audioLevel"></div></div></div>
     <div class="results" id="results"></div>
   </section>
 
@@ -176,6 +203,7 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
 <!-- ============ CÁMARA (CELULAR) ============ -->
 <div id="camView" class="hide">
   <video id="camPreview" autoplay playsinline muted></video>
+  <div id="camOrientWarn">🔄 Acuesta el celular en horizontal</div>
   <div id="camRec">● GRABANDO</div>
   <div class="stack">
     <button class="primary big" id="startCamBtn">📷 Prender cámara trasera (1×)</button>
@@ -199,7 +227,7 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
   </div>
 </div>
 
-<footer>DuoFrame Studio v1.1 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
+<footer>DuoFrame Studio v1.3 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
@@ -221,6 +249,7 @@ const srcVideo=$("sourceVideo");
 let sourceStream=null, sourceKind="", peer=null, dataConn=null, roomCode="";
 let recording=false, recorders=[], recChunks={h:[],v:[]}, recStart=0, timerInt=null;
 let dirHandle=null, lastBlobs=null, lastDuration=0, editBlob=null, editDuration=0, exporting=false;
+let mirrorOn=false, pcAudioStream=null, audioCtx=null, analyser=null, editFromRecording=false;
 
 function makeCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<6;i++)s+=A[Math.floor(Math.random()*A.length)];return s;}
 
@@ -237,6 +266,7 @@ function drawCover(ctx,vid,W,H,opts){
   const sx=Math.min(Math.max(cx,0),maxX), sy=Math.min(Math.max(cy,0),maxY);
   ctx.save();
   ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
+  if(opts.mirror){ctx.translate(W,0);ctx.scale(-1,1);}
   if(opts.fitBlur){
     /* Imagen completa sin recorte: fondo borroso + video entero al centro */
     ctx.filter="blur(28px) brightness(.65)";
@@ -276,12 +306,17 @@ function drawOverlay(ctx,W,H,text){
   ctx.fillText(text,W*0.96,H*0.975);ctx.restore();
 }
 function frameOpts(extra){
-  return Object.assign({offX:+$("offX").value,offY:+$("offY").value,zoom:+$("zoom").value,fitBlur:$("fitBlur").checked},extra||{});
+  return Object.assign({offX:+$("offX").value,offY:+$("offY").value,zoom:+$("zoom").value,fitBlur:$("fitBlur").checked,mirror:mirrorOn},extra||{});
 }
 function previewLoop(){
   if(!isCam&&srcVideo.readyState>=2){
-    drawCover($("hPrev").getContext("2d"),srcVideo,1280,720,frameOpts());
-    drawCover($("vPrev").getContext("2d"),srcVideo,720,1280,frameOpts());
+    const live=frameOpts({filter:filterString(),title:$("titleText").value.trim(),
+      titlePos:$("titlePos").value,overlay:$("overlayText").value.trim()});
+    drawCover($("hPrev").getContext("2d"),srcVideo,1280,720,live);
+    drawCover($("vPrev").getContext("2d"),srcVideo,720,1280,live);
+    updateAudioMeter();
+    const portrait=srcVideo.videoWidth>0&&srcVideo.videoWidth<srcVideo.videoHeight;
+    $("orientWarn").style.display=(portrait&&sourceKind!=="demo")?"block":"none";
   }
   requestAnimationFrame(previewLoop);
 }
@@ -292,7 +327,8 @@ function setSource(stream,kind,label){
   $("recBtn").disabled=false;
   const vt=stream.getVideoTracks()[0];
   const s=vt&&vt.getSettings?vt.getSettings():{};
-  setStatus('<span class="dot on"></span>'+esc(label)+(s.width?" · "+s.width+"×"+s.height:"")+" — listo para grabar.","ok");
+  setStatus('<span class="dot on"></span>'+esc(label)+(s.width?" · "+s.width+"×"+s.height:"")+" — listo para grabar. Audio: "+($("audioSource").value==="pc"?"micrófono de la PC":$("audioSource").value==="none"?"sin audio":"micrófono del celular")+".","ok");
+  refreshAudioLabel();setupAnalyser();
 }
 function initStudio(){
   roomCode=makeCode();
@@ -345,6 +381,70 @@ $("folderBtn").onclick=async()=>{
   catch(e){/* canceló */}
 };
 
+/* ---- Audio: celular, PC o sin audio ---- */
+function audioStreamForSource(){
+  const sel=$("audioSource").value;
+  if(sel==="none")return null;
+  if(sel==="pc")return pcAudioStream;
+  return sourceStream;
+}
+function setupAnalyser(){
+  try{
+    const stream=audioStreamForSource();
+    if(!stream||!stream.getAudioTracks().length){analyser=null;return;}
+    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended")audioCtx.resume();
+    const src=audioCtx.createMediaStreamSource(stream);
+    analyser=audioCtx.createAnalyser();analyser.fftSize=512;
+    src.connect(analyser);
+  }catch(e){analyser=null;}
+}
+function updateAudioMeter(){
+  const bar=$("audioLevel");if(!bar)return;
+  if(!analyser){bar.style.width="0%";return;}
+  const data=new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteTimeDomainData(data);
+  let peak=0;for(const v of data)peak=Math.max(peak,Math.abs(v-128)/128);
+  bar.style.width=Math.min(100,Math.round(peak*160))+"%";
+}
+function refreshAudioLabel(){
+  const sel=$("audioSource").value;
+  $("audioSourceLabel").textContent="🎙 Audio: "+(sel==="pc"?"micrófono de la PC":sel==="none"?"sin audio":"celular");
+}
+$("audioSource").onchange=async()=>{
+  refreshAudioLabel();
+  if($("audioSource").value==="pc"&&!pcAudioStream){
+    try{pcAudioStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+      setStatus("🎙 Micrófono de la PC listo. Tu voz saldrá de la PC, no del celular.","ok");}
+    catch(e){setStatus("❌ No pude abrir el micrófono de la PC: "+esc(e.message),"err");
+      $("audioSource").value="phone";refreshAudioLabel();}
+  }
+  setupAnalyser();
+};
+$("mirrorBtn").onclick=()=>{
+  mirrorOn=!mirrorOn;
+  $("mirrorBtn").classList.toggle("active",mirrorOn);
+  $("mirrorBtn").textContent=mirrorOn?"🪞 Espejo: sí":"🪞 Espejo";
+};
+$("fullBtn").onclick=()=>{
+  const stage=document.querySelector(".stage");
+  if(document.fullscreenElement)document.exitFullscreen();
+  else if(stage.requestFullscreen)stage.requestFullscreen();
+};
+document.querySelectorAll("#filterChips .chip").forEach(chip=>chip.onclick=()=>{
+  $("filterSel").value=chip.dataset.filter;
+  document.querySelectorAll("#filterChips .chip").forEach(c=>c.classList.toggle("active",c===chip));
+});
+$("filterSel").onchange=()=>{
+  document.querySelectorAll("#filterChips .chip").forEach(c=>c.classList.toggle("active",c.dataset.filter===$("filterSel").value));
+};
+function resetLookAfterRecord(){
+  /* El filtro/título ya quedaron grabados: el editor arranca limpio para no duplicarlos */
+  $("filterSel").value="normal";$("bright").value=100;$("contrast").value=100;$("saturate").value=100;
+  $("titleText").value="";$("overlayText").value="";
+  document.querySelectorAll("#filterChips .chip").forEach(c=>c.classList.toggle("active",c.dataset.filter==="normal"));
+}
+
 /* ---- Grabación duo ---- */
 function pickMime(){
   const list=["video/mp4;codecs=avc1.640028,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
@@ -376,7 +476,8 @@ $("recBtn").onclick=async()=>{
 };
 function startRecording(){
   const mime=pickMime(), ext=mime.includes("mp4")?"mp4":"webm";
-  const audioTrack=sourceStream.getAudioTracks()[0];
+  const aStream=audioStreamForSource();
+  const audioTrack=aStream?aStream.getAudioTracks()[0]:null;
   recorders=[];recChunks={h:[],v:[]};
   const mk=(canvas,key,bps)=>{
     const stream=canvas.captureStream(30);
@@ -406,7 +507,8 @@ async function stopRecording(){
   const whereH=await saveBlob(lastBlobs.h,base+"-horizontal."+ext);
   const whereV=await saveBlob(lastBlobs.v,base+"-vertical."+ext);
   showResults(lastBlobs,ext,"Grabación "+fmtTime(lastDuration));
-  setEditSource(lastBlobs.h,lastDuration);
+  setEditSource(lastBlobs.h,lastDuration,true);
+  resetLookAfterRecord();
   setStatus("✅ ¡Listo! Guardé vertical y horizontal en "+esc(whereH==="Descargas"?"Descargas":whereH)+" ("+ext.toUpperCase()+"). Abajo puedes verlos y editarlos.","ok");
   $("timer").textContent="00:00";
 }
@@ -459,8 +561,8 @@ function filterString(){
     frio:" hue-rotate(15deg) saturate(1.1)",cine:" contrast(1.18) saturate(.82) sepia(.18)",bn:" grayscale(1)"}[$("filterSel").value]||"";
   return base+extra;
 }
-function setEditSource(blob,dur){
-  editBlob=blob;editDuration=dur||0;
+function setEditSource(blob,dur,fromRecording){
+  editBlob=blob;editDuration=dur||0;editFromRecording=!!fromRecording;
   const v=$("editVideo");v.src=URL.createObjectURL(blob);
   v.onloadedmetadata=()=>{
     if(isFinite(v.duration)&&v.duration>0)editDuration=v.duration;
@@ -503,6 +605,7 @@ $("exportBtn").onclick=async()=>{
     (function loop(){
       const opts=frameOpts({filter:filterString(),title:$("titleText").value.trim(),
         titlePos:$("titlePos").value,overlay:$("overlayText").value.trim()});
+      if(editFromRecording){opts.mirror=false;opts.fitBlur=false;opts.offX=0;opts.offY=0;opts.zoom=100;}
       drawCover(hC.getContext("2d"),v,1280,720,opts);
       drawCover(vC.getContext("2d"),v,720,1280,opts);
       prog.value=Math.min(100,((v.currentTime-start)/(end-start))*100);
@@ -612,6 +715,9 @@ async function requestWake(){try{if(navigator.wakeLock)await navigator.wakeLock.
 function initCamera(){
   $("studioView").classList.add("hide");
   $("camView").classList.remove("hide");
+  const checkOrient=()=>{$("camOrientWarn").style.display=window.innerWidth<window.innerHeight?"block":"none";};
+  checkOrient();window.addEventListener("resize",checkOrient);
+  window.addEventListener("orientationchange",()=>setTimeout(checkOrient,300));
   setStatus("📱 Este celular será la cámara. Toca el botón verde y acepta cámara y micrófono.");
   $("startCamBtn").onclick=async()=>{
     try{await startCamera($("camSelect").value||null);}

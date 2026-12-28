@@ -1,4 +1,4 @@
-# DuoFrame Studio v1.1
+# DuoFrame Studio v1.3
 
 Una toma. Dos formatos. Listo para publicar.
 
@@ -26,3 +26,11 @@ presenta con PeerJS; ningún video se sube a un servidor.
 ## v1.1
 - Selector de lente 0.5× / 1× / Tele en el celular y desde la PC; arranca en 1×.
 - Modo «Fondo borroso»: imagen completa sin recorte ni zoom.
+
+## v1.2
+- Aviso «Acuesta el celular en horizontal» en PC y celular si la cámara viene vertical.
+
+## v1.3
+- Botón Espejo y pantalla completa junto a GRABAR.
+- Filtros como botones bajo la vista previa; se ven en vivo y quedan grabados.
+- Selector de audio: micrófono del celular (default), micrófono de la PC o sin audio, con medidor de nivel.
