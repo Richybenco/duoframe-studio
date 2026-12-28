@@ -116,6 +116,8 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
 .results.open{display:grid;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;width:min(880px,94vw);max-height:78vh;overflow:auto;background:rgba(16,21,36,.97);border:1px solid var(--acc);border-radius:22px;padding:16px;box-shadow:0 24px 70px rgba(0,0,0,.7)}
 .results .closeRes{grid-column:1/-1}
 .mini3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.mini2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.switch{margin-top:7px;font-size:.84rem}
 .mini3 label{margin-top:4px}
 </style>
 </head>
@@ -123,7 +125,7 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
 <header>
   <div class="logo">Duo<span>Frame</span> Studio</div>
   <div class="tag">Una toma. Dos formatos. Listo para publicar.</div>
-  <div class="ver">v1.4 prototipo</div>
+  <div class="ver">v1.4.1 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -191,33 +193,34 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
 
   <section class="card">
     <h2>🎬 2. Encuadre y guion</h2>
-    <label>Mover encuadre vertical (izq ↔ der)</label>
-    <input type="range" id="offX" min="-50" max="50" value="0">
-    <label>Mover encuadre (arriba ↔ abajo)</label>
-    <input type="range" id="offY" min="-50" max="50" value="0">
-    <label>Zoom</label>
-    <input type="range" id="zoom" min="100" max="220" value="100">
-    <div class="switch"><span>Fondo borroso (sin zoom, imagen completa)</span><input type="checkbox" id="fitBlur"></div>
-    <div class="switch"><span>Cuenta regresiva 3-2-1</span><input type="checkbox" id="countToggle" checked></div>
+    <div class="mini3">
+      <div><label>Encuadre ↔</label><input type="range" id="offX" min="-50" max="50" value="0"></div>
+      <div><label>Encuadre ↕</label><input type="range" id="offY" min="-50" max="50" value="0"></div>
+      <div><label>Zoom</label><input type="range" id="zoom" min="100" max="220" value="100"></div>
+    </div>
+    <div class="mini2">
+      <div class="switch"><span>Fondo borroso</span><input type="checkbox" id="fitBlur"></div>
+      <div class="switch"><span>Cuenta 3-2-1</span><input type="checkbox" id="countToggle" checked></div>
+    </div>
     <label>Tu guion (teleprompter)</label>
     <textarea id="script" rows="3" placeholder="Pega aquí tu guion…&#10;&#10;Ejemplo: Tengo 46 años, trabajo de día y de noche creo contenido. Hoy les cuento…"></textarea>
-    <label>Velocidad del teleprompter</label>
-    <input type="range" id="promptSpeed" min="1" max="10" value="4">
-    <label>Tamaño de letra</label>
-    <input type="range" id="promptSize" min="20" max="64" value="34">
-    <div class="row" style="margin-top:12px">
+    <div class="mini2">
+      <div><label>Velocidad guion</label><input type="range" id="promptSpeed" min="1" max="10" value="4"></div>
+      <div><label>Letra guion</label><input type="range" id="promptSize" min="20" max="64" value="34"></div>
+    </div>
+    <div class="row" style="margin-top:8px">
       <button id="promptPlay">▶ Leer guion</button>
       <button id="promptReset">↺ Reiniciar</button>
     </div>
-    <div class="switch"><span>Espejo (cristal teleprompter)</span><input type="checkbox" id="promptMirror"></div>
+    <div class="switch"><span>Espejo cristal teleprompter</span><input type="checkbox" id="promptMirror"></div>
 
     <h2 style="margin-top:14px">✂️ 3. Editor rápido</h2>
     <label>Cargar video existente</label>
     <input type="file" id="loadFile" accept="video/*">
-    <label>Cortar inicio (segundos)</label>
-    <input type="range" id="trimStart" min="0" max="60" step="0.1" value="0">
-    <label>Cortar final (segundos desde el inicio)</label>
-    <input type="range" id="trimEnd" min="0" max="60" step="0.1" value="60">
+    <div class="mini2">
+      <div><label>Cortar inicio</label><input type="range" id="trimStart" min="0" max="60" step="0.1" value="0"></div>
+      <div><label>Cortar final</label><input type="range" id="trimEnd" min="0" max="60" step="0.1" value="60"></div>
+    </div>
     <p class="small" id="trimInfo">Graba o carga un video para editar.</p>
     <label>Título grande en pantalla</label>
     <input id="titleText" placeholder="Ej. Streamer a los 46 🔥">
@@ -235,9 +238,8 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
     </div>
     <label>Superposición (marca / usuario)</label>
     <input id="overlayText" placeholder="@richyto777">
-    <button class="primary" id="exportBtn" style="width:100%;margin-top:16px" disabled>⬇ Exportar editado (vertical + horizontal)</button>
+    <button class="primary" id="exportBtn" style="width:100%;margin-top:10px" disabled>⬇ Exportar editado (duo)</button>
     <progress id="exportProg" max="100" value="0"></progress>
-    <p class="small" style="margin-top:8px">La exportación tarda lo que dura el clip. No cierres esta pestaña.</p>
   </section>
 </main>
 
@@ -268,7 +270,7 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
   </div>
 </div>
 
-<footer>DuoFrame Studio v1.4 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
+<footer>DuoFrame Studio v1.4.1 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
