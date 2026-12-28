@@ -186,6 +186,33 @@ body.podcast #encuadrePanel{display:none}
 }
 .cutRow button{flex:1;padding:14px 0;font-size:1.05rem;font-weight:900}
 #autoBtn{background:linear-gradient(135deg,#00b8a9,#00b8ff);color:#fff;border:0}
+
+/* ===== v2.2 lap chica: filtros abajo, paneles desplegables, retícula podcast ===== */
+.stage{position:relative}
+.bottomBar{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px 12px;box-shadow:0 2px 14px rgba(20,24,31,.05)}
+.bottomBar .chips{position:static;transform:none;max-width:100%;overflow-x:auto;display:flex;gap:6px;padding:2px;scrollbar-width:thin}
+.bottomBar .chip{flex:0 0 auto;background:var(--panel2)}
+.bottomBar .chip.active{background:#00b8a9;color:#fff}
+.bottomBar .controls{position:static;transform:none;margin-top:8px;flex-wrap:wrap;background:transparent;border:0;box-shadow:none;padding:0;justify-content:center}
+#timer{position:absolute;left:14px;bottom:14px}
+#audioMeterWrap{position:absolute;right:14px;bottom:14px}
+.panelToggle{border-radius:999px;padding:8px 14px;font-weight:800}
+body.hideLeft #leftPanel{display:none}
+body.hideRight #rightPanel{display:none}
+@media(min-width:1101px){
+  body.hideLeft main{grid-template-columns:1fr 232px 292px}
+  body.hideRight main{grid-template-columns:238px 1fr 232px}
+  body.hideLeft.hideRight main{grid-template-columns:1fr 232px}
+  .card{overflow-y:auto;max-height:100%}
+}
+.srcGrid{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
+.srcCard .srcBtns{position:absolute;left:6px;right:6px;top:6px;display:flex;gap:6px}
+.srcCard .srcBtns button{flex:1;padding:5px 2px;font-size:.68rem;font-weight:900;border-radius:999px;background:rgba(255,255,255,.92);border:0}
+.srcCard .srcBtns button.mainBtn{background:#ffd166}
+.sceneGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:8px}
+.sceneGrid button{padding:10px 4px;font-size:.78rem;font-weight:800;border-radius:14px;line-height:1.25}
+.sceneGrid button.active{background:#00b8a9;color:#fff;border:0}
+.sceneGrid .ico{display:block;font-size:1.15rem;margin-bottom:3px}
 </style>
 </head>
 <body>
@@ -195,14 +222,14 @@ body.podcast #encuadrePanel{display:none}
     <button id="modeGrabar" class="active">🎬 Grabar</button>
     <button id="modePodcast">🎙 Podcast switch</button>
   </div>
-  <div class="ver">v2.1 prototipo</div>
+  <button class="panelToggle" id="toggleLeft" title="Mostrar/ocultar menú izquierdo">◀ Menú</button><button class="panelToggle" id="toggleRight" title="Mostrar/ocultar menú derecho">Menú ▶</button><div class="ver">v2.2 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
 
 <!-- ============ ESTUDIO (PC) ============ -->
 <main id="studioView">
-  <section class="card">
+  <section class="card" id="leftPanel">
     <h2>📱 1. Conecta tu celular</h2>
     <p><b>1.</b> Escanea el QR con tu celular.<br>
     <b>2.</b> Toca «Prender cámara trasera».<br>
@@ -245,6 +272,9 @@ body.podcast #encuadrePanel{display:none}
       <div id="orientWarn">🔄 Acuesta el celular en horizontal</div>
       <div id="countdown">3</div>
       <div id="timer">00:00</div>
+      <div id="audioMeterWrap"><span id="audioSourceLabel">🎙 Audio: celular</span><div id="audioMeter"><div id="audioLevel"></div></div></div>
+    </div>
+    <div class="bottomBar">
       <div class="chips" id="filterChips">
       <button class="chip active" data-filter="normal">Normal</button>
       <button class="chip" data-filter="vivo">Vivo</button>
@@ -276,7 +306,6 @@ body.podcast #encuadrePanel{display:none}
         <button id="resetBtn">↺ Cero</button>
         <button id="fullBtn">⛶</button>
       </div>
-      <div id="audioMeterWrap"><span id="audioSourceLabel">🎙 Audio: celular</span><div id="audioMeter"><div id="audioLevel"></div></div></div>
     </div>
     <div class="results" id="results"></div>
   </section>
@@ -285,7 +314,7 @@ body.podcast #encuadrePanel{display:none}
     <div class="vwrap"><canvas id="vPrev" width="1440" height="2560"></canvas><span>9:16 · TikTok / Reels / Shorts</span></div>
   </section>
 
-  <section class="card">
+  <section class="card" id="rightPanel">
    <div id="podcastPanel">
     <h2>🎙 Switch Podcast</h2>
     <p>Invita cámaras con este link. Cada quien entra con su nombre, sin instalar nada. Toca una cámara para ponerla en Preview (verde) y dale CUT o AUTO para mandarla a Program (rojo). Se graba duo vertical + horizontal, sin OBS.</p>
@@ -295,11 +324,13 @@ body.podcast #encuadrePanel{display:none}
     <div class="srcGrid" id="srcGrid"></div>
     <label>Escena</label>
     <input type="hidden" id="sceneSel" value="solo">
-    <div class="seg" data-seg="sceneSel">
-      <button class="active" data-value="solo">Solo Program</button>
-      <button data-value="lado">Lado a lado</button>
-      <button data-value="grande">Grande + chico</button>
+    <div class="seg sceneGrid" data-seg="sceneSel">
+      <button class="active" data-value="solo"><span class="ico">⬛</span>Solo principal</button>
+      <button data-value="lado"><span class="ico">◧</span>Partida 2</button>
+      <button data-value="grande"><span class="ico">▣</span>Grande + chico</button>
+      <button data-value="grid"><span class="ico">⊞</span>Retícula todos</button>
     </div>
+    <p class="small" style="margin-top:6px">Partida: en horizontal lado a lado; en vertical uno arriba y otro abajo. Toca ★ en cualquier invitado para hacerlo cámara principal al instante.</p>
     <label>Transición (AUTO)</label>
     <input type="hidden" id="transSel" value="fundido">
     <div class="seg" data-seg="transSel">
@@ -494,7 +525,7 @@ body.podcast #encuadrePanel{display:none}
   <p class="small" style="margin-top:10px">Estás controlando el switch a distancia. La grabación se guarda en la PC principal.</p>
 </div>
 
-<footer>DuoFrame Studio v2.1 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
+<footer>DuoFrame Studio v2.2 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
@@ -657,8 +688,15 @@ function refreshPodSources(){
     const tag=document.createElement("span");tag.className="srcTag";
     tag.textContent=src.id===podProgram?"PROGRAM":"PREVIEW";
     const nm=document.createElement("span");nm.className="srcName";nm.textContent=src.name;
-    card.appendChild(src.video);card.appendChild(tag);card.appendChild(nm);
+    const btns=document.createElement("div");btns.className="srcBtns";
+    const bPrev=document.createElement("button");bPrev.textContent="👁 Preview";
+    bPrev.onclick=e=>{e.stopPropagation();podPreview=src.id;refreshPodSources();};
+    const bMain=document.createElement("button");bMain.className="mainBtn";bMain.textContent="★ Principal";
+    bMain.onclick=e=>{e.stopPropagation();const old=podProgram;podProgram=src.id;if(podPreview===src.id)podPreview=old;refreshPodSources();setStatus("★ "+src.name+" es ahora la cámara principal (Program).");};
+    btns.appendChild(bPrev);btns.appendChild(bMain);
+    card.appendChild(src.video);card.appendChild(tag);card.appendChild(nm);card.appendChild(btns);
     card.onclick=()=>{podPreview=src.id;refreshPodSources();};
+    card.ondblclick=()=>{const old=podProgram;podProgram=src.id;if(podPreview===src.id)podPreview=old;refreshPodSources();};
     grid.appendChild(card);
   });
   sendMonitorState();
@@ -689,6 +727,18 @@ function drawScene(ctx,W,H,progId,prevId,opts){
     ctx.restore();
     drawNameTag(ctx,W,H,prog.name,W*0.03,vertical?H*0.48:H*0.96);
     drawNameTag(ctx,W,H,prev.name,vertical?W*0.03:W*0.53,H*0.96);
+  }else if(scene==="grid"&&podSources.length>1){
+    const list=podSources.slice(0,4),n=list.length;
+    const cols=vertical?1:(n===2?2:2),rows=Math.ceil(n/cols);
+    list.forEach((s,i)=>{
+      const cx=(i%cols)*W/cols,cy=Math.floor(i/cols)*H/rows,cw=W/cols,ch=H/rows;
+      ctx.save();ctx.beginPath();ctx.rect(cx,cy,cw,ch);ctx.clip();
+      ctx.translate(cx,cy);ctx.scale(cw/W,ch/H);
+      drawCover(ctx,s.video,W,H,Object.assign({},base,{rotate:s.id==="own"?rotateDeg:0}));
+      ctx.restore();
+      if(s.id===prog.id){ctx.save();ctx.strokeStyle="#ff3355";ctx.lineWidth=6;ctx.strokeRect(cx+3,cy+3,cw-6,ch-6);ctx.restore();}
+      drawNameTag(ctx,W,H,s.name,cx+W*0.02,cy+ch-H*0.02);
+    });
   }else if(scene==="grande"&&prev&&prev.id!==prog.id){
     drawCover(ctx,prog.video,W,H,Object.assign({},base,{rotate:prog.id==="own"?rotateDeg:0}));
     const sw=W*0.30,sh=sw*9/16,sx=W-sw-W*0.03,sy=H-sh-H*0.05;
@@ -1485,6 +1535,10 @@ function initMonitor(){
   });
 }
 if(monitorCode)initMonitor();else if(isCam)initCamera();else initStudio();
+
+/* v2.2 paneles desplegables */
+$("toggleLeft").onclick=()=>{document.body.classList.toggle("hideLeft");$("toggleLeft").textContent=document.body.classList.contains("hideLeft")?"▶ Menú":"◀ Menú";};
+$("toggleRight").onclick=()=>{document.body.classList.toggle("hideRight");$("toggleRight").textContent=document.body.classList.contains("hideRight")?"Menú ◀":"Menú ▶";};
 </script>
 </body>
 </html>
