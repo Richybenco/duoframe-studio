@@ -139,7 +139,7 @@ textarea{resize:none}
 <header>
   <div class="logo">Duo<span>Frame</span> Studio</div>
   <div class="tag">Una toma. Dos formatos. Listo para publicar.</div>
-  <div class="ver">v1.5.1 prototipo</div>
+  <div class="ver">v1.6 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -148,7 +148,10 @@ textarea{resize:none}
 <main id="studioView">
   <section class="card">
     <h2>📱 1. Conecta tu celular</h2>
-    <p>Escanea el QR con el celular. Entra como cámara trasera, igual que en VDO.Ninja. Deja el cel acostado (horizontal) apuntándote.</p>
+    <p><b>1.</b> Escanea el QR con tu celular.<br>
+    <b>2.</b> Toca «Prender cámara trasera».<br>
+    <b>3.</b> <b>Acuesta el celular</b> en horizontal, cámara trasera apuntándote.<br>
+    <b>4.</b> Dale <b>GRABAR</b> aquí en la PC.</p>
     <div id="qr">Generando QR…</div>
     <div class="code" id="roomCode">······</div>
     <div class="linkbox"><input id="camLink" readonly><button id="copyLink">Copiar</button></div>
@@ -164,10 +167,6 @@ textarea{resize:none}
       <button data-value="hd">HD</button>
       <button data-value="fhd">Full HD</button>
       <button class="active" data-value="max">Máxima</button>
-    </div>
-    <div class="row" style="margin-top:10px">
-      <button id="localCamBtn">🎥 Cámara PC</button>
-      <button id="demoBtn" class="ghost">▶ Demo</button>
     </div>
     <label>🎙 Audio de dónde</label>
     <input type="hidden" id="audioSource" value="phone">
@@ -216,6 +215,7 @@ textarea{resize:none}
         <button class="rec" id="recBtn" disabled>● GRABAR</button>
         <button id="pauseBtn" disabled>⏸ Pausar</button>
         <button id="prompterBtn">📜 Guion</button>
+        <button id="textsBtn">✍ Textos</button>
         <button id="mirrorBtn">🪞 Espejo</button>
         <button id="resetBtn">↺ Cero</button>
         <button id="fullBtn">⛶</button>
@@ -238,8 +238,8 @@ textarea{resize:none}
     </div>
     <div class="tabs">
       <button class="active" data-tab="color">🎨 Color</button>
-      <button data-tab="texto">✍ Texto</button>
-      <button data-tab="editor">✂ Editor</button>
+      <button data-tab="texto">✍ Textos</button>
+      <button data-tab="editor">✂ Subtítulos</button>
     </div>
 
     <div class="tabPane open" id="pane-color">
@@ -373,11 +373,11 @@ textarea{resize:none}
       <button id="torchBtn">🔦 Linterna</button>
       <button id="wakeBtn">☀ Pantalla siempre encendida</button>
     </div>
-    <p class="small">Deja el celular acostado, con la cámara trasera apuntándote y la pantalla hacia la pared. En la PC verás tu encuadre vertical y horizontal. No cierres esta página mientras grabas.</p>
+    <p class="small"><b>1.</b> Prende la cámara trasera.<br><b>2.</b> Acuesta el celular en horizontal, cámara trasera apuntándote.<br><b>3.</b> Graba desde la PC. No cierres esta página.</p>
   </div>
 </div>
 
-<footer>DuoFrame Studio v1.5.1 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
+<footer>DuoFrame Studio v1.6 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
@@ -401,7 +401,7 @@ let recording=false, recorders=[], recChunks={h:[],v:[]}, recStart=0, timerInt=n
 let dirHandle=null, lastBlobs=null, lastDuration=0, editBlob=null, editDuration=0, exporting=false;
 let mirrorOn=false, pcAudioStream=null, audioCtx=null, analyser=null, editFromRecording=false;
 let paused=false, recElapsed=0, segmentStart=0;
-let titleX=50, titleY=6;
+let titleX=50, titleY=6, textsBaked=false;
 const QUALITY={hd:{h:[1280,720],v:[720,1280],bps:[9000000,7000000]},fhd:{h:[1920,1080],v:[1080,1920],bps:[14000000,11000000]},max:{h:[2560,1440],v:[1440,2560],bps:[20000000,16000000]}};
 function quality(){return QUALITY[$('quality')?$('quality').value:'max']||QUALITY.max;}
 function applyQuality(){const q=quality();$('hPrev').width=q.h[0];$('hPrev').height=q.h[1];$('vPrev').width=q.v[0];$('vPrev').height=q.v[1];}
@@ -567,22 +567,6 @@ function startStats(call){
 function initStudioRetry(){try{peer.destroy();}catch(e){} setTimeout(initStudio,400);}
 
 $("copyLink").onclick=async()=>{try{await navigator.clipboard.writeText($("camLink").value);$("copyLink").textContent="¡Copiado!";setTimeout(()=>$("copyLink").textContent="Copiar",1600);}catch(e){$("camLink").select();}};
-$("localCamBtn").onclick=async()=>{
-  try{const s=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:3840},height:{ideal:2160},frameRate:{ideal:30}},audio:{echoCancellation:true,noiseSuppression:true}});
-    setSource(s,"local","🎥 Cámara de esta PC");}
-  catch(e){setStatus("❌ No pude abrir la cámara de la PC: "+esc(e.message),"err");}
-};
-$("demoBtn").onclick=()=>{
-  const c=document.createElement("canvas");c.width=1280;c.height=720;const x=c.getContext("2d");let t=0;
-  (function anim(){t+=0.02;const g=x.createLinearGradient(0,0,1280,720);
-    g.addColorStop(0,"#0b3d5c");g.addColorStop(1,"#3d0b5c");x.fillStyle=g;x.fillRect(0,0,1280,720);
-    x.fillStyle="#00e5a0";x.beginPath();x.arc(640+Math.sin(t)*320,360+Math.cos(t*1.3)*140,90,0,7);x.fill();
-    x.fillStyle="#fff";x.font="900 64px system-ui";x.textAlign="center";
-    x.fillText("DuoFrame DEMO",640,120);x.font="700 34px system-ui";
-    x.fillText("Así se verá tu encuadre vertical y horizontal",640,640);
-    requestAnimationFrame(anim);})();
-  setSource(c.captureStream(30),"demo","▶ Modo demo (sin cámara)");
-};
 $("folderBtn").onclick=async()=>{
   if(!window.showDirectoryPicker){setStatus("Tu navegador no deja elegir carpeta; los videos irán a Descargas. Usa Chrome en la PC para guardar directo.","err");return;}
   try{dirHandle=await showDirectoryPicker({mode:"readwrite"});
@@ -638,10 +622,17 @@ document.querySelectorAll(".seg").forEach(seg=>{
     input.dispatchEvent(new Event("change"));
   });
 });
+["titleText","text2","overlayText"].forEach(id=>$(id).addEventListener("input",()=>{textsBaked=false;}));
+$("textsBtn").onclick=()=>{
+  document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x.dataset.tab==="texto"));
+  document.querySelectorAll(".tabPane").forEach(p=>p.classList.toggle("open",p.id==="pane-texto"));
+  $("titleText").focus();
+};
 $("resetBtn").onclick=()=>{
   $("offX").value=0;$("offY").value=0;$("zoom").value=100;$("fitBlur").checked=false;
   mirrorOn=false;$("mirrorBtn").classList.remove("active");$("mirrorBtn").textContent="🪞 Espejo";
-  titleX=50;titleY=6;resetColor();resetLookAfterRecord();
+  titleX=50;titleY=6;resetColor();
+  $("titleText").value="";$("overlayText").value="";$("text2").value="";textsBaked=false;
   setStatus("↺ Ajustes en cero: encuadre, zoom, filtro, brillo, contraste, color, título y espejo.","ok");
 };
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
@@ -687,7 +678,7 @@ $("filterSel").onchange=()=>{
 function resetLookAfterRecord(){
   /* El filtro/título ya quedaron grabados: el editor arranca limpio para no duplicarlos */
   resetColor();
-  $("titleText").value="";$("overlayText").value="";$("text2").value="";
+  textsBaked=true; /* los textos se quedan para la siguiente toma */
   document.querySelectorAll("#filterChips .chip").forEach(c=>c.classList.toggle("active",c.dataset.filter==="normal"));
 }
 
@@ -783,7 +774,15 @@ function showResults(blobs,ext,label){
   const close=document.createElement("button");close.className="closeRes primary";
   close.textContent="✕ Cerrar y seguir grabando";
   close.onclick=()=>box.classList.remove("open");
-  box.appendChild(close);box.classList.add("open");
+  box.appendChild(close);
+  const edit=document.createElement("button");edit.className="closeRes";
+  edit.textContent="✂ Poner subtítulos, cortar y exportar";
+  edit.onclick=()=>{
+    box.classList.remove("open");
+    document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x.dataset.tab==="editor"));
+    document.querySelectorAll(".tabPane").forEach(p=>p.classList.toggle("open",p.id==="pane-editor"));
+  };
+  box.appendChild(edit);box.classList.add("open");
   [["v","📱 Vertical 9:16 — TikTok / Reels / Shorts"],["h","🖥 Horizontal 16:9 — YouTube / Facebook"]].forEach(([k,title])=>{
     const url=URL.createObjectURL(blobs[k]);
     const div=document.createElement("div");div.className="result";
@@ -942,7 +941,8 @@ $("exportBtn").onclick=async()=>{
       const opts=frameOpts(lookOpts());
       opts.subtitle=subAt(subs,v.currentTime);
       opts.subSize=+$("subSize").value;opts.subStyle=$("subStyle").value;opts.subPos=$("subPos").value;
-      if(editFromRecording){opts.mirror=false;opts.fitBlur=false;opts.offX=0;opts.offY=0;opts.zoom=100;}
+      if(editFromRecording){opts.mirror=false;opts.fitBlur=false;opts.offX=0;opts.offY=0;opts.zoom=100;
+        if(textsBaked){opts.title="";opts.text2="";opts.overlay="";}}
       drawCover(hC.getContext("2d"),v,hC.width,hC.height,opts);
       drawCover(vC.getContext("2d"),v,vC.width,vC.height,opts);
       prog.value=Math.min(100,((v.currentTime-start)/(end-start))*100);

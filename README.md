@@ -1,9 +1,9 @@
-# DuoFrame Studio v1.5.1
+# DuoFrame Studio v1.6
 
 Una toma. Dos formatos. Listo para publicar.
 
 App para creadores: el celular entra a la PC como cámara trasera (tipo
-VDO.Ninja, por QR), graba en una sola toma video vertical 9:16 y
+por QR), graba en una sola toma video vertical 9:16 y
 horizontal 16:9, guarda directo en la PC, con teleprompter para guiones
 y editor rápido (corte, título, filtros, ajustes, superposición).
 
@@ -46,3 +46,9 @@ presenta con PeerJS; ningún video se sube a un servidor.
 - Ajustes: brillo, contraste, color, temperatura, tinte, viñeta, sombras, luces, nitidez.
 - Título movible con flechas, fondo negro / sin fondo / contorno, 5 tipografías, texto extra y marca.
 - Editor post-grabación con pestañas Color/Texto/Editor: subtítulos por líneas o SRT (o desde el guion) con tamaño/posición/estilo, corte, corrección de color, exportar duo o sin cambios.
+
+## v1.6
+- Solo cámara del celular (fuera Cámara PC y Demo), instrucciones numeradas en PC y celular, sin mención a terceros.
+- Botón ✍ Textos en la barra; los textos ya no se borran al terminar de grabar.
+- Al terminar: botón directo a «Poner subtítulos, cortar y exportar»; pestaña renombrada Subtítulos.
+- Confirmado en el iPhone 17 Pro Max de Richy: 3840×2160 a 15.6 Mbps llegando a la PC.
