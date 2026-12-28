@@ -67,6 +67,8 @@ progress{width:100%;height:14px;accent-color:var(--acc);display:none;margin-top:
 #camPreview{width:100%;aspect-ratio:16/9;object-fit:cover;background:#000;border-radius:20px;border:1px solid var(--line)}
 #camRec{display:none;background:var(--red);color:#fff;text-align:center;font-weight:900;font-size:1.3rem;padding:14px;border-radius:16px;margin:14px 0;animation:pulse 1.2s infinite}
 .big{width:100%;padding:20px;font-size:1.2rem;border-radius:18px}
+.lensBtn{font-size:1.05rem;padding:14px 6px}
+.lensBtn.active{background:linear-gradient(135deg,var(--acc),#00b8ff);color:#04241a;border:0}
 footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
 </style>
 </head>
@@ -74,7 +76,7 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
 <header>
   <div class="logo">Duo<span>Frame</span> Studio</div>
   <div class="tag">Una toma. Dos formatos. Listo para publicar.</div>
-  <div class="ver">v1.0 prototipo</div>
+  <div class="ver">v1.1 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -87,6 +89,13 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
     <div id="qr">Generando QR…</div>
     <div class="code" id="roomCode">······</div>
     <div class="linkbox"><input id="camLink" readonly><button id="copyLink">Copiar</button></div>
+    <label>Lente del celular</label>
+    <div class="row">
+      <button class="lensBtn" data-lens="ultra">0.5×</button>
+      <button class="lensBtn" data-lens="main">1×</button>
+      <button class="lensBtn" data-lens="tele">Tele</button>
+    </div>
+    <p class="small" style="margin-top:8px">1× es la principal. 0.5× abre mucho más el encuadre. Cambia con el cel ya conectado.</p>
     <div class="stack">
       <button id="localCamBtn">🎥 Usar cámara de esta PC</button>
       <button id="demoBtn" class="ghost">▶ Probar sin cámara (demo)</button>
@@ -120,6 +129,7 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
     <input type="range" id="offY" min="-50" max="50" value="0">
     <label>Zoom</label>
     <input type="range" id="zoom" min="100" max="220" value="100">
+    <div class="switch"><span>Fondo borroso (sin zoom, imagen completa)</span><input type="checkbox" id="fitBlur"></div>
     <div class="switch"><span>Cuenta regresiva 3-2-1</span><input type="checkbox" id="countToggle" checked></div>
     <label>Tu guion (teleprompter)</label>
     <textarea id="script" rows="7" placeholder="Pega aquí tu guion…&#10;&#10;Ejemplo: Tengo 46 años, trabajo de día y de noche creo contenido. Hoy les cuento…"></textarea>
@@ -168,8 +178,14 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
   <video id="camPreview" autoplay playsinline muted></video>
   <div id="camRec">● GRABANDO</div>
   <div class="stack">
-    <button class="primary big" id="startCamBtn">📷 Prender cámara trasera</button>
-    <label>Cuál cámara</label>
+    <button class="primary big" id="startCamBtn">📷 Prender cámara trasera (1×)</button>
+    <label>Lente</label>
+    <div class="row">
+      <button class="lensBtn" data-lens="ultra">0.5×<br><small>gran angular</small></button>
+      <button class="lensBtn" data-lens="main">1×<br><small>principal</small></button>
+      <button class="lensBtn" data-lens="tele">Tele<br><small>acercamiento</small></button>
+    </div>
+    <label>Cuál cámara (todas)</label>
     <select id="camSelect"><option value="">Trasera principal (automática)</option></select>
     <div class="row">
       <button id="flipBtn">🔄 Voltear cámara</button>
@@ -183,7 +199,7 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
   </div>
 </div>
 
-<footer>DuoFrame Studio v1.0 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
+<footer>DuoFrame Studio v1.1 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
@@ -220,9 +236,18 @@ function drawCover(ctx,vid,W,H,opts){
   const cy=(vh-ch)/2 + maxY*((opts.offY||0)/100);
   const sx=Math.min(Math.max(cx,0),maxX), sy=Math.min(Math.max(cy,0),maxY);
   ctx.save();
-  ctx.filter=opts.filter||"none";
   ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
-  try{ctx.drawImage(vid,sx,sy,cw,ch,0,0,W,H);}catch(e){}
+  if(opts.fitBlur){
+    /* Imagen completa sin recorte: fondo borroso + video entero al centro */
+    ctx.filter="blur(28px) brightness(.65)";
+    try{ctx.drawImage(vid,sx,sy,cw,ch,-40,-40,W+80,H+80);}catch(e){}
+    ctx.filter=opts.filter||"none";
+    const scale=Math.min(W/vw,H/vh), dw=vw*scale, dh=vh*scale;
+    try{ctx.drawImage(vid,(W-dw)/2,(H-dh)/2,dw,dh);}catch(e){}
+  }else{
+    ctx.filter=opts.filter||"none";
+    try{ctx.drawImage(vid,sx,sy,cw,ch,0,0,W,H);}catch(e){}
+  }
   ctx.restore();
   if(opts.title)drawTitle(ctx,W,H,opts.title,opts.titlePos||"top");
   if(opts.overlay)drawOverlay(ctx,W,H,opts.overlay);
@@ -251,7 +276,7 @@ function drawOverlay(ctx,W,H,text){
   ctx.fillText(text,W*0.96,H*0.975);ctx.restore();
 }
 function frameOpts(extra){
-  return Object.assign({offX:+$("offX").value,offY:+$("offY").value,zoom:+$("zoom").value},extra||{});
+  return Object.assign({offX:+$("offX").value,offY:+$("offY").value,zoom:+$("zoom").value,fitBlur:$("fitBlur").checked},extra||{});
 }
 function previewLoop(){
   if(!isCam&&srcVideo.readyState>=2){
@@ -497,25 +522,66 @@ $("exportBtn").onclick=async()=>{
 
 /* ================= CÁMARA (CELULAR) ================= */
 let camStream=null,camPeer=null,camCall=null,facing="environment",muted=false,torchOn=false;
-async function startCamera(deviceId){
-  if(camStream)camStream.getTracks().forEach(t=>t.stop());
-  const video=deviceId?{deviceId:{exact:deviceId},width:{ideal:1920},height:{ideal:1080}}
-    :{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}};
-  camStream=await navigator.mediaDevices.getUserMedia({video,
+let currentLens="main", camDevices=[];
+const LENS_NAME={ultra:"0.5× gran angular",main:"1× principal",tele:"Tele",front:"Frontal"};
+function classifyCam(label){
+  const l=(label||"").toLowerCase();
+  if(/ultra|0\.5|gran angular|wide angle/.test(l)&&!/tele/.test(l))return "ultra";
+  if(/tele|zoom|2x|3x|5x/.test(l))return "tele";
+  if(/front|frontal|face|selfie|user/.test(l))return "front";
+  if(/back|rear|trasera|wide|environment/.test(l))return "main";
+  return "";
+}
+function pickLensDevice(lens){
+  const tagged=camDevices.map(d=>({d,kind:classifyCam(d.label)}));
+  const hit=tagged.find(t=>t.kind===lens);
+  if(hit)return hit.d;
+  /* Sin nombres claros: las traseras suelen venir 0.5, 1x, tele en ese orden */
+  const rear=tagged.filter(t=>t.kind!=="front").map(t=>t.d);
+  if(rear.length>=3)return rear[{ultra:0,main:1,tele:2}[lens]||1];
+  if(rear.length===2)return rear[lens==="ultra"?0:1];
+  return rear[0]||null;
+}
+async function getCamStream(video){
+  return navigator.mediaDevices.getUserMedia({video,
     audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+}
+async function startCamera(deviceId,lens){
+  lens=lens||currentLens;
+  if(camStream)camStream.getTracks().forEach(t=>t.stop());
+  if(deviceId){
+    camStream=await getCamStream({deviceId:{exact:deviceId},width:{ideal:1920},height:{ideal:1080}});
+  }else{
+    /* Primero una trasera cualquiera para poder leer los nombres de los lentes */
+    camStream=await getCamStream({facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}});
+    await listCameras();
+    if(facing==="environment"){
+      const dev=pickLensDevice(lens);
+      const curId=camStream.getVideoTracks()[0].getSettings().deviceId;
+      if(dev&&dev.deviceId&&dev.deviceId!==curId){
+        camStream.getTracks().forEach(t=>t.stop());
+        camStream=await getCamStream({deviceId:{exact:dev.deviceId},width:{ideal:1920},height:{ideal:1080}});
+      }
+    }
+  }
+  currentLens=facing==="user"?"front":lens;
   $("camPreview").srcObject=camStream;
   const vt=camStream.getVideoTracks()[0],s=vt.getSettings();
-  setStatus("📷 Cámara lista ("+(s.width||"?")+"×"+(s.height||"?")+"). Conectando con tu PC…");
+  document.querySelectorAll("#camView .lensBtn").forEach(b=>b.classList.toggle("active",b.dataset.lens===currentLens));
+  setStatus("📷 Lente "+(LENS_NAME[currentLens]||currentLens)+" ("+(s.width||"?")+"×"+(s.height||"?")+")"+(vt.label?" · "+esc(vt.label):"")+". Conectando con tu PC…");
   await listCameras();
   connectToStudio();
   requestWake();
 }
 async function listCameras(){
   try{const devs=await navigator.mediaDevices.enumerateDevices();
-    const sel=$("camSelect"),cur=sel.value;sel.innerHTML='<option value="">Trasera principal (automática)</option>';
-    devs.filter(d=>d.kind==="videoinput").forEach((d,i)=>{
+    camDevices=devs.filter(d=>d.kind==="videoinput");
+    const sel=$("camSelect"),cur=sel.value;sel.innerHTML='<option value="">Automática (1× principal)</option>';
+    camDevices.forEach((d,i)=>{
       const o=document.createElement("option");o.value=d.deviceId;
-      o.textContent=d.label||("Cámara "+(i+1));sel.appendChild(o);});
+      const kind=classifyCam(d.label);
+      o.textContent=(kind&&LENS_NAME[kind]?LENS_NAME[kind]+" — ":"")+(d.label||("Cámara "+(i+1)));
+      sel.appendChild(o);});
     sel.value=cur;}catch(e){}
 }
 function connectToStudio(){
@@ -533,7 +599,12 @@ function dialStudio(){
   if(camCall)try{camCall.close();}catch(e){}
   camCall=camPeer.call("duoframe-"+camCode.toLowerCase(),camStream);
   const conn=camPeer.connect("duoframe-"+camCode.toLowerCase());
-  conn.on("data",d=>{if(d&&d.type==="rec")$("camRec").style.display=d.on?"block":"none";});
+  conn.on("data",async d=>{
+    if(!d)return;
+    if(d.type==="rec")$("camRec").style.display=d.on?"block":"none";
+    if(d.type==="lens"){facing="environment";
+      try{await startCamera(null,d.lens);}catch(e){setStatus("❌ No pude cambiar al lente "+esc(d.lens)+": "+esc(e.message),"err");}}
+  });
   camCall.on("close",()=>setStatus("Se cortó la conexión con la PC. Toca Prender cámara otra vez.","err"));
   setStatus('<span class="dot on"></span>✅ Enviando tu cámara a la PC. Ya puedes grabar desde allá.','ok');
 }
@@ -547,6 +618,11 @@ function initCamera(){
     catch(e){setStatus("❌ No pude prender la cámara: "+esc(e.message)+". Acepta los permisos y prueba en Chrome/Safari.","err");}
   };
   $("camSelect").onchange=async e=>{try{await startCamera(e.target.value||null);}catch(err){setStatus("❌ Esa cámara no abrió: "+esc(err.message),"err");}};
+  document.querySelectorAll("#camView .lensBtn").forEach(b=>b.onclick=async()=>{
+    facing="environment";
+    try{await startCamera(null,b.dataset.lens);}
+    catch(e){setStatus("❌ No pude cambiar al lente "+esc(b.dataset.lens)+": "+esc(e.message),"err");}
+  });
   $("flipBtn").onclick=async()=>{facing=facing==="environment"?"user":"environment";
     try{await startCamera(null);}catch(e){setStatus("❌ No pude voltear: "+esc(e.message),"err");}};
   $("muteBtn").onclick=()=>{muted=!muted;
@@ -560,6 +636,12 @@ function initCamera(){
   };
   $("wakeBtn").onclick=async()=>{await requestWake();setStatus("☀ Pantalla encendida mientras grabas.","ok");};
 }
+document.querySelectorAll("#studioView .lensBtn").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#studioView .lensBtn").forEach(x=>x.classList.toggle("active",x===b));
+  if(dataConn&&dataConn.open){dataConn.send({type:"lens",lens:b.dataset.lens});
+    setStatus("📷 Cambiando el lente del celular a "+esc(b.textContent.trim())+"…");}
+  else setStatus("📱 Primero conecta el celular con el QR y luego cambia el lente desde aquí, o tócalo directo en el cel.","err");
+});
 if(isCam)initCamera();else initStudio();
 </script>
 </body>

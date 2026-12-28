@@ -1,4 +1,4 @@
-# DuoFrame Studio v1.0
+# DuoFrame Studio v1.1
 
 Una toma. Dos formatos. Listo para publicar.
 
@@ -22,3 +22,7 @@ presenta con PeerJS; ningún video se sube a un servidor.
 - Señalización y TURN propios, cuentas y licencia Pro.
 - Subtítulos automáticos y quitar silencios.
 - Plantillas, marca de agua en plan gratis, pago en línea.
+
+## v1.1
+- Selector de lente 0.5× / 1× / Tele en el celular y desde la PC; arranca en 1×.
+- Modo «Fondo borroso»: imagen completa sin recorte ni zoom.
