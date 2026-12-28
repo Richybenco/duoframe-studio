@@ -78,13 +78,52 @@ progress{width:100%;height:14px;accent-color:var(--acc);display:none;margin-top:
 #audioMeter{width:min(320px,60%);height:12px;background:#0e1424;border:1px solid var(--line);border-radius:999px;overflow:hidden}
 #audioLevel{height:100%;width:0%;background:linear-gradient(90deg,var(--acc),var(--yel),var(--red));transition:width .08s}
 footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
+/* ===== v1.4: una sola pantalla, sin scroll ===== */
+@media(min-width:1101px){
+  body.studio{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+  body.studio footer{display:none}
+  header{padding:8px 18px}
+  .logo{font-size:1.25rem}
+  #status{margin:8px 18px 0;padding:8px 14px;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  main{flex:1;min-height:0;grid-template-columns:252px 1fr 292px;gap:12px;padding:10px 18px 14px}
+  .card{padding:12px 14px;overflow:hidden}
+  .card p{font-size:.8rem}
+  label{margin:8px 0 3px;font-size:.78rem}
+  button{padding:9px 12px}
+  input,select,textarea{padding:8px 10px}
+  .centerCol{display:flex;flex-direction:column;min-height:0}
+  .stage{flex:1;min-height:0}
+  .stage canvas#hPrev{height:100%;object-fit:contain}
+  .vwrap{width:19%}
+}
+#qr{width:158px;height:158px;padding:9px;overflow:hidden;margin:10px auto 4px}
+#qr img,#qr canvas,#qr table{width:100%!important;height:auto!important;margin:0 auto}
+.code{font-size:1.35rem}
+.stack{gap:8px;margin-top:10px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;padding:9px 4px;font-size:.85rem;border-radius:11px}
+.seg button.active{background:linear-gradient(135deg,var(--acc),#00b8ff);color:#04241a;border:0}
+.stage{box-shadow:0 0 0 1px var(--line),0 18px 50px rgba(0,0,0,.55),0 0 42px rgba(0,229,160,.10)}
+.controls{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:7;margin:0;flex-wrap:nowrap;background:rgba(10,14,24,.72);backdrop-filter:blur(10px);padding:8px;border-radius:999px;border:1px solid rgba(255,255,255,.16)}
+.controls button{white-space:nowrap}
+.rec{padding:13px 26px}
+#timer{position:absolute;left:14px;bottom:16px;z-index:7;background:rgba(0,0,0,.65);border-radius:999px;padding:6px 14px;font-size:1.15rem;min-width:0}
+.chips{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);z-index:7;margin:0;flex-wrap:nowrap}
+.chip{background:rgba(10,14,24,.72);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18);padding:8px 15px}
+#audioMeterWrap{position:absolute;right:16px;bottom:22px;z-index:7;margin:0;background:rgba(0,0,0,.6);padding:7px 12px;border-radius:999px}
+#audioMeter{width:110px}
+.results{display:none}
+.results.open{display:grid;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;width:min(880px,94vw);max-height:78vh;overflow:auto;background:rgba(16,21,36,.97);border:1px solid var(--acc);border-radius:22px;padding:16px;box-shadow:0 24px 70px rgba(0,0,0,.7)}
+.results .closeRes{grid-column:1/-1}
+.mini3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.mini3 label{margin-top:4px}
 </style>
 </head>
 <body>
 <header>
   <div class="logo">Duo<span>Frame</span> Studio</div>
   <div class="tag">Una toma. Dos formatos. Listo para publicar.</div>
-  <div class="ver">v1.3 prototipo</div>
+  <div class="ver">v1.4 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -108,19 +147,19 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
       <button id="localCamBtn">🎥 Usar cámara de esta PC</button>
       <button id="demoBtn" class="ghost">▶ Probar sin cámara (demo)</button>
     </div>
-    <label>🎙 ¿De dónde sale el audio?</label>
-    <select id="audioSource">
-      <option value="phone">Micrófono del celular (recomendado)</option>
-      <option value="pc">Micrófono de la PC</option>
-      <option value="none">Sin audio</option>
-    </select>
-    <p class="small" style="margin-top:8px">Con el cel conectado, tu voz se captura del micrófono del celular, que está junto a ti. La PC solo graba.</p>
+    <label>🎙 Audio de dónde</label>
+    <input type="hidden" id="audioSource" value="phone">
+    <div class="seg" data-seg="audioSource">
+      <button class="active" data-value="phone">📱 Celular</button>
+      <button data-value="pc">🖥 PC</button>
+      <button data-value="none">🔇 Sin</button>
+    </div>
     <label>Carpeta donde guardar en tu PC</label>
     <button id="folderBtn" style="width:100%">📁 Elegir carpeta de guardado</button>
     <p class="small" id="folderInfo" style="margin-top:8px">Si no eliges carpeta, los videos se descargan a Descargas.</p>
   </section>
 
-  <section>
+  <section class="centerCol">
     <div class="stage">
       <canvas id="hPrev" width="1280" height="720"></canvas>
       <div class="hlabel">16:9 · YouTube / Facebook</div>
@@ -128,23 +167,25 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
       <div id="prompter"><div id="prompterText"></div></div>
       <div id="orientWarn">🔄 Acuesta el celular en horizontal</div>
       <div id="countdown">3</div>
-    </div>
-    <div class="controls">
       <div id="timer">00:00</div>
-      <button class="rec" id="recBtn" disabled>● GRABAR</button>
-      <button id="prompterBtn">📜 Teleprompter</button>
-      <button id="mirrorBtn">🪞 Espejo</button>
-      <button id="fullBtn">⛶ Pantalla completa</button>
-    </div>
-    <div class="chips" id="filterChips">
+      <div class="chips" id="filterChips">
       <button class="chip active" data-filter="normal">Normal</button>
       <button class="chip" data-filter="vivo">Vivo</button>
       <button class="chip" data-filter="calido">Cálido</button>
       <button class="chip" data-filter="frio">Frío</button>
       <button class="chip" data-filter="cine">Cine</button>
       <button class="chip" data-filter="bn">B/N</button>
+      </div>
+      <div class="controls">
+        <button class="rec" id="recBtn" disabled>● GRABAR</button>
+        <button id="pauseBtn" disabled>⏸ Pausar</button>
+        <button id="prompterBtn">📜 Guion</button>
+        <button id="mirrorBtn">🪞 Espejo</button>
+        <button id="resetBtn">↺ Cero</button>
+        <button id="fullBtn">⛶</button>
+      </div>
+      <div id="audioMeterWrap"><span id="audioSourceLabel">🎙 Audio: celular</span><div id="audioMeter"><div id="audioLevel"></div></div></div>
     </div>
-    <div id="audioMeterWrap"><span id="audioSourceLabel">🎙 Audio: celular</span><div id="audioMeter"><div id="audioLevel"></div></div></div>
     <div class="results" id="results"></div>
   </section>
 
@@ -159,7 +200,7 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
     <div class="switch"><span>Fondo borroso (sin zoom, imagen completa)</span><input type="checkbox" id="fitBlur"></div>
     <div class="switch"><span>Cuenta regresiva 3-2-1</span><input type="checkbox" id="countToggle" checked></div>
     <label>Tu guion (teleprompter)</label>
-    <textarea id="script" rows="7" placeholder="Pega aquí tu guion…&#10;&#10;Ejemplo: Tengo 46 años, trabajo de día y de noche creo contenido. Hoy les cuento…"></textarea>
+    <textarea id="script" rows="3" placeholder="Pega aquí tu guion…&#10;&#10;Ejemplo: Tengo 46 años, trabajo de día y de noche creo contenido. Hoy les cuento…"></textarea>
     <label>Velocidad del teleprompter</label>
     <input type="range" id="promptSpeed" min="1" max="10" value="4">
     <label>Tamaño de letra</label>
@@ -170,8 +211,7 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
     </div>
     <div class="switch"><span>Espejo (cristal teleprompter)</span><input type="checkbox" id="promptMirror"></div>
 
-    <h2 style="margin-top:26px">✂️ 3. Editor rápido</h2>
-    <p>Se aplica a la última grabación, o carga un video que ya tengas.</p>
+    <h2 style="margin-top:14px">✂️ 3. Editor rápido</h2>
     <label>Cargar video existente</label>
     <input type="file" id="loadFile" accept="video/*">
     <label>Cortar inicio (segundos)</label>
@@ -181,17 +221,18 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
     <p class="small" id="trimInfo">Graba o carga un video para editar.</p>
     <label>Título grande en pantalla</label>
     <input id="titleText" placeholder="Ej. Streamer a los 46 🔥">
-    <label>Posición del título</label>
-    <select id="titlePos"><option value="top">Arriba</option><option value="bottom">Abajo</option></select>
-    <label>Filtro</label>
-    <select id="filterSel">
-      <option value="normal">Normal</option><option value="vivo">Vivo</option>
-      <option value="calido">Cálido</option><option value="frio">Frío</option>
-      <option value="cine">Cine</option><option value="bn">Blanco y negro</option>
-    </select>
-    <label>Brillo</label><input type="range" id="bright" min="60" max="140" value="100">
-    <label>Contraste</label><input type="range" id="contrast" min="60" max="140" value="100">
-    <label>Color</label><input type="range" id="saturate" min="0" max="200" value="100">
+    <input type="hidden" id="titlePos" value="top">
+    <input type="hidden" id="filterSel" value="normal">
+    <label>Título: posición</label>
+    <div class="seg" data-seg="titlePos">
+      <button class="active" data-value="top">Arriba</button>
+      <button data-value="bottom">Abajo</button>
+    </div>
+    <div class="mini3">
+      <div><label>Brillo</label><input type="range" id="bright" min="60" max="140" value="100"></div>
+      <div><label>Contraste</label><input type="range" id="contrast" min="60" max="140" value="100"></div>
+      <div><label>Color</label><input type="range" id="saturate" min="0" max="200" value="100"></div>
+    </div>
     <label>Superposición (marca / usuario)</label>
     <input id="overlayText" placeholder="@richyto777">
     <button class="primary" id="exportBtn" style="width:100%;margin-top:16px" disabled>⬇ Exportar editado (vertical + horizontal)</button>
@@ -227,7 +268,7 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
   </div>
 </div>
 
-<footer>DuoFrame Studio v1.3 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
+<footer>DuoFrame Studio v1.4 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
@@ -250,6 +291,7 @@ let sourceStream=null, sourceKind="", peer=null, dataConn=null, roomCode="";
 let recording=false, recorders=[], recChunks={h:[],v:[]}, recStart=0, timerInt=null;
 let dirHandle=null, lastBlobs=null, lastDuration=0, editBlob=null, editDuration=0, exporting=false;
 let mirrorOn=false, pcAudioStream=null, audioCtx=null, analyser=null, editFromRecording=false;
+let paused=false, recElapsed=0, segmentStart=0;
 
 function makeCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<6;i++)s+=A[Math.floor(Math.random()*A.length)];return s;}
 
@@ -331,11 +373,12 @@ function setSource(stream,kind,label){
   refreshAudioLabel();setupAnalyser();
 }
 function initStudio(){
+  document.body.classList.add("studio");
   roomCode=makeCode();
   $("roomCode").textContent=roomCode;
   const link=location.origin+location.pathname+"?cam="+roomCode;
   $("camLink").value=link;
-  try{new QRCode($("qr"),{text:link,width:192,height:192,correctLevel:QRCode.CorrectLevel.M});}
+  try{$("qr").innerHTML="";new QRCode($("qr"),{text:link,width:140,height:140,correctLevel:QRCode.CorrectLevel.M});}
   catch(e){$("qr").textContent="Abre el link de abajo en tu celular";}
   if(location.protocol==="file:")setStatus("⚠️ Estás abriendo el archivo local: el QR no funcionará en el celular. Abre DuoFrame desde su link de internet y escanea desde ahí.","err");
   else setStatus('<span class="dot"></span>Esperando tu celular… escanea el QR. O usa la cámara de esta PC / el modo demo.');
@@ -421,6 +464,19 @@ $("audioSource").onchange=async()=>{
   }
   setupAnalyser();
 };
+document.querySelectorAll(".seg").forEach(seg=>{
+  seg.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    const input=$(seg.dataset.seg);input.value=b.dataset.value;
+    seg.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));
+    input.dispatchEvent(new Event("change"));
+  });
+});
+$("resetBtn").onclick=()=>{
+  $("offX").value=0;$("offY").value=0;$("zoom").value=100;$("fitBlur").checked=false;
+  mirrorOn=false;$("mirrorBtn").classList.remove("active");$("mirrorBtn").textContent="🪞 Espejo";
+  resetLookAfterRecord();
+  setStatus("↺ Ajustes en cero: encuadre, zoom, filtro, brillo, contraste, color, título y espejo.","ok");
+};
 $("mirrorBtn").onclick=()=>{
   mirrorOn=!mirrorOn;
   $("mirrorBtn").classList.toggle("active",mirrorOn);
@@ -488,19 +544,39 @@ function startRecording(){
   };
   try{mk($("hPrev"),"h",9000000);mk($("vPrev"),"v",7000000);}
   catch(e){setStatus("❌ No pude grabar: "+esc(e.message),"err");return;}
-  recording=true;recStart=Date.now();
+  recording=true;paused=false;recElapsed=0;segmentStart=Date.now();recStart=Date.now();
   $("recBtn").textContent="■ DETENER";
+  $("pauseBtn").disabled=false;$("pauseBtn").textContent="⏸ Pausar";
   setStatus('<span class="dot rec"></span>GRABANDO vertical + horizontal a la vez…','recording');
   if(dataConn&&dataConn.open)dataConn.send({type:"rec",on:true});
   if(promptPlaying)promptRestart();
-  timerInt=setInterval(()=>{$("timer").textContent=fmtTime((Date.now()-recStart)/1000);},250);
+  timerInt=setInterval(()=>{const el=recElapsed+(paused?0:Date.now()-segmentStart);
+    $("timer").textContent=fmtTime(el/1000);},250);
   window._recExt=ext;window._recMime=mime;
 }
+$("pauseBtn").onclick=()=>{
+  if(!recording)return;
+  if(!paused){
+    recorders.forEach(r=>{try{r.pause();}catch(e){}});
+    recElapsed+=Date.now()-segmentStart;paused=true;
+    $("pauseBtn").textContent="▶ Reanudar";
+    if(promptPlaying)promptPause();
+    if(dataConn&&dataConn.open)dataConn.send({type:"pause",on:true});
+    setStatus("⏸ PAUSADO — ajusta o cambia de toma. Al reanudar sigue en el mismo video, sin corte.","recording");
+  }else{
+    recorders.forEach(r=>{try{r.resume();}catch(e){}});
+    segmentStart=Date.now();paused=false;
+    $("pauseBtn").textContent="⏸ Pausar";
+    if(dataConn&&dataConn.open)dataConn.send({type:"pause",on:false});
+    setStatus('<span class="dot rec"></span>GRABANDO otra vez, mismo video…','recording');
+  }
+};
 async function stopRecording(){
   recording=false;clearInterval(timerInt);
   $("recBtn").textContent="● GRABAR";
+  $("pauseBtn").disabled=true;$("pauseBtn").textContent="⏸ Pausar";
   if(dataConn&&dataConn.open)dataConn.send({type:"rec",on:false});
-  lastDuration=(Date.now()-recStart)/1000;
+  lastDuration=(recElapsed+(paused?0:Date.now()-segmentStart))/1000;paused=false;
   await Promise.all(recorders.map(r=>new Promise(res=>{r.onstop=res;try{r.stop();}catch(e){res();}})));
   const type=window._recMime||"video/webm", ext=window._recExt||"webm", base="duoframe-"+stamp();
   lastBlobs={h:new Blob(recChunks.h,{type}),v:new Blob(recChunks.v,{type})};
@@ -514,6 +590,10 @@ async function stopRecording(){
 }
 function showResults(blobs,ext,label){
   const box=$("results");box.innerHTML="";
+  const close=document.createElement("button");close.className="closeRes primary";
+  close.textContent="✕ Cerrar y seguir grabando";
+  close.onclick=()=>box.classList.remove("open");
+  box.appendChild(close);box.classList.add("open");
   [["v","📱 Vertical 9:16 — TikTok / Reels / Shorts"],["h","🖥 Horizontal 16:9 — YouTube / Facebook"]].forEach(([k,title])=>{
     const url=URL.createObjectURL(blobs[k]);
     const div=document.createElement("div");div.className="result";
@@ -522,7 +602,7 @@ function showResults(blobs,ext,label){
       "<a href='"+url+"' download='duoframe-"+k+"."+ext+"'>⬇ Descargar otra vez</a>";
     box.appendChild(div);
   });
-  box.scrollIntoView({behavior:"smooth",block:"nearest"});
+
 }
 
 /* ---- Teleprompter ---- */
@@ -704,7 +784,8 @@ function dialStudio(){
   const conn=camPeer.connect("duoframe-"+camCode.toLowerCase());
   conn.on("data",async d=>{
     if(!d)return;
-    if(d.type==="rec")$("camRec").style.display=d.on?"block":"none";
+    if(d.type==="rec"){$("camRec").style.display=d.on?"block":"none";$("camRec").textContent="● GRABANDO";}
+    if(d.type==="pause"){$("camRec").style.display="block";$("camRec").textContent=d.on?"⏸ PAUSADO":"● GRABANDO";}
     if(d.type==="lens"){facing="environment";
       try{await startCamera(null,d.lens);}catch(e){setStatus("❌ No pude cambiar al lente "+esc(d.lens)+": "+esc(e.message),"err");}}
   });

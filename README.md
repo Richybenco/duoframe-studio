@@ -1,4 +1,4 @@
-# DuoFrame Studio v1.3
+# DuoFrame Studio v1.4
 
 Una toma. Dos formatos. Listo para publicar.
 
@@ -34,3 +34,8 @@ presenta con PeerJS; ningún video se sube a un servidor.
 - Botón Espejo y pantalla completa junto a GRABAR.
 - Filtros como botones bajo la vista previa; se ven en vivo y quedan grabados.
 - Selector de audio: micrófono del celular (default), micrófono de la PC o sin audio, con medidor de nivel.
+
+## v1.4
+- Todo en una pantalla sin scroll ni desplegables; QR centrado.
+- Filtros superpuestos sobre la imagen; botón «Cero» regresa los ajustes.
+- Pausar/reanudar la grabación en el mismo archivo para ajustar o cambiar de toma.
