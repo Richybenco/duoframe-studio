@@ -130,13 +130,16 @@ footer{color:var(--mut);text-align:center;padding:0 20px 28px;font-size:.82rem}
 .arrows{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .arrows button{padding:9px 0;font-size:1rem}
 textarea{resize:none}
+.seg{flex-wrap:wrap}.seg button{min-width:0;font-size:.8rem;padding:8px 3px}
+#pane-texto label{margin:6px 0 2px}
+#pane-texto .switch{margin-top:4px}
 </style>
 </head>
 <body>
 <header>
   <div class="logo">Duo<span>Frame</span> Studio</div>
   <div class="tag">Una toma. Dos formatos. Listo para publicar.</div>
-  <div class="ver">v1.5 prototipo</div>
+  <div class="ver">v1.5.1 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -262,7 +265,7 @@ textarea{resize:none}
 
     <div class="tabPane" id="pane-texto">
       <label>Tu guion (teleprompter)</label>
-      <textarea id="script" rows="3" placeholder="Pega aquí tu guion…"></textarea>
+      <textarea id="script" rows="2" placeholder="Pega aquí tu guion…"></textarea>
       <div class="mini2">
         <div><label>Velocidad guion</label><input type="range" id="promptSpeed" min="1" max="10" value="4"></div>
         <div><label>Letra guion</label><input type="range" id="promptSize" min="20" max="64" value="34"></div>
@@ -374,7 +377,7 @@ textarea{resize:none}
   </div>
 </div>
 
-<footer>DuoFrame Studio v1.5 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
+<footer>DuoFrame Studio v1.5.1 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
