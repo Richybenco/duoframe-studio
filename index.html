@@ -139,7 +139,7 @@ textarea{resize:none}
 <header>
   <div class="logo">Duo<span>Frame</span> Studio</div>
   <div class="tag">Una toma. Dos formatos. Listo para publicar.</div>
-  <div class="ver">v1.6 prototipo</div>
+  <div class="ver">v1.6.1 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -377,7 +377,7 @@ textarea{resize:none}
   </div>
 </div>
 
-<footer>DuoFrame Studio v1.6 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
+<footer>DuoFrame Studio v1.6.1 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
@@ -529,7 +529,7 @@ function initStudio(){
   try{$("qr").innerHTML="";new QRCode($("qr"),{text:link,width:140,height:140,correctLevel:QRCode.CorrectLevel.M});}
   catch(e){$("qr").textContent="Abre el link de abajo en tu celular";}
   if(location.protocol==="file:")setStatus("⚠️ Estás abriendo el archivo local: el QR no funcionará en el celular. Abre DuoFrame desde su link de internet y escanea desde ahí.","err");
-  else setStatus('<span class="dot"></span>Esperando tu celular… escanea el QR. O usa la cámara de esta PC / el modo demo.');
+  else setStatus('<span class="dot"></span>Esperando tu celular… escanea el QR y acuesta el celular en horizontal.');
   if(typeof Peer==="undefined"){setStatus("❌ No cargó la conexión (PeerJS). Revisa tu internet y recarga.","err");return;}
   peer=new Peer("duoframe-"+roomCode.toLowerCase(),{debug:0});
   peer.on("call",call=>{

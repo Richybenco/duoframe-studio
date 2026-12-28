@@ -1,4 +1,4 @@
-# DuoFrame Studio v1.6
+# DuoFrame Studio v1.6.1
 
 Una toma. Dos formatos. Listo para publicar.
 
