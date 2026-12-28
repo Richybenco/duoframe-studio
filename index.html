@@ -133,13 +133,61 @@ textarea{resize:none}
 .seg{flex-wrap:wrap}.seg button{min-width:0;font-size:.8rem;padding:8px 3px}
 #pane-texto label{margin:6px 0 2px}
 #pane-texto .switch{margin-top:4px}
+
+/* ===== v2.0 blanco minimalista pro ===== */
+:root{--bg:#f7f8fa;--panel:#ffffff;--panel2:#f1f3f6;--line:#e5e8ee;--txt:#14181f;--mut:#6b7280;--acc:#00b8a9;--acc2:#00b8ff;--red:#ff3355;--yel:#ffd166}
+body{background:var(--bg);color:var(--txt)}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.logo span{background:linear-gradient(90deg,#00b8a9,#00b8ff);-webkit-background-clip:text;background-clip:text}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 2px 14px rgba(20,24,31,.05)}
+button{background:#fff;color:var(--txt);border:1px solid var(--line);border-radius:12px}
+button:hover{border-color:#c9d2de}
+.primary{background:#14181f;color:#fff;border:0}
+input,select,textarea{background:#fff;color:var(--txt);border:1px solid var(--line)}
+#status{background:#fff;border:1px solid var(--line)}
+#status.err{color:#c81e3a}
+.ver{background:var(--panel2);border:1px solid var(--line);color:var(--mut)}
+.stage{background:#0b0e14;border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 34px rgba(20,24,31,.12)}
+.controls{background:rgba(255,255,255,.92);border:1px solid var(--line);box-shadow:0 8px 28px rgba(20,24,31,.14)}
+.chip{background:rgba(255,255,255,.92);color:var(--txt);border:1px solid var(--line)}
+.chip.active,button.active,.seg button.active,.tabs button.active,.lensBtn.active{background:#00b8a9;color:#fff;border:0}
+.results.open{background:#fff;border:1px solid var(--line);box-shadow:0 24px 70px rgba(20,24,31,.25)}
+.result{background:#fff}
+.modeTabs{display:flex;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px;margin-left:14px}
+.modeTabs button{border:0;background:transparent;border-radius:999px;padding:8px 18px}
+.modeTabs button.active{background:#14181f;color:#fff}
+@media(min-width:1101px){
+  main{grid-template-columns:238px 1fr 232px 292px}
+  .vpanel{display:flex;flex-direction:column;min-height:0}
+  .vwrap{position:relative;right:auto;bottom:auto;width:100%;flex:1;border:2px solid #00b8a9;border-radius:18px;overflow:hidden;background:#0b0e14;box-shadow:0 10px 34px rgba(20,24,31,.12)}
+  .vwrap canvas{height:100%;object-fit:contain}
+}
+.vwrap span{background:rgba(0,0,0,.65);color:#fff}
+#podcastPanel{display:none}
+body.podcast #podcastPanel{display:block}
+body.podcast #encuadrePanel{display:none}
+.srcGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.srcCard{border:2px solid var(--line);border-radius:14px;overflow:hidden;background:#0b0e14;cursor:pointer;position:relative}
+.srcCard video{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.srcCard .srcName{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.65);color:#fff;font-size:.72rem;font-weight:800;padding:3px 9px;border-radius:999px}
+.srcCard.preview{border-color:#22c55e}
+.srcCard.program{border-color:var(--red)}
+.srcCard .srcTag{position:absolute;right:6px;top:6px;font-size:.65rem;font-weight:900;padding:3px 8px;border-radius:999px;color:#fff;display:none}
+.srcCard.preview .srcTag{display:block;background:#22c55e}
+.srcCard.program .srcTag{display:block;background:var(--red)}
+.cutRow{display:flex;gap:8px;margin-top:12px}
+.cutRow button{flex:1;padding:14px 0;font-size:1.05rem;font-weight:900}
+#autoBtn{background:linear-gradient(135deg,#00b8a9,#00b8ff);color:#fff;border:0}
 </style>
 </head>
 <body>
 <header>
   <div class="logo">Duo<span>Frame</span> Studio</div>
-  <div class="tag">Una toma. Dos formatos. Listo para publicar.</div>
-  <div class="ver">v1.6.1 prototipo</div>
+  <div class="modeTabs">
+    <button id="modeGrabar" class="active">🎬 Grabar</button>
+    <button id="modePodcast">🎙 Podcast switch</button>
+  </div>
+  <div class="ver">v2.0 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -185,7 +233,6 @@ textarea{resize:none}
       <canvas id="hPrev" width="2560" height="1440"></canvas>
       <div class="hlabel">16:9 · YouTube / Facebook</div>
       <div id="qualityBadge">Sin cámara</div>
-      <div class="vwrap"><canvas id="vPrev" width="1440" height="2560"></canvas><span>9:16 · TikTok / Reels / Shorts</span></div>
       <div id="prompter"><div id="prompterText"></div></div>
       <div id="orientWarn">🔄 Acuesta el celular en horizontal</div>
       <div id="countdown">3</div>
@@ -217,6 +264,7 @@ textarea{resize:none}
         <button id="prompterBtn">📜 Guion</button>
         <button id="textsBtn">✍ Textos</button>
         <button id="mirrorBtn">🪞 Espejo</button>
+        <button id="rotateBtn">🔄 Rotar</button>
         <button id="resetBtn">↺ Cero</button>
         <button id="fullBtn">⛶</button>
       </div>
@@ -225,7 +273,44 @@ textarea{resize:none}
     <div class="results" id="results"></div>
   </section>
 
+  <section class="vpanel">
+    <div class="vwrap"><canvas id="vPrev" width="1440" height="2560"></canvas><span>9:16 · TikTok / Reels / Shorts</span></div>
+  </section>
+
   <section class="card">
+   <div id="podcastPanel">
+    <h2>🎙 Switch Podcast</h2>
+    <p>Invita cámaras con este link. Cada quien entra con su nombre, sin instalar nada. Toca una cámara para ponerla en Preview (verde) y dale CUT o AUTO para mandarla a Program (rojo). Se graba duo vertical + horizontal, sin OBS.</p>
+    <div class="linkbox"><input id="guestLink" readonly><button id="copyGuest">Copiar</button></div>
+    <div class="srcGrid" id="srcGrid"></div>
+    <label>Escena</label>
+    <input type="hidden" id="sceneSel" value="solo">
+    <div class="seg" data-seg="sceneSel">
+      <button class="active" data-value="solo">Solo Program</button>
+      <button data-value="lado">Lado a lado</button>
+      <button data-value="grande">Grande + chico</button>
+    </div>
+    <label>Transición (AUTO)</label>
+    <input type="hidden" id="transSel" value="fundido">
+    <div class="seg" data-seg="transSel">
+      <button data-value="corte">Corte</button>
+      <button class="active" data-value="fundido">Fundido</button>
+      <button data-value="deslizar">Deslizar</button>
+      <button data-value="zoom">Zoom</button>
+    </div>
+    <input type="hidden" id="transDur" value="700">
+    <div class="seg" data-seg="transDur" style="margin-top:6px">
+      <button data-value="350">0.35s</button>
+      <button class="active" data-value="700">0.7s</button>
+      <button data-value="1400">1.4s</button>
+    </div>
+    <div class="cutRow">
+      <button id="cutBtn">CUT</button>
+      <button id="autoBtn">AUTO</button>
+    </div>
+    <p class="small" style="margin-top:10px">Tu celular conectado es la Cámara 1. La salida limpia para OBS llega en la siguiente versión; hoy grabas el podcast completo aquí.</p>
+   </div>
+   <div id="encuadrePanel">
     <h2>🎬 2. Encuadre</h2>
     <div class="mini3">
       <div><label>Encuadre ↔</label><input type="range" id="offX" min="-50" max="50" value="0"></div>
@@ -345,6 +430,7 @@ textarea{resize:none}
       <progress id="exportProg" max="100" value="0"></progress>
       <p class="small" style="margin-top:8px">La exportación tarda lo que dura el clip. No cierres esta pestaña.</p>
     </div>
+   </div>
   </section>
 </main>
 
@@ -354,6 +440,10 @@ textarea{resize:none}
   <div id="camOrientWarn">🔄 Acuesta el celular en horizontal</div>
   <div id="camRec">● GRABANDO</div>
   <div class="stack">
+    <div id="guestNameWrap" class="hide">
+      <label>Tu nombre en el podcast</label>
+      <input id="guestName" placeholder="Ej. María">
+    </div>
     <button class="primary big" id="startCamBtn">📷 Prender cámara trasera (1×)</button>
     <label>Lente</label>
     <div class="row">
@@ -377,7 +467,7 @@ textarea{resize:none}
   </div>
 </div>
 
-<footer>DuoFrame Studio v1.6.1 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
+<footer>DuoFrame Studio v2.0 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
@@ -388,7 +478,9 @@ textarea{resize:none}
 "use strict";
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
-const camCode=(params.get("cam")||"").toUpperCase();
+const guestCode=(params.get("guest")||"").toUpperCase();
+const camCode=((params.get("cam")||guestCode)||"").toUpperCase();
+const isGuest=!!guestCode;
 const isCam=!!camCode;
 let statusEl=$("status");
 function setStatus(msg,kind){statusEl.innerHTML=msg;statusEl.className=kind||"";}
@@ -402,15 +494,29 @@ let dirHandle=null, lastBlobs=null, lastDuration=0, editBlob=null, editDuration=
 let mirrorOn=false, pcAudioStream=null, audioCtx=null, analyser=null, editFromRecording=false;
 let paused=false, recElapsed=0, segmentStart=0;
 let titleX=50, titleY=6, textsBaked=false;
+let rotateDeg=0, podcastMode=false;
+let podSources=[], podProgram=null, podPreview=null, podTrans=null;
 const QUALITY={hd:{h:[1280,720],v:[720,1280],bps:[9000000,7000000]},fhd:{h:[1920,1080],v:[1080,1920],bps:[14000000,11000000]},max:{h:[2560,1440],v:[1440,2560],bps:[20000000,16000000]}};
 function quality(){return QUALITY[$('quality')?$('quality').value:'max']||QUALITY.max;}
 function applyQuality(){const q=quality();$('hPrev').width=q.h[0];$('hPrev').height=q.h[1];$('vPrev').width=q.v[0];$('vPrev').height=q.v[1];}
 
 function makeCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<6;i++)s+=A[Math.floor(Math.random()*A.length)];return s;}
 
+const rotCanvas=document.createElement("canvas");
+function rotatedSource(vid,deg){
+  const vw=vid.videoWidth||1280, vh=vid.videoHeight||720;
+  const swap=deg===90||deg===270;
+  rotCanvas.width=swap?vh:vw; rotCanvas.height=swap?vw:vh;
+  const c=rotCanvas.getContext("2d");
+  c.save();c.translate(rotCanvas.width/2,rotCanvas.height/2);c.rotate(deg*Math.PI/180);
+  try{c.drawImage(vid,-vw/2,-vh/2,vw,vh);}catch(e){}
+  c.restore();
+  return rotCanvas;
+}
 function drawCover(ctx,vid,W,H,opts){
   opts=opts||{};
-  const vw=vid.videoWidth||1280, vh=vid.videoHeight||720;
+  if(opts.rotate){vid=rotatedSource(vid,opts.rotate);}
+  const vw=vid.videoWidth||vid.width||1280, vh=vid.videoHeight||vid.height||720;
   const aspect=W/H, zoom=(opts.zoom||100)/100;
   let cw,ch;
   if(vw/vh>aspect){ch=vh;cw=vh*aspect;}else{cw=vw;ch=vw/aspect;}
@@ -496,13 +602,128 @@ function lookOpts(){
     overlay:$("overlayText").value.trim()};
 }
 function frameOpts(extra){
-  return Object.assign({offX:+$("offX").value,offY:+$("offY").value,zoom:+$("zoom").value,fitBlur:$("fitBlur").checked,mirror:mirrorOn},extra||{});
+  return Object.assign({offX:+$("offX").value,offY:+$("offY").value,zoom:+$("zoom").value,fitBlur:$("fitBlur").checked,mirror:mirrorOn,rotate:rotateDeg},extra||{});
+}
+
+/* ===== Podcast switch ===== */
+function podAddSource(name,stream,isOwn){
+  const id=isOwn?"own":"g"+Math.random().toString(36).slice(2,7);
+  let src=podSources.find(x=>x.id===id);
+  const video=document.createElement("video");
+  video.autoplay=true;video.playsInline=true;video.muted=true;video.srcObject=stream;
+  video.play().catch(()=>{});
+  if(src){src.stream=stream;src.video=video;src.name=name;}
+  else{src={id,name,stream,video};podSources.push(src);}
+  if(!podProgram)podProgram=src.id;
+  if(!podPreview)podPreview=src.id;
+  refreshPodSources();
+  return src;
+}
+function refreshPodSources(){
+  const grid=$("srcGrid");if(!grid)return;
+  grid.innerHTML="";
+  if(!podSources.length){grid.innerHTML='<p class="small">Aún no hay cámaras. Conecta tu celular o comparte el link de invitados.</p>';return;}
+  podSources.forEach(src=>{
+    const card=document.createElement("div");
+    card.className="srcCard"+(src.id===podProgram?" program":src.id===podPreview?" preview":"");
+    const tag=document.createElement("span");tag.className="srcTag";
+    tag.textContent=src.id===podProgram?"PROGRAM":"PREVIEW";
+    const nm=document.createElement("span");nm.className="srcName";nm.textContent=src.name;
+    card.appendChild(src.video);card.appendChild(tag);card.appendChild(nm);
+    card.onclick=()=>{podPreview=src.id;refreshPodSources();};
+    grid.appendChild(card);
+  });
+}
+function podSrc(id){return podSources.find(x=>x.id===id)||podSources[0];}
+function drawNameTag(ctx,W,H,name,x,y){
+  const fs=Math.round(W*0.032);
+  ctx.save();ctx.font="800 "+fs+"px system-ui,sans-serif";ctx.textAlign="left";ctx.textBaseline="bottom";
+  const tw=ctx.measureText(name).width;
+  ctx.fillStyle="rgba(0,0,0,.62)";ctx.beginPath();ctx.roundRect(x,y-fs*1.5,tw+fs*0.9,fs*1.5,fs*0.3);ctx.fill();
+  ctx.fillStyle="#fff";ctx.fillText(name,x+fs*0.45,y-fs*0.28);ctx.restore();
+}
+function drawScene(ctx,W,H,progId,prevId,opts){
+  const prog=podSrc(progId),prev=podSrc(prevId);
+  if(!prog){ctx.fillStyle="#0b0e14";ctx.fillRect(0,0,W,H);return;}
+  const scene=$("sceneSel").value, vertical=H>W;
+  const base=Object.assign({},opts,{title:"",text2:"",overlay:""});
+  if(scene==="lado"&&prev&&prev.id!==prog.id){
+    ctx.save();ctx.beginPath();
+    if(vertical)ctx.rect(0,0,W,H/2);else ctx.rect(0,0,W/2,H);
+    ctx.clip();
+    drawCover(ctx,prog.video,W,H,Object.assign({},base,{rotate:prog.id==="own"?rotateDeg:0}));
+    ctx.restore();
+    ctx.save();ctx.beginPath();
+    if(vertical)ctx.rect(0,H/2,W,H/2);else ctx.rect(W/2,0,W/2,H);
+    ctx.clip();
+    drawCover(ctx,prev.video,W,H,Object.assign({},base,{rotate:prev.id==="own"?rotateDeg:0}));
+    ctx.restore();
+    drawNameTag(ctx,W,H,prog.name,W*0.03,vertical?H*0.48:H*0.96);
+    drawNameTag(ctx,W,H,prev.name,vertical?W*0.03:W*0.53,H*0.96);
+  }else if(scene==="grande"&&prev&&prev.id!==prog.id){
+    drawCover(ctx,prog.video,W,H,Object.assign({},base,{rotate:prog.id==="own"?rotateDeg:0}));
+    const sw=W*0.30,sh=sw*9/16,sx=W-sw-W*0.03,sy=H-sh-H*0.05;
+    ctx.save();ctx.beginPath();ctx.roundRect(sx,sy,sw,sh,18);ctx.clip();
+    ctx.translate(sx,sy);ctx.scale(sw/W,sh/H);
+    drawCover(ctx,prev.video,W,H,Object.assign({},base,{rotate:prev.id==="own"?rotateDeg:0}));
+    ctx.restore();
+    ctx.save();ctx.strokeStyle="#00b8a9";ctx.lineWidth=4;ctx.beginPath();ctx.roundRect(sx,sy,sw,sh,18);ctx.stroke();ctx.restore();
+    drawNameTag(ctx,W,H,prog.name,W*0.03,H*0.96);
+    drawNameTag(ctx,W,H,prev.name,sx+10,sy+sh-8);
+  }else{
+    drawCover(ctx,prog.video,W,H,Object.assign({},base,{rotate:prog.id==="own"?rotateDeg:0}));
+    drawNameTag(ctx,W,H,prog.name,W*0.03,H*0.96);
+  }
+  if(opts.title)drawTitle(ctx,W,H,opts.title,opts);
+  if(opts.overlay)drawOverlay(ctx,W,H,opts.overlay);
+}
+function drawPodcast(ctx,W,H,opts){
+  if(podTrans){
+    const t=Math.min(1,(Date.now()-podTrans.start)/podTrans.dur);
+    drawScene(ctx,W,H,podTrans.from,podTrans.fromPrev,opts);
+    ctx.save();
+    if(podTrans.type==="fundido")ctx.globalAlpha=t;
+    else if(podTrans.type==="deslizar")ctx.translate((1-t)*W,0);
+    else if(podTrans.type==="zoom"){const sc=0.85+0.15*t;ctx.globalAlpha=t;ctx.translate(W/2,H/2);ctx.scale(sc,sc);ctx.translate(-W/2,-H/2);}
+    drawScene(ctx,W,H,podProgram,podPreview,opts);
+    ctx.restore();
+    if(t>=1)podTrans=null;
+  }else{
+    drawScene(ctx,W,H,podProgram,podPreview,opts);
+  }
+}
+function podCut(auto){
+  if(!podPreview||podPreview===podProgram&&!auto)return;
+  if(auto&&$("transSel").value!=="corte"){
+    podTrans={from:podProgram,fromPrev:podPreview,start:Date.now(),dur:+$("transDur").value,type:$("transSel").value};
+  }
+  const old=podProgram;podProgram=podPreview;podPreview=old;
+  refreshPodSources();
+}
+function podcastAudioStream(){
+  try{
+    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended")audioCtx.resume();
+    const dest=audioCtx.createMediaStreamDestination();
+    let any=false;
+    podSources.forEach(src=>{
+      if(src.stream&&src.stream.getAudioTracks().length){
+        audioCtx.createMediaStreamSource(src.stream).connect(dest);any=true;
+      }
+    });
+    return any?dest.stream:null;
+  }catch(e){return sourceStream;}
 }
 function previewLoop(){
-  if(!isCam&&srcVideo.readyState>=2){
+  if(!isCam&&(srcVideo.readyState>=2||podcastMode&&podSources.length)){
     const live=frameOpts(lookOpts());
-    drawCover($("hPrev").getContext("2d"),srcVideo,$("hPrev").width,$("hPrev").height,live);
-    drawCover($("vPrev").getContext("2d"),srcVideo,$("vPrev").width,$("vPrev").height,live);
+    if(podcastMode){
+      drawPodcast($("hPrev").getContext("2d"),$("hPrev").width,$("hPrev").height,live);
+      drawPodcast($("vPrev").getContext("2d"),$("vPrev").width,$("vPrev").height,live);
+    }else{
+      drawCover($("hPrev").getContext("2d"),srcVideo,$("hPrev").width,$("hPrev").height,live);
+      drawCover($("vPrev").getContext("2d"),srcVideo,$("vPrev").width,$("vPrev").height,live);
+    }
     updateAudioMeter();
     const portrait=srcVideo.videoWidth>0&&srcVideo.videoWidth<srcVideo.videoHeight;
     $("orientWarn").style.display=(portrait&&sourceKind!=="demo")?"block":"none";
@@ -518,6 +739,7 @@ function setSource(stream,kind,label){
   const s=vt&&vt.getSettings?vt.getSettings():{};
   setStatus('<span class="dot on"></span>'+esc(label)+(s.width?" · "+s.width+"×"+s.height:"")+" — listo para grabar. Audio: "+($("audioSource").value==="pc"?"micrófono de la PC":$("audioSource").value==="none"?"sin audio":"micrófono del celular")+".","ok");
   refreshAudioLabel();setupAnalyser();
+  podAddSource("Cámara 1 · Tú",stream,true);
 }
 function initStudio(){
   document.body.classList.add("studio");
@@ -526,6 +748,7 @@ function initStudio(){
   $("roomCode").textContent=roomCode;
   const link=location.origin+location.pathname+"?cam="+roomCode;
   $("camLink").value=link;
+  $("guestLink").value=location.origin+location.pathname+"?guest="+roomCode;
   try{$("qr").innerHTML="";new QRCode($("qr"),{text:link,width:140,height:140,correctLevel:QRCode.CorrectLevel.M});}
   catch(e){$("qr").textContent="Abre el link de abajo en tu celular";}
   if(location.protocol==="file:")setStatus("⚠️ Estás abriendo el archivo local: el QR no funcionará en el celular. Abre DuoFrame desde su link de internet y escanea desde ahí.","err");
@@ -534,6 +757,20 @@ function initStudio(){
   peer=new Peer("duoframe-"+roomCode.toLowerCase(),{debug:0});
   peer.on("call",call=>{
     call.answer();
+    const meta=call.metadata||{};
+    if(meta.role==="guest"){
+      call.on("stream",stream=>{
+        const src=podAddSource(meta.name||"Invitado",stream,false);
+        podPreview=src.id;refreshPodSources();
+        $("recBtn").disabled=false;
+        setStatus("🎙 "+esc(src.name)+" entró al podcast. Está en Preview: dale CUT o AUTO para mandarlo a Program.","ok");
+      });
+      call.on("close",()=>{
+        podSources=podSources.filter(x=>x.name!==(meta.name||"Invitado"));
+        refreshPodSources();
+      });
+      return;
+    }
     startStats(call);
     call.on("stream",stream=>setSource(stream,"phone","📱 Celular conectado"));
     call.on("close",()=>setStatus("📱 El celular se desconectó. Escanea el QR otra vez.","err"));
@@ -577,6 +814,7 @@ $("folderBtn").onclick=async()=>{
 
 /* ---- Audio: celular, PC o sin audio ---- */
 function audioStreamForSource(){
+  if(podcastMode)return podcastAudioStream();
   const sel=$("audioSource").value;
   if(sel==="none")return null;
   if(sel==="pc")return pcAudioStream;
@@ -658,6 +896,25 @@ $("quality").addEventListener("change",()=>{
   applyQuality();
   setStatus("🎥 Calidad de guardado: "+$("hPrev").width+"×"+$("hPrev").height+" horizontal · "+$("vPrev").width+"×"+$("vPrev").height+" vertical.","ok");
 });
+$("rotateBtn").onclick=()=>{
+  rotateDeg=(rotateDeg+90)%360;
+  $("rotateBtn").textContent="🔄 Rotar "+rotateDeg+"°";
+  $("rotateBtn").classList.toggle("active",rotateDeg!==0);
+  setStatus(rotateDeg?("🔄 Imagen rotada "+rotateDeg+"°. Si tu Android se veía de lado, déjalo así y graba."):("🔄 Rotación en cero."),"ok");
+};
+function setMode(pod){
+  podcastMode=pod;
+  document.body.classList.toggle("podcast",pod);
+  $("modeGrabar").classList.toggle("active",!pod);
+  $("modePodcast").classList.toggle("active",pod);
+  if(pod){refreshPodSources();
+    setStatus("🎙 Modo Podcast: comparte el link de invitados, toca una cámara para Preview y CUT/AUTO para Program. GRABAR guarda duo vertical + horizontal.","ok");}
+}
+$("modeGrabar").onclick=()=>setMode(false);
+$("modePodcast").onclick=()=>setMode(true);
+$("cutBtn").onclick=()=>podCut(false);
+$("autoBtn").onclick=()=>podCut(true);
+$("copyGuest").onclick=async()=>{try{await navigator.clipboard.writeText($("guestLink").value);$("copyGuest").textContent="¡Copiado!";setTimeout(()=>$("copyGuest").textContent="Copiar",1600);}catch(e){$("guestLink").select();}};
 $("mirrorBtn").onclick=()=>{
   mirrorOn=!mirrorOn;
   $("mirrorBtn").classList.toggle("active",mirrorOn);
@@ -1037,7 +1294,8 @@ function connectToStudio(){
 }
 function dialStudio(){
   if(camCall)try{camCall.close();}catch(e){}
-  camCall=camPeer.call("duoframe-"+camCode.toLowerCase(),camStream);
+  const gName=isGuest?(($("guestName").value||"").trim()||"Invitado"):"";
+  camCall=camPeer.call("duoframe-"+camCode.toLowerCase(),camStream,{metadata:isGuest?{role:"guest",name:gName}:{role:"phone"}});
   try{
     const pc=camCall.peerConnection;
     pc.getSenders().forEach(async sender=>{
@@ -1077,7 +1335,14 @@ function initCamera(){
   const checkOrient=()=>{$("camOrientWarn").style.display=window.innerWidth<window.innerHeight?"block":"none";};
   checkOrient();window.addEventListener("resize",checkOrient);
   window.addEventListener("orientationchange",()=>setTimeout(checkOrient,300));
-  setStatus("📱 Este celular será la cámara. Toca el botón verde y acepta cámara y micrófono.");
+  if(isGuest){
+    $("guestNameWrap").classList.remove("hide");
+    facing="user";
+    $("startCamBtn").textContent="🎙 Entrar al podcast con mi cámara";
+    setStatus("🎙 Te invitaron a un podcast en DuoFrame. Escribe tu nombre, prende tu cámara y acuesta el celular en horizontal.");
+  }else{
+    setStatus("📱 Este celular será la cámara. Toca el botón verde y acepta cámara y micrófono.");
+  }
   $("startCamBtn").onclick=async()=>{
     try{await startCamera($("camSelect").value||null);}
     catch(e){setStatus("❌ No pude prender la cámara: "+esc(e.message)+". Acepta los permisos y prueba en Chrome/Safari.","err");}

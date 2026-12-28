@@ -1,4 +1,4 @@
-# DuoFrame Studio v1.6.1
+# DuoFrame Studio v2.0
 
 Una toma. Dos formatos. Listo para publicar.
 
@@ -52,3 +52,8 @@ presenta con PeerJS; ningún video se sube a un servidor.
 - Botón ✍ Textos en la barra; los textos ya no se borran al terminar de grabar.
 - Al terminar: botón directo a «Poner subtítulos, cortar y exportar»; pestaña renombrada Subtítulos.
 - Confirmado en el iPhone 17 Pro Max de Richy: 3840×2160 a 15.6 Mbps llegando a la PC.
+
+## v2.0
+- Interfaz blanca minimalista pro; vistas horizontal y vertical separadas lado a lado.
+- Botón Rotar (0/90/180/270) para Android que queda rotado en horizontal.
+- Modo Podcast switch: invitados por link con nombre, Preview/Program, escenas Solo/Lado a lado/Grande+chico, transiciones Corte/Fundido/Deslizar/Zoom con duración, CUT/AUTO, nombres en pantalla, audio mezclado y grabación duo vertical+horizontal sin OBS.
