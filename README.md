@@ -1,4 +1,4 @@
-# DuoFrame Studio v2.0.1
+# DuoFrame Studio v2.1
 
 Una toma. Dos formatos. Listo para publicar.
 
@@ -57,3 +57,8 @@ presenta con PeerJS; ningún video se sube a un servidor.
 - Interfaz blanca minimalista pro; vistas horizontal y vertical separadas lado a lado.
 - Botón Rotar (0/90/180/270) para Android que queda rotado en horizontal.
 - Modo Podcast switch: invitados por link con nombre, Preview/Program, escenas Solo/Lado a lado/Grande+chico, transiciones Corte/Fundido/Deslizar/Zoom con duración, CUT/AUTO, nombres en pantalla, audio mezclado y grabación duo vertical+horizontal sin OBS.
+
+## v2.1
+- Página oficial landing.html minimalista con imágenes, precio US$1.50/mes cobrado anual US$15 y entrada a podcast con código.
+- Link monitor (?monitor=CODIGO) para otra PC/iPad: ve el Program y controla switch/escenas; la grabación se guarda en la PC principal.
+- Invitados entran desde cualquier lugar con link o código (?guest=CODIGO).

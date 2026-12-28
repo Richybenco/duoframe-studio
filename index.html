@@ -195,7 +195,7 @@ body.podcast #encuadrePanel{display:none}
     <button id="modeGrabar" class="active">🎬 Grabar</button>
     <button id="modePodcast">🎙 Podcast switch</button>
   </div>
-  <div class="ver">v2.0.1 prototipo</div>
+  <div class="ver">v2.1 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -290,6 +290,8 @@ body.podcast #encuadrePanel{display:none}
     <h2>🎙 Switch Podcast</h2>
     <p>Invita cámaras con este link. Cada quien entra con su nombre, sin instalar nada. Toca una cámara para ponerla en Preview (verde) y dale CUT o AUTO para mandarla a Program (rojo). Se graba duo vertical + horizontal, sin OBS.</p>
     <div class="linkbox"><input id="guestLink" readonly><button id="copyGuest">Copiar</button></div>
+    <label>🖥 Link monitor (otra PC o iPad: ve y controla el switch; graba esta PC)</label>
+    <div class="linkbox"><input id="monitorLink" readonly><button id="copyMonitor">Copiar</button></div>
     <div class="srcGrid" id="srcGrid"></div>
     <label>Escena</label>
     <input type="hidden" id="sceneSel" value="solo">
@@ -475,7 +477,24 @@ body.podcast #encuadrePanel{display:none}
   </div>
 </div>
 
-<footer>DuoFrame Studio v2.0.1 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
+<div id="monitorView" class="hide" style="max-width:1100px;margin:0 auto;padding:16px">
+  <h2 style="margin-bottom:10px">🖥 Monitor DuoFrame</h2>
+  <video id="monitorVideo" autoplay playsinline controls style="width:100%;aspect-ratio:16/9;background:#000;border-radius:18px"></video>
+  <div id="monitorSources" class="srcGrid" style="margin-top:14px"></div>
+  <div class="cutRow">
+    <button id="monCut">CUT</button>
+    <button id="monAuto" style="background:linear-gradient(135deg,#00b8a9,#00b8ff);color:#fff;border:0">AUTO</button>
+  </div>
+  <label>Escena</label>
+  <div class="seg" id="monScenes">
+    <button data-scene="solo">Solo Program</button>
+    <button data-scene="lado">Lado a lado</button>
+    <button data-scene="grande">Grande + chico</button>
+  </div>
+  <p class="small" style="margin-top:10px">Estás controlando el switch a distancia. La grabación se guarda en la PC principal.</p>
+</div>
+
+<footer>DuoFrame Studio v2.1 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
@@ -487,6 +506,7 @@ body.podcast #encuadrePanel{display:none}
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const guestCode=(params.get("guest")||"").toUpperCase();
+const monitorCode=(params.get("monitor")||"").toUpperCase();
 const camCode=((params.get("cam")||guestCode)||"").toUpperCase();
 const isGuest=!!guestCode;
 const isCam=!!camCode;
@@ -503,7 +523,7 @@ let mirrorOn=false, pcAudioStream=null, audioCtx=null, analyser=null, editFromRe
 let paused=false, recElapsed=0, segmentStart=0;
 let titleX=50, titleY=6, textsBaked=false;
 let rotateDeg=0, podcastMode=false;
-let podSources=[], podProgram=null, podPreview=null, podTrans=null;
+let podSources=[], podProgram=null, podPreview=null, podTrans=null, monitorConn=null;
 const QUALITY={hd:{h:[1280,720],v:[720,1280],bps:[9000000,7000000]},fhd:{h:[1920,1080],v:[1080,1920],bps:[14000000,11000000]},max:{h:[2560,1440],v:[1440,2560],bps:[20000000,16000000]}};
 function quality(){return QUALITY[$('quality')?$('quality').value:'max']||QUALITY.max;}
 function applyQuality(){const q=quality();$('hPrev').width=q.h[0];$('hPrev').height=q.h[1];$('vPrev').width=q.v[0];$('vPrev').height=q.v[1];}
@@ -641,6 +661,7 @@ function refreshPodSources(){
     card.onclick=()=>{podPreview=src.id;refreshPodSources();};
     grid.appendChild(card);
   });
+  sendMonitorState();
 }
 function podSrc(id){return podSources.find(x=>x.id===id)||podSources[0];}
 function drawNameTag(ctx,W,H,name,x,y){
@@ -700,6 +721,12 @@ function drawPodcast(ctx,W,H,opts){
     drawScene(ctx,W,H,podProgram,podPreview,opts);
   }
 }
+function sendMonitorState(){
+  if(monitorConn&&monitorConn.open){
+    monitorConn.send({type:"state",sources:podSources.map(x=>({id:x.id,name:x.name})),
+      program:podProgram,preview:podPreview,scene:$("sceneSel").value});
+  }
+}
 function podCut(auto){
   if(!podPreview||podPreview===podProgram&&!auto)return;
   if(auto&&$("transSel").value!=="corte"){
@@ -757,6 +784,7 @@ function initStudio(){
   const link=location.origin+location.pathname+"?cam="+roomCode;
   $("camLink").value=link;
   $("guestLink").value=location.origin+location.pathname+"?guest="+roomCode;
+  $("monitorLink").value=location.origin+location.pathname+"?monitor="+roomCode;
   try{$("qr").innerHTML="";new QRCode($("qr"),{text:link,width:140,height:140,correctLevel:QRCode.CorrectLevel.M});}
   catch(e){$("qr").textContent="Abre el link de abajo en tu celular";}
   if(location.protocol==="file:")setStatus("⚠️ Estás abriendo el archivo local: el QR no funcionará en el celular. Abre DuoFrame desde su link de internet y escanea desde ahí.","err");
@@ -784,7 +812,33 @@ function initStudio(){
     call.on("close",()=>setStatus("📱 El celular se desconectó. Escanea el QR otra vez.","err"));
     call.on("error",e=>setStatus("❌ Error de video: "+esc(String(e.message||e)),"err"));
   });
-  peer.on("connection",conn=>{dataConn=conn;});
+  peer.on("connection",conn=>{
+    const meta=conn.metadata||{};
+    if(meta.role==="monitor"){
+      monitorConn=conn;
+      conn.on("open",()=>{
+        try{
+          const stream=$("hPrev").captureStream(30);
+          const audio=podcastAudioStream();
+          if(audio)audio.getAudioTracks().forEach(t=>stream.addTrack(t));
+          peer.call(conn.peer,stream,{metadata:{role:"monitor-feed"}});
+        }catch(e){}
+        sendMonitorState();
+        setStatus("🖥 Monitor conectado: puede ver y controlar el switch. La grabación se guarda en esta PC.","ok");
+      });
+      conn.on("data",d=>{
+        if(!d||d.type!=="pod")return;
+        if(d.action==="preview"&&podSrc(d.id)){podPreview=d.id;refreshPodSources();}
+        if(d.action==="cut")podCut(false);
+        if(d.action==="auto")podCut(true);
+        if(d.action==="scene"){$("sceneSel").value=d.scene;
+          document.querySelectorAll('[data-seg="sceneSel"] button').forEach(b=>b.classList.toggle("active",b.dataset.value===d.scene));}
+        sendMonitorState();
+      });
+      return;
+    }
+    dataConn=conn;
+  });
   peer.on("error",e=>{
     if(e.type==="unavailable-id"){initStudioRetry();}
     else setStatus("❌ Conexión: "+esc(e.type||String(e.message||e))+". Recarga la página.","err");
@@ -923,6 +977,7 @@ $("modeGrabar").onclick=()=>setMode(false);
 $("modePodcast").onclick=()=>setMode(true);
 $("cutBtn").onclick=()=>podCut(false);
 $("autoBtn").onclick=()=>podCut(true);
+$("copyMonitor").onclick=async()=>{try{await navigator.clipboard.writeText($("monitorLink").value);$("copyMonitor").textContent="¡Copiado!";setTimeout(()=>$("copyMonitor").textContent="Copiar",1600);}catch(e){$("monitorLink").select();}};
 $("copyGuest").onclick=async()=>{try{await navigator.clipboard.writeText($("guestLink").value);$("copyGuest").textContent="¡Copiado!";setTimeout(()=>$("copyGuest").textContent="Copiar",1600);}catch(e){$("guestLink").select();}};
 $("mirrorBtn").onclick=()=>{
   mirrorOn=!mirrorOn;
@@ -1388,7 +1443,48 @@ document.querySelectorAll("#studioView .lensBtn").forEach(b=>b.onclick=()=>{
     setStatus("📷 Cambiando el lente del celular a "+esc(b.textContent.trim())+"…");}
   else setStatus("📱 Primero conecta el celular con el QR y luego cambia el lente desde aquí, o tócalo directo en el cel.","err");
 });
-if(isCam)initCamera();else initStudio();
+
+function initMonitor(){
+  $("studioView").classList.add("hide");
+  $("monitorView").classList.remove("hide");
+  setStatus("🖥 Conectando al estudio "+monitorCode+"…");
+  const mp=new Peer({debug:0});
+  let conn=null;
+  mp.on("open",()=>{
+    conn=mp.connect("duoframe-"+monitorCode.toLowerCase(),{metadata:{role:"monitor"}});
+    conn.on("open",()=>setStatus("🖥 Monitor conectado. Ves el Program y controlas el switch; graba la PC principal.","ok"));
+    conn.on("data",d=>{
+      if(!d||d.type!=="state")return;
+      const grid=$("monitorSources");grid.innerHTML="";
+      d.sources.forEach(src=>{
+        const card=document.createElement("div");
+        card.className="srcCard"+(src.id===d.program?" program":src.id===d.preview?" preview":"");
+        card.style.minHeight="74px";card.style.background="#14181f";
+        const nm=document.createElement("span");nm.className="srcName";nm.textContent=src.name;
+        const tag=document.createElement("span");tag.className="srcTag";
+        tag.textContent=src.id===d.program?"PROGRAM":"PREVIEW";
+        card.appendChild(tag);card.appendChild(nm);
+        card.onclick=()=>{if(conn&&conn.open)conn.send({type:"pod",action:"preview",id:src.id});};
+        grid.appendChild(card);
+      });
+      document.querySelectorAll("#monScenes button").forEach(b=>b.classList.toggle("active",b.dataset.scene===d.scene));
+    });
+    conn.on("error",e=>setStatus("❌ Monitor: "+esc(String(e.message||e)),"err"));
+  });
+  mp.on("call",call=>{
+    call.answer();
+    call.on("stream",stream=>{
+      const v=$("monitorVideo");v.srcObject=stream;v.play().catch(()=>{});
+    });
+  });
+  mp.on("error",e=>setStatus("❌ No pude conectar el monitor: "+esc(e.type||String(e.message||e))+". Revisa el código.","err"));
+  $("monCut").onclick=()=>{if(conn&&conn.open)conn.send({type:"pod",action:"cut"});};
+  $("monAuto").onclick=()=>{if(conn&&conn.open)conn.send({type:"pod",action:"auto"});};
+  document.querySelectorAll("#monScenes button").forEach(b=>b.onclick=()=>{
+    if(conn&&conn.open)conn.send({type:"pod",action:"scene",scene:b.dataset.scene});
+  });
+}
+if(monitorCode)initMonitor();else if(isCam)initCamera();else initStudio();
 </script>
 </body>
 </html>
