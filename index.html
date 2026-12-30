@@ -269,8 +269,6 @@ details.acc[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
 #subPreview span{background:rgba(0,0,0,.7);padding:4px 10px;border-radius:10px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 #liveCaption{position:absolute;left:50%;transform:translateX(-50%);bottom:64px;z-index:6;max-width:88%;display:none;text-align:center;color:#fff;font-weight:800;font-size:1.05rem;line-height:1.3;pointer-events:none}
 #liveCaption span{background:rgba(0,0,0,.72);padding:5px 12px;border-radius:12px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-#autoSubsBtn{width:100%;margin-top:10px;background:linear-gradient(135deg,#00b8a9,#00b8ff);color:#fff;border:0;font-weight:900}
-#autoSubsBtn:disabled{opacity:.5}
 #autoSubsStatus{margin-top:8px}
 /* ===== v2.8 plantillas de subtítulos tipo TikTok/CapCut ===== */
 .tplGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 6px}
@@ -282,6 +280,16 @@ details.acc[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
 .tplSample{font-size:.82rem;line-height:1.35;min-height:2.2em;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.28em}
 #subPreview span{padding:2px 4px}
 #liveCaption span{padding:2px 5px}
+/* ===== v2.9 posición editable + barra en cada botón ===== */
+#subPreview{pointer-events:auto;cursor:move;touch-action:none;transform:translate(-50%,-50%);bottom:auto}
+#subPreview:active{outline:2px dashed #00b8a9;outline-offset:4px;border-radius:10px}
+.exportBtn{position:relative;overflow:hidden;isolation:isolate}
+.exportBtn .exportFill{position:absolute;left:0;top:0;bottom:0;width:0%;z-index:0;transition:width .18s linear;pointer-events:none}
+#exportBtn .exportFill{background:linear-gradient(90deg,#00b8a9,#00b8ff)}
+#exportCleanBtn .exportFill{background:rgba(0,184,169,.28)}
+.exportBtn .exportLabel{position:relative;z-index:1}
+.exportBtn.exporting{opacity:1!important}
+.posVal{font-weight:800;color:#00a693}
 </style>
 </head>
 <body>
@@ -291,7 +299,7 @@ details.acc[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
  <button id="modeGrabar" class="active"> Grabar</button>
  <button id="modePodcast"> Podcast switch</button>
  </div>
- <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v2.8 prototipo</div>
+ <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v2.9 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -549,20 +557,15 @@ details.acc[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
  <p class="small"><b>Al detener llegas aquí.</b> Revisa la vista previa, corrige los subtítulos si quieres y exporta: salen quemados igual en <b>vertical y horizontal</b>. No cierres esta pestaña hasta exportar.</p>
  <div class="editPreviewWrap" id="editPreviewWrap"><div id="subPreview"></div></div>
  <div class="switch"><span>Subtítulos automáticos al grabar</span><input type="checkbox" id="autoSubsOnStop" checked></div>
- <p class="small">Mientras grabas, Chrome transcribe tu voz con tiempos (el video no se sube; el audio de la voz lo procesa el servicio de voz de Chrome). Si no salen, genéralos abajo desde el video, en tu PC.</p>
- <div class="mini2">
- <div><label>Idioma de los subtítulos</label>
- <select id="subLang"><option value="es-MX" selected>Español (México)</option><option value="es-ES">Español (España)</option><option value="en-US">English (US)</option></select></div>
- <div><label>Desde el video</label><button id="autoSubsBtn" disabled>✨ Generar subtítulos automáticos</button></div>
- </div>
+ <p class="small">Mientras grabas, Chrome transcribe tu voz con tiempos (el video no se sube; el audio de la voz lo procesa el servicio de voz de Chrome). Si no salen, usa tu guion abajo.</p>
+ <label>Idioma de los subtítulos</label>
+ <select id="subLang"><option value="es-MX" selected>Español (México)</option><option value="es-ES">Español (España)</option><option value="en-US">English (US)</option></select>
  <p class="small" id="autoSubsStatus">Graba y al detener te traigo aquí con los subtítulos listos para revisar.</p>
- <label>Cargar video existente</label>
- <input type="file" id="loadFile" accept="video/*">
  <div class="mini2">
  <div><label>Cortar inicio</label><input type="range" id="trimStart" min="0" max="60" step="0.1" value="0"></div>
  <div><label>Cortar final</label><input type="range" id="trimEnd" min="0" max="60" step="0.1" value="60"></div>
  </div>
- <p class="small" id="trimInfo">Graba o carga un video para editar.</p>
+ <p class="small" id="trimInfo">Graba un video para editar.</p>
  <label>Subtítulos con tiempos (SRT editable: corrige lo que quieras)</label>
  <textarea id="subs" rows="6" placeholder="Tengo 46 años&#10;Trabajo de día&#10;Y de noche creo contenido"></textarea>
  <div class="row" style="margin-top:8px">
@@ -570,24 +573,27 @@ details.acc[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
  <button id="subsDownload">⬇ SRT</button>
  <button id="subsClear">Borrar</button>
  </div>
+ <label>Tamaño subtítulos</label>
+ <input type="range" id="subSize" min="50" max="180" value="100">
+ <label>Posición de los subtítulos <span class="small">(arrástralos en la vista previa o usa los controles)</span></label>
+ <input type="hidden" id="subPos" value="custom">
+ <div class="seg" id="subPosPresets">
+ <button type="button" data-sub-y="16">Arriba</button>
+ <button type="button" data-sub-y="50">Centro</button>
+ <button type="button" data-sub-y="82" class="active">Abajo</button>
+ </div>
  <div class="mini2">
- <div><label>Tamaño subtítulos</label><input type="range" id="subSize" min="50" max="180" value="100"></div>
- <div><label>Posición subtítulos</label>
- <input type="hidden" id="subPos" value="bottom">
- <div class="seg" data-seg="subPos">
- <button class="active" data-value="bottom">Abajo</button>
- <button data-value="middle">Centro</button>
+ <div><label>Horizontal ↔ <span class="posVal" id="subXVal">50%</span></label><input type="range" id="subX" min="12" max="88" value="50"></div>
+ <div><label>Vertical ↕ <span class="posVal" id="subYVal">82%</span></label><input type="range" id="subY" min="8" max="92" value="82"></div>
  </div>
- </div>
- </div>
+ <button type="button" id="subPosReset" style="width:100%;margin-top:6px">↺ Posición en cero (centrado abajo)</button>
  <input type="hidden" id="subStyle" value="bg">
  <input type="hidden" id="subTemplate" value="caja">
  <label>Plantilla de subtítulos (tipo TikTok / CapCut)</label>
  <div class="tplGrid" id="subTemplates"></div>
  <p class="small">Toca una plantilla y mira la vista previa arriba. Se quema igual en vertical y horizontal; las de karaoke resaltan la palabra que va sonando.</p>
- <button class="primary" id="exportBtn" style="width:100%;margin-top:12px" disabled>⬇ Exportar con subtítulos (vertical + horizontal)</button>
- <button id="exportCleanBtn" style="width:100%;margin-top:8px" disabled>⬇ Exportar originales sin subtítulos</button>
- <progress id="exportProg" max="100" value="0"></progress>
+ <button class="primary exportBtn" id="exportBtn" style="width:100%;margin-top:12px" disabled><span class="exportFill"></span><span class="exportLabel">⬇ Exportar con subtítulos (vertical + horizontal)</span></button>
+ <button class="exportBtn" id="exportCleanBtn" style="width:100%;margin-top:8px" disabled><span class="exportFill"></span><span class="exportLabel">⬇ Exportar originales sin subtítulos</span></button>
  <p class="small" style="margin-top:8px">Los subtítulos se queman en los dos videos. La exportación tarda lo que dura el clip; no cierres esta pestaña.</p>
  </div></details>
  </div>
@@ -644,7 +650,7 @@ details.acc[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
  <p class="small" style="margin-top:10px">Estás controlando el switch a distancia. La grabación se guarda en la PC principal.</p>
 </div>
 
-<footer>DuoFrame Studio v2.8 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome; desde el video se generan en tu PC.</footer>
+<footer>DuoFrame Studio v2.9 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
@@ -671,7 +677,7 @@ let recording=false, recorders=[], recChunks={h:[],v:[]}, recStart=0, timerInt=n
 let dirHandle=null, lastBlobs=null, lastDuration=0, editBlob=null, editDuration=0, exporting=false;
 let mirrorOn=false, pcAudioStream=null, audioCtx=null, analyser=null, editFromRecording=false;
 let paused=false, recElapsed=0, segmentStart=0;
-let autoRec=null, autoRecWanted=false, autoRecRunning=false, autoRecTrack=null, autoSegments=[], autoInterimText="", autoInterimStart=null, autoRecError="", autoSubsBusy=false;
+let autoRec=null, autoRecWanted=false, autoRecRunning=false, autoRecTrack=null, autoSegments=[], autoInterimText="", autoInterimStart=null, autoRecError="";
 let titleX=50, titleY=6, textsBaked=false;
 let rotateDeg=0, podcastMode=false;
 let podSources=[], podProgram=null, podPreview=null, podTrans=null, monitorConn=null;
@@ -780,7 +786,8 @@ function drawSubtitle(ctx,W,H,text,opts){
   const tpl=subTemplate(opts.subTemplate||"caja");
   const shown=tpl.upper?String(text).toUpperCase():String(text);
   const fs=Math.round(W*0.045*((opts.subSize||100)/100)*(tpl.scale||1));
-  const y=opts.subPos==="middle"?H*0.46:(W<H?H*0.76:H*0.84);
+  const cx=W*Math.min(88,Math.max(12,opts.subX!=null?opts.subX:50))/100;
+  const y=H*Math.min(92,Math.max(8,opts.subY!=null?opts.subY:82))/100;
   ctx.save();ctx.font=fontFor(tpl.font,fs);ctx.textAlign="left";ctx.textBaseline="top";
   const words=shown.split(/\s+/).filter(Boolean);
   const spaceW=ctx.measureText(" ").width,maxW=W*0.88;
@@ -794,13 +801,14 @@ function drawSubtitle(ctx,W,H,text,opts){
   const shownLines=lines.slice(0,3),lh=fs*1.22;
   const widths=shownLines.map(l=>l.reduce((a,x)=>a+x.ww,0)+spaceW*Math.max(0,l.length-1));
   const blockW=Math.max(...widths),blockH=shownLines.length*lh;
+  const topY=Math.min(H-blockH-fs*.2,Math.max(fs*.2,y-blockH/2));
   if(tpl.bg){
     ctx.fillStyle=tpl.bg;ctx.beginPath();
-    ctx.roundRect(W/2-blockW/2-fs*.45,y-fs*.22,blockW+fs*.9,blockH+fs*.44,fs*.34);ctx.fill();
+    ctx.roundRect(Math.min(W-blockW-fs*.9,Math.max(0,cx-blockW/2-fs*.45)),topY-fs*.22,blockW+fs*.9,blockH+fs*.44,fs*.34);ctx.fill();
   }
   const active=subActiveWord(words.length,opts.subProgress);
   shownLines.forEach((l,li)=>{
-    let x=W/2-widths[li]/2;const ly=y+li*lh;
+    let x=Math.min(W-widths[li]-fs*.2,Math.max(fs*.2,cx-widths[li]/2));const ly=topY+li*lh;
     l.forEach(({w,i,ww})=>{
       const isActive=i===active&&(tpl.highlight||tpl.highlightBox);
       if(isActive&&tpl.highlightBox){
@@ -1319,8 +1327,8 @@ async function stopRecording(){
     applyAutoSegments("al grabar");
     setStatus("✅ Grabación lista en el editor ("+fmtTime(lastDuration)+") con "+autoSegments.length+" subtítulos automáticos. Revísalos y dale Exportar: salen vertical + horizontal con subtítulos. No cierres esta pestaña hasta exportar.","ok");
   }else{
-    setAutoStatus(autoRecError?("No salieron al grabar: "+autoRecError+" Dale «Generar subtítulos automáticos» para crearlos desde el video, o usa tu guion."):($("autoSubsOnStop").checked?"No detecté voz al grabar. Dale «Generar subtítulos automáticos» para crearlos desde el video, o usa tu guion.":"Subtítulos automáticos apagados. Dale «Generar subtítulos automáticos» para crearlos desde el video, o usa tu guion."));
-    setStatus("✅ Grabación lista en el editor ("+fmtTime(lastDuration)+"). Genera o pega los subtítulos y exporta vertical + horizontal. No cierres esta pestaña hasta exportar.","ok");
+    setAutoStatus(autoRecError?("No salieron al grabar: "+autoRecError+" Usa tu guion abajo."):($("autoSubsOnStop").checked?"No detecté voz al grabar. Usa tu guion abajo.":"Subtítulos automáticos apagados. Usa tu guion abajo."));
+    setStatus("✅ Grabación lista en el editor ("+fmtTime(lastDuration)+"). Revisa los subtítulos y exporta vertical + horizontal. No cierres esta pestaña hasta exportar.","ok");
   }
   $("timer").textContent="00:00";
 }
@@ -1520,8 +1528,25 @@ async function finishLiveAutoSubs(){
   if(wrap&&v){v.classList.remove("hide");v.controls=true;v.playsInline=true;wrap.insertBefore(v,$("subPreview"));}
   if(v)v.addEventListener("timeupdate",updateSubPreview);
   $("subs").addEventListener("input",updateSubPreview);
-  $("subPos").addEventListener("change",updateSubPreview);
   $("subSize").addEventListener("input",updateSubPreview);
+  ["subX","subY"].forEach(id=>$(id).addEventListener("input",()=>{subPosSave();updateSubPreview();}));
+  document.querySelectorAll("#subPosPresets button").forEach(b=>b.onclick=()=>{$("subY").value=b.dataset.subY;subPosSave();updateSubPreview();});
+  $("subPosReset").onclick=()=>{$("subX").value=50;$("subY").value=82;subPosSave();updateSubPreview();};
+  try{const sp=JSON.parse(localStorage.getItem("duoframeSubPos")||"null");if(sp){if(sp.x!=null)$("subX").value=Math.min(88,Math.max(12,+sp.x||50));if(sp.y!=null)$("subY").value=Math.min(92,Math.max(8,+sp.y||82));}}catch(e){}
+  const box=$("subPreview");
+  if(box&&wrap){
+    let drag=null;
+    box.addEventListener("pointerdown",e=>{drag={id:e.pointerId};box.setPointerCapture(e.pointerId);e.preventDefault();});
+    box.addEventListener("pointermove",e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      const r=wrap.getBoundingClientRect();if(!r.width||!r.height)return;
+      $("subX").value=Math.round(Math.min(88,Math.max(12,(e.clientX-r.left)/r.width*100)));
+      $("subY").value=Math.round(Math.min(92,Math.max(8,(e.clientY-r.top)/r.height*100)));
+      subPosSave();updateSubPreview();
+    });
+    const endDrag=e=>{if(drag&&e.pointerId===drag.id)drag=null;};
+    box.addEventListener("pointerup",endDrag);box.addEventListener("pointercancel",endDrag);
+  }
 })();
 function subWordsHtml(text,tpl,progress){
   const shown=tpl.upper?String(text).toUpperCase():String(text);
@@ -1558,6 +1583,7 @@ function applySubTemplate(id,save){
   let saved="caja";try{saved=localStorage.getItem("duoframeSubTemplate")||"caja";}catch(e){}
   applySubTemplate(saved,false);
 })();
+function subPosSave(){try{localStorage.setItem("duoframeSubPos",JSON.stringify({x:+$("subX").value,y:+$("subY").value}));}catch(e){}}
 function updateSubPreview(){
   const box=$("subPreview");if(!box)return;
   const v=$("editVideo");
@@ -1570,85 +1596,13 @@ function updateSubPreview(){
   }catch(e){}
   if(!text&&!hasSubs){text="Así se verán tus subtítulos";progress=.55;}
   box.innerHTML=text?subWordsHtml(text,subTemplate($("subTemplate").value),progress):"";
-  box.style.bottom=$("subPos").value==="middle"?"46%":"13%";
+  box.style.left=(+$("subX").value||50)+"%";
+  box.style.top=(+$("subY").value||82)+"%";
+  $("subXVal").textContent=($("subX").value)+"%";
+  $("subYVal").textContent=($("subY").value)+"%";
+  document.querySelectorAll("#subPosPresets button").forEach(b=>b.classList.toggle("active",+$("subY").value===+b.dataset.subY));
   box.style.fontSize=(0.95*((+$("subSize").value||100)/100))+"rem";
 }
-/* Generar desde el video ya grabado/cargado (Whisper en tu PC, sin subir el video) */
-const WHISPER_WORKER_CODE=[
-"import { pipeline } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1';",
-"let asrPromise=null;",
-"async function load(){",
-"  const opts={progress_callback:p=>{if(p&&p.status==='progress'&&p.total)postMessage({type:'model',loaded:p.loaded||0,total:p.total});}};",
-"  if(navigator.gpu&&await navigator.gpu.requestAdapter().catch(()=>null)){",
-"    try{return await pipeline('automatic-speech-recognition','onnx-community/whisper-base',Object.assign({},opts,{device:'webgpu',dtype:{encoder_model:'fp32',decoder_model_merged:'q4'}}));}catch(e){}",
-"  }",
-"  return pipeline('automatic-speech-recognition','onnx-community/whisper-base',Object.assign({},opts,{device:'wasm',dtype:'q8'}));",
-"}",
-"self.onmessage=async e=>{",
-"  try{",
-"    if(!asrPromise)asrPromise=load();",
-"    const asr=await asrPromise;",
-"    const pcm=e.data.audio, RATE=16000, BLOCK=90*RATE, segments=[];",
-"    for(let start=0;start<pcm.length;start+=BLOCK){",
-"      const block=pcm.subarray(start,Math.min(pcm.length,start+BLOCK));",
-"      const offset=start/RATE;",
-"      const out=await asr(block,{chunk_length_s:30,stride_length_s:5,return_timestamps:true,task:'transcribe',language:e.data.language});",
-"      for(const c of out.chunks||[]){",
-"        const t0=c.timestamp?c.timestamp[0]:0;let t1=c.timestamp?c.timestamp[1]:null;",
-"        if(t1==null||t1<t0)t1=Math.min(block.length/RATE,t0+5);",
-"        if(c.text&&c.text.trim())segments.push({t0:offset+t0,t1:offset+t1,text:c.text.trim()});",
-"      }",
-"      postMessage({type:'block',done:Math.min(pcm.length,start+BLOCK)/RATE,total:pcm.length/RATE,segments});",
-"    }",
-"    postMessage({type:'done',segments});",
-"  }catch(err){postMessage({type:'error',message:String(err&&err.message||err)});}",
-"};"
-].join("\n");
-async function generateAutoSubsFromVideo(){
-  if(autoSubsBusy)return;
-  if(!editBlob){setAutoStatus("Primero graba o carga un video.");return;}
-  if(editBlob.size>350*1048576){
-    setAutoStatus("⚠️ Este video pesa "+(editBlob.size/1048576).toFixed(0)+" MB: transcribirlo desde el archivo puede tumbar el navegador. Graba con «Subtítulos automáticos al grabar» activado, o usa tu guion.");
-    return;
-  }
-  autoSubsBusy=true;$("autoSubsBtn").disabled=true;
-  try{
-    setAutoStatus("🎧 Escuchando el audio del video…");
-    const ctx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:16000});
-    let mono;
-    try{
-      const audio=await ctx.decodeAudioData(await editBlob.arrayBuffer());
-      mono=new Float32Array(audio.length);
-      for(let c=0;c<audio.numberOfChannels;c++){
-        const d=audio.getChannelData(c);
-        for(let i=0;i<audio.length;i++)mono[i]+=d[i]/audio.numberOfChannels;
-      }
-    }finally{ctx.close();}
-    const lang=$("subLang").value.startsWith("en")?"english":"spanish";
-    setAutoStatus("⬇ Primera vez: bajando el modelo de voz (~80 MB, queda guardado en Chrome). Después transcribe en tu PC, sin subir el video…");
-    const worker=new Worker(URL.createObjectURL(new Blob([WHISPER_WORKER_CODE],{type:"text/javascript"})),{type:"module"});
-    const segments=await new Promise((resolve,reject)=>{
-      worker.onmessage=e=>{
-        const m=e.data||{};
-        if(m.type==="model")setAutoStatus("⬇ Bajando modelo de voz: "+Math.min(100,Math.round(100*m.loaded/m.total))+"% (solo la primera vez)…");
-        else if(m.type==="block")setAutoStatus("🎙 Transcribiendo en tu PC: "+fmtTime(m.done)+" de "+fmtTime(m.total)+"…");
-        else if(m.type==="done"){worker.terminate();resolve(m.segments||[]);}
-        else if(m.type==="error"){worker.terminate();reject(new Error(m.message));}
-      };
-      worker.onerror=e=>{worker.terminate();reject(new Error(e.message||"error del transcriptor"));};
-      worker.postMessage({audio:mono,language:lang},[mono.buffer]);
-    });
-    autoSegments=[];
-    segments.forEach(x=>pushAutoSegment(x.text,x.t0,x.t1));
-    if(autoSegments.length)applyAutoSegments("desde el video, en tu PC");
-    else setAutoStatus("No detecté voz en el video. Revisa que tenga audio, o usa tu guion.");
-  }catch(e){
-    setAutoStatus("❌ No pude generarlos desde el video: "+(e.message||e)+". Prueba grabar con los automáticos activados, o usa tu guion.");
-  }finally{
-    autoSubsBusy=false;$("autoSubsBtn").disabled=!editBlob;
-  }
-}
-$("autoSubsBtn").onclick=generateAutoSubsFromVideo;
 $("subsDownload").onclick=()=>{
   const raw=$("subs").value.trim();
   if(!raw){setAutoStatus("Todavía no hay subtítulos para descargar.");return;}
@@ -1703,12 +1657,12 @@ function setEditSource(blob,dur,fromRecording){
     if(isFinite(v.duration)&&v.duration>0)editDuration=v.duration;
     $("trimStart").max=editDuration;$("trimEnd").max=editDuration;
     $("trimStart").value=0;$("trimEnd").value=editDuration;
-    trimInfo();$("exportBtn").disabled=false;$("exportCleanBtn").disabled=false;$("autoSubsBtn").disabled=false;updateSubPreview();
+    trimInfo();$("exportBtn").disabled=false;$("exportCleanBtn").disabled=false;updateSubPreview();
   };
 }
 function trimInfo(){
   const a=+$("trimStart").value,b=+$("trimEnd").value;
-  $("trimInfo").textContent=editBlob?("Clip de "+fmtTime(editDuration)+" · exportarás de "+fmtTime(a)+" a "+fmtTime(b)+" ("+fmtTime(Math.max(0,b-a))+")"):"Graba o carga un video para editar.";
+  $("trimInfo").textContent=editBlob?("Clip de "+fmtTime(editDuration)+" · exportarás de "+fmtTime(a)+" a "+fmtTime(b)+" ("+fmtTime(Math.max(0,b-a))+")"):"Graba un video para editar.";
 }
 ["trimStart","trimEnd"].forEach(id=>$(id).addEventListener("input",trimInfo));
 function parseSubs(start,end){
@@ -1741,31 +1695,50 @@ $("subsFromScript").onclick=()=>{
   $("subs").value=lines.join("\n");
   setStatus("✅ Subtítulos creados desde tu guion: "+lines.length+" líneas, repartidas en el clip. Ajusta el tamaño y exporta.","ok");updateSubPreview();
 };
-$("subsClear").onclick=()=>{$("subs").value="";autoSegments=[];updateSubPreview();setAutoStatus("Subtítulos borrados. Genera automáticos o usa tu guion.");};
+$("subsClear").onclick=()=>{$("subs").value="";autoSegments=[];updateSubPreview();setAutoStatus("Subtítulos borrados. Usa tu guion o graba otra vez con los automáticos.");};
+function setExportProgress(btn,pct,label){
+  if(!btn)return;
+  const fill=btn.querySelector(".exportFill"),lab=btn.querySelector(".exportLabel");
+  const p=Math.min(100,Math.max(0,pct||0));
+  if(fill)fill.style.width=p+"%";
+  if(lab&&label)lab.textContent=label;
+  btn.classList.toggle("exporting",p>0&&p<100);
+}
+function resetExportBtn(btn,label){
+  setExportProgress(btn,0,label);
+  btn.classList.remove("exporting");
+}
 $("exportCleanBtn").onclick=async()=>{
-  const ext=(window._recExt)||"mp4",base="duoframe-sin-cambios-"+stamp();
-  if(lastBlobs){
-    await saveBlob(lastBlobs.h,base+"-horizontal."+ext);
-    await saveBlob(lastBlobs.v,base+"-vertical."+ext);
-    setStatus("✅ Exportado sin cambios: vertical + horizontal originales, listos para CapCut u otro programa.","ok");
-  }else if(editBlob){
-    await saveBlob(editBlob,base+"."+ext);
-    setStatus("✅ Exportado sin cambios.","ok");
+  if(exporting)return;
+  const btn=$("exportCleanBtn"),label="⬇ Exportar originales sin subtítulos";
+  exporting=true;btn.disabled=true;$("exportBtn").disabled=true;
+  try{
+    const ext=(window._recExt)||"mp4",base="duoframe-sin-cambios-"+stamp();
+    if(lastBlobs){
+      setExportProgress(btn,15,"⬇ Exportando originales… 15%");
+      await saveBlob(lastBlobs.h,base+"-horizontal."+ext);
+      setExportProgress(btn,60,"⬇ Exportando originales… 60%");
+      await saveBlob(lastBlobs.v,base+"-vertical."+ext);
+      setStatus("✅ Exportado sin cambios: vertical + horizontal originales, listos para CapCut u otro programa.","ok");
+    }else if(editBlob){
+      setExportProgress(btn,50,"⬇ Exportando original… 50%");
+      await saveBlob(editBlob,base+"."+ext);
+      setStatus("✅ Exportado sin cambios.","ok");
+    }
+    setExportProgress(btn,100,"✅ Originales exportados");
+    await new Promise(r=>setTimeout(r,1200));
+  }finally{
+    exporting=false;btn.disabled=!editBlob;$("exportBtn").disabled=!editBlob;
+    resetExportBtn(btn,label);
   }
-};
-$("loadFile").onchange=e=>{
-  const f=e.target.files[0];if(!f)return;
-  autoSegments=[];$("subs").value="";lastBlobs=null;
-  setEditSource(f,0);openEditor();
-  setAutoStatus("Video cargado. Dale «Generar subtítulos automáticos» y luego exporta vertical + horizontal.");
-  setStatus("✂️ Video cargado en el editor: "+esc(f.name)+". Genera los subtítulos y exporta en duo.","ok");
 };
 $("exportBtn").onclick=async()=>{
   if(!editBlob||exporting)return;
   if(!$("subs").value.trim()&&autoSegments.length)applyAutoSegments("al grabar");
-  if(!$("subs").value.trim())setAutoStatus("⚠️ Exportando SIN subtítulos: el cuadro está vacío. Puedes generarlos después y volver a exportar.");
-  exporting=true;$("exportBtn").disabled=true;
-  const prog=$("exportProg");prog.style.display="block";prog.value=0;
+  if(!$("subs").value.trim())setAutoStatus("⚠️ Exportando SIN subtítulos: el cuadro está vacío. ");
+  exporting=true;$("exportBtn").disabled=true;$("exportCleanBtn").disabled=true;
+  const exportLabel="⬇ Exportar con subtítulos (vertical + horizontal)";
+  setExportProgress($("exportBtn"),1,"⬇ Exportando con subtítulos… 1%");
   const v=$("editVideo"), start=+$("trimStart").value, end=Math.max(start+0.3,+$("trimEnd").value);
   const mime=pickMime(), ext=mime.includes("mp4")?"mp4":"webm";
   const q=quality();
@@ -1789,13 +1762,14 @@ $("exportBtn").onclick=async()=>{
       const opts=frameOpts(lookOpts());
       const seg=subSegAt(subs,v.currentTime);
       opts.subtitle=seg?seg.text:"";opts.subProgress=subProgress(seg,v.currentTime);
-      opts.subSize=+$("subSize").value;opts.subStyle=$("subStyle").value;opts.subPos=$("subPos").value;
+      opts.subSize=+$("subSize").value;opts.subStyle=$("subStyle").value;opts.subX=+$("subX").value;opts.subY=+$("subY").value;
       opts.subTemplate=$("subTemplate").value;
       if(editFromRecording){opts.mirror=false;opts.fitBlur=false;opts.offX=0;opts.offY=0;opts.zoom=100;
         if(textsBaked){opts.title="";opts.text2="";opts.overlay="";}}
       drawCover(hC.getContext("2d"),v,hC.width,hC.height,opts);
       drawCover(vC.getContext("2d"),v,vC.width,vC.height,opts);
-      prog.value=Math.min(100,((v.currentTime-start)/(end-start))*100);
+      const pct=Math.min(99,Math.max(1,((v.currentTime-start)/(end-start))*100));
+      setExportProgress($("exportBtn"),pct,"⬇ Exportando con subtítulos… "+Math.round(pct)+"%");
       if(v.currentTime>=end||v.ended){v.pause();resolve();return;}
       requestAnimationFrame(loop);
     })();
@@ -1806,7 +1780,10 @@ $("exportBtn").onclick=async()=>{
   await saveBlob(blobs.h,base+"-horizontal."+ext);
   await saveBlob(blobs.v,base+"-vertical."+ext);
   showResults(blobs,ext,"Editado "+fmtTime(end-start));
-  prog.style.display="none";exporting=false;$("exportBtn").disabled=false;
+  setExportProgress($("exportBtn"),100,"✅ Exportado con subtítulos");
+  await new Promise(r=>setTimeout(r,1200));
+  exporting=false;$("exportBtn").disabled=false;$("exportCleanBtn").disabled=false;
+  resetExportBtn($("exportBtn"),exportLabel);
   setStatus("✅ Editado listo: vertical + horizontal guardados ("+ext.toUpperCase()+").","ok");
 };
 
