@@ -44,8 +44,8 @@ main{display:grid;grid-template-columns:300px 1fr 300px;gap:16px;padding:16px 20
 #countdown{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:9rem;font-weight:900;background:rgba(0,0,0,.45);z-index:5}
 #orientWarn{position:absolute;left:50%;top:52px;transform:translateX(-50%);z-index:6;display:none;background:var(--yel);color:#3a2a00;font-weight:900;padding:12px 20px;border-radius:999px;font-size:1rem;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 #camOrientWarn{display:none;background:var(--yel);color:#3a2a00;text-align:center;font-weight:900;font-size:1.15rem;padding:16px;border-radius:16px;margin:14px 0}
-#prompter{position:absolute;left:50%;top:8%;transform:translateX(-50%);width:min(76%,760px);max-height:46%;overflow:hidden;background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.25);border-radius:18px;padding:18px 24px;display:none;z-index:4;pointer-events:none}
-#prompterText{font-size:2rem;line-height:1.45;font-weight:700;text-align:center;white-space:pre-wrap;will-change:transform}
+#prompter{position:absolute;left:50%;top:8%;transform:translateX(-50%);width:min(76%,760px);max-height:46%;overflow:hidden;background:rgba(0,0,0,.85);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:18px;padding:18px 24px;display:none;z-index:4;pointer-events:none}
+#prompterText{font-size:2rem;line-height:1.45;font-weight:700;text-align:center;white-space:pre-wrap;will-change:transform;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.65)}
 #prompter.mirror #prompterText{transform:scaleX(-1)}
 .controls{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:16px;flex-wrap:wrap}
 #timer{font-size:1.5rem;font-weight:900;font-variant-numeric:tabular-nums;min-width:96px;text-align:center}
@@ -248,6 +248,13 @@ details.acc[open]>summary::after{transform:rotate(180deg)}
 .filterLabel{font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#9aa3b2;margin:0 0 2px}
 details.acc>summary{letter-spacing:.01em}
 .tabPane{display:block}
+/* ===== v2.5 teleprompter legible: colores a escoger ===== */
+.swatchRow{display:flex;gap:7px;flex-wrap:wrap;margin:2px 0 4px}
+.swatch{width:34px;height:34px;padding:0;border-radius:10px;border:2px solid var(--line);cursor:pointer;flex:0 0 auto}
+.swatch:hover{transform:scale(1.08)}
+.swatch.active{border-color:#00b8a9;box-shadow:0 0 0 2px #fff,0 0 0 4px #00b8a9}
+input[type=color]{height:38px;padding:2px;cursor:pointer;background:#fff}
+.promptStyleBtn{width:100%;margin-top:8px;font-weight:800}
 </style>
 </head>
 <body>
@@ -257,7 +264,7 @@ details.acc>summary{letter-spacing:.01em}
  <button id="modeGrabar" class="active"> Grabar</button>
  <button id="modePodcast"> Podcast switch</button>
  </div>
- <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v2.4 prototipo</div>
+ <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v2.5 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -452,6 +459,23 @@ details.acc>summary{letter-spacing:.01em}
  <div><label>Velocidad guion</label><input type="range" id="promptSpeed" min="1" max="10" value="4"></div>
  <div><label>Letra guion</label><input type="range" id="promptSize" min="20" max="64" value="34"></div>
  </div>
+ <label>Color de la letra del guion</label>
+ <div class="swatchRow" id="promptSwatches">
+  <button type="button" class="swatch active" data-prompt-color="#ffffff" title="Blanco" aria-label="Letra blanca" style="background:#ffffff"></button>
+  <button type="button" class="swatch" data-prompt-color="#ffd60a" title="Amarillo" aria-label="Letra amarilla" style="background:#ffd60a"></button>
+  <button type="button" class="swatch" data-prompt-color="#00e676" title="Verde" aria-label="Letra verde" style="background:#00e676"></button>
+  <button type="button" class="swatch" data-prompt-color="#40c4ff" title="Celeste" aria-label="Letra celeste" style="background:#40c4ff"></button>
+  <button type="button" class="swatch" data-prompt-color="#ff80ab" title="Rosa" aria-label="Letra rosa" style="background:#ff80ab"></button>
+  <button type="button" class="swatch" data-prompt-color="#ff9100" title="Naranja" aria-label="Letra naranja" style="background:#ff9100"></button>
+  <button type="button" class="swatch" data-prompt-color="#000000" title="Negro" aria-label="Letra negra" style="background:#000000"></button>
+ </div>
+ <div class="mini2">
+  <div><label>Letra: escoger color</label><input type="color" id="promptColor" value="#ffffff"></div>
+  <div><label>Fondo: escoger color</label><input type="color" id="promptBg" value="#000000"></div>
+ </div>
+ <label>Opacidad del fondo <span id="promptOpacityVal">85%</span></label>
+ <input type="range" id="promptOpacity" min="0" max="100" value="85">
+ <button type="button" class="promptStyleBtn" id="promptStyleReset">Blanco sobre negro</button>
  <div class="row" style="margin-top:8px">
  <button id="promptPlay">▶ Leer guion</button>
  <button id="promptReset">↺ Reiniciar</button>
@@ -581,7 +605,7 @@ details.acc>summary{letter-spacing:.01em}
  <p class="small" style="margin-top:10px">Estás controlando el switch a distancia. La grabación se guarda en la PC principal.</p>
 </div>
 
-<footer>DuoFrame Studio v2.4 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
+<footer>DuoFrame Studio v2.5 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
@@ -1224,11 +1248,41 @@ function showResults(blobs,ext,label){
 
 /* ---- Teleprompter ---- */
 let promptPlaying=false,promptY=0,promptRAF=null,lastPromptT=0;
+function hexToRgba(hex,alpha){
+  const n=parseInt(String(hex).replace("#",""),16);
+  if(isNaN(n))return "rgba(0,0,0,"+alpha+")";
+  return "rgba("+((n>>16)&255)+","+((n>>8)&255)+","+(n&255)+","+alpha+")";
+}
+function promptStyleSave(){
+  try{localStorage.setItem("duoframePromptStyle",JSON.stringify({color:$("promptColor").value,bg:$("promptBg").value,opacity:$("promptOpacity").value}));}catch(e){}
+}
+function promptStyleLoad(){
+  try{
+    const s=JSON.parse(localStorage.getItem("duoframePromptStyle")||"null");
+    if(!s)return;
+    if(/^#[0-9a-f]{6}$/i.test(s.color||""))$("promptColor").value=s.color;
+    if(/^#[0-9a-f]{6}$/i.test(s.bg||""))$("promptBg").value=s.bg;
+    if(s.opacity!==undefined&&s.opacity!=="")$("promptOpacity").value=Math.min(100,Math.max(0,+s.opacity||0));
+  }catch(e){}
+}
 function promptApply(){
   $("prompterText").textContent=$("script").value||"Escribe tu guion en el panel de la derecha…";
   $("prompterText").style.fontSize=$("promptSize").value+"px";
   $("prompter").classList.toggle("mirror",$("promptMirror").checked);
+  const color=$("promptColor").value||"#ffffff";
+  const opacity=Math.min(100,Math.max(0,+$("promptOpacity").value||0));
+  $("prompterText").style.color=color;
+  $("prompter").style.color=color;
+  $("prompter").style.background=hexToRgba($("promptBg").value||"#000000",opacity/100);
+  $("promptOpacityVal").textContent=opacity+"%";
+  document.querySelectorAll("#promptSwatches .swatch").forEach(b=>b.classList.toggle("active",b.dataset.promptColor.toLowerCase()===color.toLowerCase()));
+  promptStyleSave();
 }
+function promptStyleChanged(){promptApply();$("prompter").style.display="block";}
+promptStyleLoad();promptApply();
+document.querySelectorAll("#promptSwatches .swatch").forEach(b=>b.onclick=()=>{$("promptColor").value=b.dataset.promptColor;promptStyleChanged();});
+["promptColor","promptBg","promptOpacity"].forEach(id=>$(id).addEventListener("input",promptStyleChanged));
+$("promptStyleReset").onclick=()=>{$("promptColor").value="#ffffff";$("promptBg").value="#000000";$("promptOpacity").value=85;promptStyleChanged();};
 function promptStep(ts){
   if(!promptPlaying)return;
   if(lastPromptT)promptY+=($("promptSpeed").value*14)*((ts-lastPromptT)/1000);
