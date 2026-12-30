@@ -255,6 +255,13 @@ details.acc>summary{letter-spacing:.01em}
 .swatch.active{border-color:#00b8a9;box-shadow:0 0 0 2px #fff,0 0 0 4px #00b8a9}
 input[type=color]{height:38px;padding:2px;cursor:pointer;background:#fff}
 .promptStyleBtn{width:100%;margin-top:8px;font-weight:800}
+/* ===== v2.6 todo en desplegables, sin tira larga ===== */
+details.acc{padding:0 10px;margin-top:8px;overflow:hidden}
+details.acc>summary{min-height:42px;padding:4px 2px}
+details.acc[open]{padding-bottom:10px}
+details.acc[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
+#encuadrePanel>details.acc:first-child,#leftPanel>details.acc:first-child{margin-top:0}
+#pane-titulos label{margin:6px 0 2px}
 </style>
 </head>
 <body>
@@ -264,7 +271,7 @@ input[type=color]{height:38px;padding:2px;cursor:pointer;background:#fff}
  <button id="modeGrabar" class="active"> Grabar</button>
  <button id="modePodcast"> Podcast switch</button>
  </div>
- <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v2.5 prototipo</div>
+ <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v2.6 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -272,7 +279,7 @@ input[type=color]{height:38px;padding:2px;cursor:pointer;background:#fff}
 <!-- ============ ESTUDIO (PC) ============ -->
 <main id="studioView">
  <section class="card" id="leftPanel">
- <h2> 1. Conecta tu celular</h2>
+ <details class="acc" id="acc-conecta" open><summary>1. Conecta tu celular</summary>
  <p><b>1.</b> Escanea el QR con tu celular.<br>
  <b>2.</b> Toca «Prender cámara trasera».<br>
  <b>3.</b> <b>Acuesta el celular</b> en horizontal, cámara trasera apuntándote.<br>
@@ -280,7 +287,8 @@ input[type=color]{height:38px;padding:2px;cursor:pointer;background:#fff}
  <div id="qr">Generando QR…</div>
  <div class="code" id="roomCode">······</div>
  <div class="linkbox"><input id="camLink" readonly><button id="copyLink">Copiar</button></div>
- <details class="acc" open><summary> Ajustes de cámara</summary>
+ </details>
+ <details class="acc" id="acc-camara"><summary>Ajustes de cámara</summary>
  <label> Cámara USB / webcam de esta PC (opción)</label>
  <div class="linkbox"><select id="usbSel" style="flex:1;min-width:0"><option value="">Cámara USB automática</option></select><button id="usbBtn">Usar USB</button></div>
  <label>Lente del celular</label>
@@ -372,7 +380,7 @@ input[type=color]{height:38px;padding:2px;cursor:pointer;background:#fff}
  <div id="podcastPanel">
  <h2> Switch Podcast</h2>
  <p>Invita cámaras con este link. Cada quien entra con su nombre, sin instalar nada. Toca una cámara para ponerla en Preview (verde) y dale CUT o AUTO para mandarla a Program (rojo). Se graba duo vertical + horizontal, sin OBS.</p>
- <details class="acc" open><summary> Links para compartir o abrir aquí</summary>
+ <details class="acc" id="acc-links"><summary>Links para compartir o abrir aquí</summary>
  <label> Link invitados (entran con código desde cualquier lugar)</label>
  <div class="linkbox"><input id="guestLink" readonly><button id="copyGuest">Copiar</button></div>
  <button class="openHere" id="openGuest">↗ Abrir link de invitados aquí mismo</button>
@@ -382,7 +390,7 @@ input[type=color]{height:38px;padding:2px;cursor:pointer;background:#fff}
  <button class="openHere" id="usbPodBtn"> Agregar cámara USB de esta PC</button>
  </details>
  <div class="srcGrid" id="srcGrid"></div>
- <details class="acc" open><summary> Escena y transición</summary>
+ <details class="acc" id="acc-escena"><summary>Escena y transición</summary>
  <label>Escena</label>
  <input type="hidden" id="sceneSel" value="solo">
  <div class="seg sceneGrid" data-seg="sceneSel">
@@ -420,7 +428,7 @@ input[type=color]{height:38px;padding:2px;cursor:pointer;background:#fff}
  <p class="small" style="margin-top:10px">Tu celular conectado es la Cámara 1. La salida limpia para OBS llega en la siguiente versión; hoy grabas el podcast completo aquí.</p>
  </div>
  <div id="encuadrePanel">
- <h2> 2. Encuadre</h2>
+ <details class="acc" id="acc-encuadre"><summary>2. Encuadre</summary>
  <div class="mini3">
  <div><label>Encuadre ↔</label><input type="range" id="offX" min="-50" max="50" value="0"></div>
  <div><label>Encuadre ↕</label><input type="range" id="offY" min="-50" max="50" value="0"></div>
@@ -430,8 +438,8 @@ input[type=color]{height:38px;padding:2px;cursor:pointer;background:#fff}
  <div class="switch"><span>Fondo borroso</span><input type="checkbox" id="fitBlur"></div>
  <div class="switch"><span>Cuenta 3-2-1</span><input type="checkbox" id="countToggle" checked></div>
  </div>
-
- <details class="acc" open><summary>Color</summary><div class="tabPane open" id="pane-color">
+ </details>
+ <details class="acc" id="acc-color"><summary>Color</summary><div class="tabPane open" id="pane-color">
  <p class="small">Filtros/LUTs: botones en la barra de abajo. Aquí el ajuste fino, en vivo y al exportar.</p>
  <div class="mini3">
  <div><label>Brillo</label><input type="range" id="bright" min="50" max="150" value="100"></div>
@@ -452,7 +460,7 @@ input[type=color]{height:38px;padding:2px;cursor:pointer;background:#fff}
  <p class="small" style="margin-top:10px">El filtro que ves queda grabado. Al exportar editado puedes sumar corrección de color encima.</p>
  </div>
 
- </details><details class="acc"><summary>Textos</summary><div class="tabPane open" id="pane-texto">
+ </details><details class="acc" id="acc-teleprompter"><summary>Teleprompter</summary><div class="tabPane open" id="pane-texto">
  <label>Tu guion (teleprompter)</label>
  <textarea id="script" rows="2" placeholder="Pega aquí tu guion…"></textarea>
  <div class="mini2">
@@ -481,6 +489,7 @@ input[type=color]{height:38px;padding:2px;cursor:pointer;background:#fff}
  <button id="promptReset">↺ Reiniciar</button>
  </div>
  <div class="switch"><span>Espejo cristal teleprompter</span><input type="checkbox" id="promptMirror"></div>
+ </div></details><details class="acc" id="acc-titulos"><summary>Títulos / Texto</summary><div class="tabPane open" id="pane-titulos">
  <label>Título grande</label>
  <input id="titleText" placeholder="Pon tu título">
  <input type="hidden" id="filterSel" value="normal">
@@ -515,7 +524,7 @@ input[type=color]{height:38px;padding:2px;cursor:pointer;background:#fff}
  <input id="overlayText" placeholder="@tuusuario">
  </div>
 
- </details><details class="acc"><summary>Subtítulos</summary><div class="tabPane open" id="pane-editor">
+ </details><details class="acc" id="acc-subtitulos"><summary>Subtítulos</summary><div class="tabPane open" id="pane-editor">
  <label>Cargar video existente</label>
  <input type="file" id="loadFile" accept="video/*">
  <div class="mini2">
@@ -605,7 +614,7 @@ input[type=color]{height:38px;padding:2px;cursor:pointer;background:#fff}
  <p class="small" style="margin-top:10px">Estás controlando el switch a distancia. La grabación se guarda en la PC principal.</p>
 </div>
 
-<footer>DuoFrame Studio v2.5 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
+<footer>DuoFrame Studio v2.6 · El video viaja directo de tu celular a tu PC. Nada se sube a ningún servidor.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
@@ -1056,7 +1065,7 @@ document.querySelectorAll(".seg").forEach(seg=>{
 ["titleText","text2","overlayText"].forEach(id=>$(id).addEventListener("input",()=>{textsBaked=false;}));
 $("textsBtn").onclick=()=>{
   document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x.dataset.tab==="texto"));
-  document.querySelectorAll("#encuadrePanel details.acc").forEach(d=>{d.open=d.querySelector("#pane-texto")!==null;});
+  document.querySelectorAll("#encuadrePanel details.acc").forEach(d=>{d.open=d.querySelector("#pane-titulos")!==null;});
   $("titleText").focus();
 };
 $("resetBtn").onclick=()=>{
@@ -1300,7 +1309,7 @@ function promptPlay(){
 }
 function promptPause(){promptPlaying=false;$("promptPlay").textContent="▶ Leer guion";if(promptRAF)cancelAnimationFrame(promptRAF);}
 function promptRestart(){promptY=0;$("prompterText").style.transform="translateY(0)";}
-$("prompterBtn").onclick=()=>{const p=$("prompter");const show=p.style.display!=="block";p.style.display=show?"block":"none";if(show)promptApply();};
+$("prompterBtn").onclick=()=>{const p=$("prompter");const show=p.style.display!=="block";p.style.display=show?"block":"none";if(show){promptApply();document.querySelectorAll("#encuadrePanel details.acc").forEach(d=>{d.open=d.id==="acc-teleprompter";});}};
 $("promptPlay").onclick=()=>promptPlaying?promptPause():promptPlay();
 $("promptReset").onclick=()=>{promptRestart();promptApply();};
 ["script","promptSize","promptMirror"].forEach(id=>$(id).addEventListener("input",promptApply));
@@ -1656,6 +1665,14 @@ function initMonitor(){
 if(monitorCode)initMonitor();else if(isCam)initCamera();else initStudio();
 
 /* v2.2 paneles desplegables */
+/* Desplegables: solo uno abierto por panel, sin tira larga */
+document.querySelectorAll("#leftPanel details.acc,#rightPanel details.acc").forEach(d=>{
+  d.addEventListener("toggle",()=>{
+    if(!d.open)return;
+    const panel=d.closest("#leftPanel,#rightPanel");
+    panel.querySelectorAll("details.acc").forEach(o=>{if(o!==d)o.open=false;});
+  });
+});
 $("togglePanels").onclick=()=>{const h=document.body.classList.toggle("hideLeft");document.body.classList.toggle("hideRight",h);$("togglePanels").textContent=h?"Mostrar panel":"Ocultar panel";};
 
 /* v2.3 filtros desplegable, USB, abrir links, encuadre por cámara */
