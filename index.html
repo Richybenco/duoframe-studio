@@ -272,6 +272,16 @@ details.acc[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
 #autoSubsBtn{width:100%;margin-top:10px;background:linear-gradient(135deg,#00b8a9,#00b8ff);color:#fff;border:0;font-weight:900}
 #autoSubsBtn:disabled{opacity:.5}
 #autoSubsStatus{margin-top:8px}
+/* ===== v2.8 plantillas de subtítulos tipo TikTok/CapCut ===== */
+.tplGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 6px}
+.tplCard{padding:8px;border:2px solid var(--line);border-radius:14px;background:#171c26;cursor:pointer;text-align:center;transition:all .15s}
+.tplCard:hover{transform:translateY(-1px);border-color:#00b8a9}
+.tplCard.active{border-color:#00b8a9;box-shadow:0 0 0 2px #fff,0 0 0 4px #00b8a9}
+.tplCard .tplName{display:block;color:#fff;font-weight:800;font-size:.78rem;margin-top:6px}
+.tplCard .tplDesc{display:block;color:#9aa3b2;font-size:.68rem;line-height:1.25}
+.tplSample{font-size:.82rem;line-height:1.35;min-height:2.2em;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.28em}
+#subPreview span{padding:2px 4px}
+#liveCaption span{padding:2px 5px}
 </style>
 </head>
 <body>
@@ -281,7 +291,7 @@ details.acc[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
  <button id="modeGrabar" class="active"> Grabar</button>
  <button id="modePodcast"> Podcast switch</button>
  </div>
- <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v2.7 prototipo</div>
+ <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v2.8 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -571,12 +581,10 @@ details.acc[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
  </div>
  </div>
  <input type="hidden" id="subStyle" value="bg">
- <label>Estilo subtítulos</label>
- <div class="seg" data-seg="subStyle">
- <button class="active" data-value="bg">Fondo negro</button>
- <button data-value="none">Sin fondo</button>
- <button data-value="outline">Contorno</button>
- </div>
+ <input type="hidden" id="subTemplate" value="caja">
+ <label>Plantilla de subtítulos (tipo TikTok / CapCut)</label>
+ <div class="tplGrid" id="subTemplates"></div>
+ <p class="small">Toca una plantilla y mira la vista previa arriba. Se quema igual en vertical y horizontal; las de karaoke resaltan la palabra que va sonando.</p>
  <button class="primary" id="exportBtn" style="width:100%;margin-top:12px" disabled>⬇ Exportar con subtítulos (vertical + horizontal)</button>
  <button id="exportCleanBtn" style="width:100%;margin-top:8px" disabled>⬇ Exportar originales sin subtítulos</button>
  <progress id="exportProg" max="100" value="0"></progress>
@@ -636,7 +644,7 @@ details.acc[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
  <p class="small" style="margin-top:10px">Estás controlando el switch a distancia. La grabación se guarda en la PC principal.</p>
 </div>
 
-<footer>DuoFrame Studio v2.7 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome; desde el video se generan en tu PC.</footer>
+<footer>DuoFrame Studio v2.8 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome; desde el video se generan en tu PC.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
@@ -752,10 +760,65 @@ function drawText2(ctx,W,H,text,opts){
   ctx.save();ctx.font=fontFor(opts.titleFont||"moderna",fs);const tw=ctx.measureText(text).width;ctx.restore();
   drawStyledText(ctx,W,H,text,W*0.04+tw/2,H*0.90,fs,"bg",opts.titleFont||"moderna","center");
 }
+const SUB_TEMPLATES=[
+ {id:"caja",name:"Caja negra",desc:"El clásico sencillo de DuoFrame",font:"moderna",css:"700 1em 'Segoe UI',system-ui,sans-serif",color:"#ffffff",bg:"rgba(0,0,0,.72)",scale:1},
+ {id:"tiktok",name:"TikTok clásico",desc:"Blanco fuerte con contorno, sin caja",font:"fuerte",css:"900 1em 'Arial Black',system-ui,sans-serif",color:"#ffffff",outline:"#000000",scale:1.02},
+ {id:"karaoke",name:"CapCut karaoke",desc:"La palabra que suena se pinta amarilla",font:"fuerte",css:"900 1em 'Arial Black',system-ui,sans-serif",color:"#ffffff",highlight:"#ffd400",outline:"#000000",upper:true,scale:1.02},
+ {id:"amarillo",name:"Amarillo impacto",desc:"Mayúsculas amarillas que se leen de lejos",font:"fuerte",css:"900 1em 'Arial Black',system-ui,sans-serif",color:"#ffd400",outline:"#000000",upper:true,scale:1.05},
+ {id:"neon",name:"Neón",desc:"Brillo celeste tipo Richyto",font:"fuerte",css:"900 1em 'Arial Black',system-ui,sans-serif",color:"#ffffff",outline:"#062a33",glow:"#00c8ff",scale:1},
+ {id:"rosa",name:"Rosa pop",desc:"Caja rosa, letra blanca",font:"moderna",css:"800 1em 'Segoe UI',system-ui,sans-serif",color:"#ffffff",bg:"rgba(255,45,120,.92)",scale:1},
+ {id:"verde",name:"Resaltador verde",desc:"La palabra actual con caja verde",font:"fuerte",css:"900 1em 'Arial Black',system-ui,sans-serif",color:"#ffffff",highlightBox:"#39ff6a",highlightText:"#062b12",outline:"#000000",upper:true,scale:1},
+ {id:"minimal",name:"Minimal",desc:"Blanco limpio con sombra suave",font:"moderna",css:"700 1em 'Segoe UI',system-ui,sans-serif",color:"#ffffff",shadow:true,scale:.94}
+];
+function subTemplate(id){return SUB_TEMPLATES.find(t=>t.id===id)||SUB_TEMPLATES[0];}
+function subActiveWord(count,progress){
+  if(count<=0)return -1;
+  const p=Math.min(.999,Math.max(0,progress||0));
+  return Math.min(count-1,Math.floor(p*count));
+}
 function drawSubtitle(ctx,W,H,text,opts){
-  const fs=Math.round(W*0.045*((opts.subSize||100)/100));
+  const tpl=subTemplate(opts.subTemplate||"caja");
+  const shown=tpl.upper?String(text).toUpperCase():String(text);
+  const fs=Math.round(W*0.045*((opts.subSize||100)/100)*(tpl.scale||1));
   const y=opts.subPos==="middle"?H*0.46:(W<H?H*0.76:H*0.84);
-  drawStyledText(ctx,W,H,text,W/2,y,fs,opts.subStyle||"bg","moderna","center");
+  ctx.save();ctx.font=fontFor(tpl.font,fs);ctx.textAlign="left";ctx.textBaseline="top";
+  const words=shown.split(/\s+/).filter(Boolean);
+  const spaceW=ctx.measureText(" ").width,maxW=W*0.88;
+  const lines=[];let line=[],lineW=0;
+  words.forEach((w,i)=>{
+    const ww=ctx.measureText(w).width;
+    if(line.length&&lineW+spaceW+ww>maxW){lines.push(line);line=[];lineW=0;}
+    line.push({w,i,ww});lineW+=(line.length>1?spaceW:0)+ww;
+  });
+  if(line.length)lines.push(line);
+  const shownLines=lines.slice(0,3),lh=fs*1.22;
+  const widths=shownLines.map(l=>l.reduce((a,x)=>a+x.ww,0)+spaceW*Math.max(0,l.length-1));
+  const blockW=Math.max(...widths),blockH=shownLines.length*lh;
+  if(tpl.bg){
+    ctx.fillStyle=tpl.bg;ctx.beginPath();
+    ctx.roundRect(W/2-blockW/2-fs*.45,y-fs*.22,blockW+fs*.9,blockH+fs*.44,fs*.34);ctx.fill();
+  }
+  const active=subActiveWord(words.length,opts.subProgress);
+  shownLines.forEach((l,li)=>{
+    let x=W/2-widths[li]/2;const ly=y+li*lh;
+    l.forEach(({w,i,ww})=>{
+      const isActive=i===active&&(tpl.highlight||tpl.highlightBox);
+      if(isActive&&tpl.highlightBox){
+        ctx.save();ctx.shadowBlur=0;ctx.fillStyle=tpl.highlightBox;ctx.beginPath();
+        ctx.roundRect(x-fs*.14,ly-fs*.06,ww+fs*.28,fs*1.18,fs*.22);ctx.fill();ctx.restore();
+      }
+      ctx.shadowColor=tpl.glow||(tpl.shadow?"rgba(0,0,0,.85)":"rgba(0,0,0,0)");
+      ctx.shadowBlur=tpl.glow?fs*.38:(tpl.shadow?fs*.2:0);
+      if(tpl.outline&&!(isActive&&tpl.highlightBox)){
+        ctx.lineWidth=Math.max(3,fs*.16);ctx.lineJoin="round";ctx.strokeStyle=tpl.outline;
+        ctx.strokeText(w,x,ly);
+      }
+      ctx.fillStyle=isActive?(tpl.highlightText||tpl.highlight||tpl.color):tpl.color;
+      ctx.fillText(w,x,ly);
+      x+=ww+spaceW;
+    });
+  });
+  ctx.restore();
 }
 function drawOverlay(ctx,W,H,text){
   const fs=Math.round(W*0.04);
@@ -1388,7 +1451,7 @@ function applyAutoSegments(source){
 }
 function showLiveCaption(text){
   const el=$("liveCaption");if(!el)return;
-  if(text){el.innerHTML="<span>"+esc(text)+"</span>";el.style.display="block";}
+  if(text){el.innerHTML=subWordsHtml(text,subTemplate($("subTemplate").value),.55);el.style.display="block";}
   else{el.innerHTML="";el.style.display="none";}
 }
 function launchAutoRec(){
@@ -1458,17 +1521,57 @@ async function finishLiveAutoSubs(){
   if(v)v.addEventListener("timeupdate",updateSubPreview);
   $("subs").addEventListener("input",updateSubPreview);
   $("subPos").addEventListener("change",updateSubPreview);
+  $("subSize").addEventListener("input",updateSubPreview);
+})();
+function subWordsHtml(text,tpl,progress){
+  const shown=tpl.upper?String(text).toUpperCase():String(text);
+  const words=shown.split(/\s+/).filter(Boolean);
+  const active=subActiveWord(words.length,progress);
+  const base="font:"+tpl.css+";color:"+tpl.color+";"+
+    (tpl.bg?"background:"+tpl.bg+";border-radius:.45em;padding:.12em .45em;":"")+
+    (tpl.outline?"text-shadow:-2px 0 "+tpl.outline+",2px 0 "+tpl.outline+",0 -2px "+tpl.outline+",0 2px "+tpl.outline+";":"")+
+    (tpl.glow?"text-shadow:0 0 10px "+tpl.glow+",0 0 22px "+tpl.glow+";":"")+
+    (tpl.shadow?"text-shadow:0 2px 8px rgba(0,0,0,.9);":"");
+  if(!tpl.highlight&&!tpl.highlightBox)return '<span style="'+base+'">'+esc(shown)+"</span>";
+  return words.map((w,i)=>{
+    let st=base;
+    if(i===active&&tpl.highlight)st+="color:"+tpl.highlight+";";
+    if(i===active&&tpl.highlightBox)st+="background:"+tpl.highlightBox+";color:"+tpl.highlightText+";border-radius:.3em;text-shadow:none;";
+    return '<span style="'+st+'">'+esc(w)+"</span>";
+  }).join(" ");
+}
+function applySubTemplate(id,save){
+  const tpl=subTemplate(id);
+  $("subTemplate").value=tpl.id;
+  document.querySelectorAll(".tplCard").forEach(c=>c.classList.toggle("active",c.dataset.tpl===tpl.id));
+  if(save!==false){try{localStorage.setItem("duoframeSubTemplate",tpl.id);}catch(e){}}
+  updateSubPreview();
+}
+(function initSubTemplates(){
+  const grid=$("subTemplates");if(!grid)return;
+  grid.innerHTML=SUB_TEMPLATES.map(t=>
+    '<button type="button" class="tplCard" data-tpl="'+t.id+'">'+
+    '<span class="tplSample">'+subWordsHtml("Trabajo de día, juego de noche",t,.55)+"</span>"+
+    '<span class="tplName">'+esc(t.name)+'</span><span class="tplDesc">'+esc(t.desc)+"</span></button>"
+  ).join("");
+  grid.querySelectorAll(".tplCard").forEach(c=>c.onclick=()=>applySubTemplate(c.dataset.tpl));
+  let saved="caja";try{saved=localStorage.getItem("duoframeSubTemplate")||"caja";}catch(e){}
+  applySubTemplate(saved,false);
 })();
 function updateSubPreview(){
   const box=$("subPreview");if(!box)return;
   const v=$("editVideo");
-  let text="";
+  let text="",progress=0,hasSubs=false;
   try{
     const start=+$("trimStart").value||0,end=+$("trimEnd").value||editDuration||0;
-    text=subAt(parseSubs(start,end),v?v.currentTime||0:0);
+    const subs=parseSubs(start,end);hasSubs=subs.length>0;
+    const seg=subSegAt(subs,v?v.currentTime||0:0);
+    if(seg){text=seg.text;progress=subProgress(seg,v?v.currentTime||0:0);}
   }catch(e){}
-  box.innerHTML=text?"<span>"+esc(text)+"</span>":"";
+  if(!text&&!hasSubs){text="Así se verán tus subtítulos";progress=.55;}
+  box.innerHTML=text?subWordsHtml(text,subTemplate($("subTemplate").value),progress):"";
   box.style.bottom=$("subPos").value==="middle"?"46%":"13%";
+  box.style.fontSize=(0.95*((+$("subSize").value||100)/100))+"rem";
 }
 /* Generar desde el video ya grabado/cargado (Whisper en tu PC, sin subir el video) */
 const WHISPER_WORKER_CODE=[
@@ -1627,6 +1730,8 @@ function parseSubs(start,end){
   return lines.map((text,i)=>({t0:start+i*each,t1:start+(i+1)*each,text}));
 }
 function subAt(subs,t){const hit=subs.find(x=>t>=x.t0&&t<x.t1);return hit?hit.text:"";}
+function subSegAt(subs,t){return subs.find(x=>t>=x.t0&&t<x.t1)||null;}
+function subProgress(seg,t){return seg&&seg.t1>seg.t0?Math.min(1,Math.max(0,(t-seg.t0)/(seg.t1-seg.t0))):0;}
 $("subsFromScript").onclick=()=>{
   const script=$("script").value.trim();
   if(!script){setStatus("📜 Primero pega tu guion en la pestaña Texto.","err");return;}
@@ -1682,8 +1787,10 @@ $("exportBtn").onclick=async()=>{
   await new Promise(resolve=>{
     (function loop(){
       const opts=frameOpts(lookOpts());
-      opts.subtitle=subAt(subs,v.currentTime);
+      const seg=subSegAt(subs,v.currentTime);
+      opts.subtitle=seg?seg.text:"";opts.subProgress=subProgress(seg,v.currentTime);
       opts.subSize=+$("subSize").value;opts.subStyle=$("subStyle").value;opts.subPos=$("subPos").value;
+      opts.subTemplate=$("subTemplate").value;
       if(editFromRecording){opts.mirror=false;opts.fitBlur=false;opts.offX=0;opts.offY=0;opts.zoom=100;
         if(textsBaked){opts.title="";opts.text2="";opts.overlay="";}}
       drawCover(hC.getContext("2d"),v,hC.width,hC.height,opts);
