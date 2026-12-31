@@ -847,6 +847,14 @@ body.v38Dragging iframe,body.v38Dragging video{pointer-events:none!important}
 #v38KfMinus,#d38KfMinus{background:#3a2430;color:#ffb3c2;border:1px solid #6b3448}
 .v38Note{background:#1d2b33;border:1px solid #24505a;border-radius:10px;padding:8px;color:#bfe8e2;font-size:.76rem;line-height:1.45;margin:8px 0}
 @media(max-width:1100px){.v38Handle,.v38HandleH{display:none}}
+.v39Card{border:1px solid var(--edBorder,#e5e7eb);border-radius:14px;padding:12px;margin:10px 0;background:rgba(127,127,127,.05)}
+.v39CardT{font-weight:800;margin-bottom:4px}
+.v39Badges{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.v39Badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:#0f766e;color:#fff}
+.v39Badge.alt{background:transparent;color:inherit;border:1px solid currentColor;opacity:.75}
+.v39Card input[type=text]{width:100%;box-sizing:border-box;margin:6px 0}
+.v39Card textarea{width:100%;box-sizing:border-box;margin-top:8px}
+
 </style>
 </head>
 <body>
@@ -8449,6 +8457,256 @@ function duo34AddSourceFragment(){
   document.querySelectorAll("*").forEach(el=>{
     if(el.children.length===0&&/v3\.7\.1 prototipo/.test(el.textContent))
       el.textContent=el.textContent.replace("v3.7.1","v3.8");});
+})();
+
+
+/* ===== DuoFrame v3.9 IA local gratis (corre en la PC del cliente) ===== */
+(function(){
+  const $id=id=>document.getElementById(id);
+  const cached=k=>{try{return localStorage.getItem("duo39_"+k)==="1";}catch(e){return false;}};
+  const mark=k=>{try{localStorage.setItem("duo39_"+k,"1");}catch(e){}};
+  const light=()=>!!window.__lightMode;
+  let tfMod=null;const pipes={};
+  async function getPipe(task,model,status){
+    if(light())throw new Error("Modo ligero activo: la IA pesada está apagada. Apágalo para usarla.");
+    const key=task+"|"+model;
+    if(pipes[key])return pipes[key];
+    status("Cargando motor IA gratis (solo la primera vez)…");
+    if(!tfMod){tfMod=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2");
+      if(tfMod.env){tfMod.env.allowLocalModels=false;tfMod.env.useBrowserCache=true;}}
+    const pipe=await tfMod.pipeline(task,model,{progress_callback:p=>{
+      if(p&&p.status==="progress"&&p.file)
+        status("Descargando modelo gratis: "+p.file+" "+Math.round(p.progress||0)+"% (queda en caché de tu navegador)");}});
+    pipes[key]=pipe;mark(model);return pipe;
+  }
+  function wavBlob(samples,sr){
+    const n=samples.length,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+    const ws=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+    ws(0,"RIFF");v.setUint32(4,36+n*2,true);ws(8,"WAVEfmt ");v.setUint32(16,16,true);
+    v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);
+    v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
+    ws(36,"data");v.setUint32(40,n*2,true);
+    for(let i=0;i<n;i++){const s=Math.max(-1,Math.min(1,samples[i]));
+      v.setInt16(44+i*2,s<0?s*32768:s*32767,true);}
+    return new Blob([buf],{type:"audio/wav"});
+  }
+  const badge=(size,model)=>'<span class="v39Badge">Corre en tu PC · Gratis · Sin subir tu video</span>'+
+    '<span class="v39Badge alt">Descarga 1ª vez: '+size+(cached(model)?" · ya en caché ✓":"")+'</span>';
+  const card=(title,desc,size,model,inner)=>'<div class="v39Card"><div class="v39CardT">'+title+'</div>'+
+    '<p class="edSmall">'+desc+'</p><div class="v39Badges">'+badge(size,model)+'</div>'+inner+'</div>';
+
+  const aiPane=$id("v38AiPane");
+  if(aiPane&&!$id("v39AiRoot")){
+    const old={silence:$id("v38Silence"),scenes:$id("v38Scenes"),enhance:$id("v38Enhance"),
+      face:$id("v38FaceTrack"),ttsText:$id("v38TtsText"),ttsVoice:$id("v38TtsVoice"),
+      ttsPlay:$id("v38TtsPlay"),ttsStop:$id("v38TtsStop"),status:$id("v38AiStatus")};
+    aiPane.innerHTML='<div class="edPaneHead">IA Pro · gratis, en tu PC</div>'+
+      '<div class="v38Note">La IA de DuoFrame corre <b>en la computadora de cada cliente</b>: sin claves, sin costo por usuario y sin subir tu video. La primera vez cada modelo se descarga y queda en caché. En Modo ligero la IA pesada se apaga.</div>'+
+      '<div id="v39AiRoot"></div><p class="edSmall" id="v39AiStatus"></p>';
+    const root=$id("v39AiRoot");
+    const status=t=>{const s=$id("v39AiStatus");if(s)s.textContent=t;
+      if(typeof setStatus==="function")setStatus(t,"ok");};
+    root.innerHTML=
+      card("Voz IA exportable","Escribe y genera una voz en español como pista de audio real: se agrega al editor y la puedes descargar en WAV. Voz del sistema queda como vista previa rápida.",
+        "~40 MB","Xenova/mms-tts-spa",
+        '<div id="v39TtsSlot"></div>'+
+        '<button type="button" class="v38AiBtn" id="v39TtsGen"><b>Generar voz y agregar al editor</b><small>Modelo de voz local en español. Textos cortos por frase salen mejor.</small></button>'+
+        '<div class="v38KfRow" id="v39TtsPreviewRow"></div><div id="v39TtsDl"></div>')+
+      card("Subtítulos de video","Transcribe tu clip y genera subtítulos con tiempos. En Subtítulos escoges modelo rápido o preciso, idioma y traducción al inglés.",
+        "40–150 MB","Xenova/whisper-tiny",
+        '<button type="button" class="v38AiBtn" id="v39GoSubs"><b>Ir a Subtítulos · Generar de video</b><small>Whisper local, sin subir tu audio.</small></button>')+
+      card("Eliminar fondo","Persona en video con MediaPipe, o foto/logo con modelo RMBG: sube una imagen y entra al editor sin fondo.",
+        "~45 MB","briaai/RMBG-1.4",
+        '<button type="button" class="v38AiBtn" id="v39GoMask"><b>Quitar fondo de persona / Máscara</b><small>MediaPipe en tu PC.</small></button>'+
+        '<label class="edFile">Quitar fondo a una foto (RMBG)<input type="file" id="v39RmbgFile" accept="image/*" hidden></label>')+
+      card("Mejora de imagen","Nitidez y limpieza de la capa de imagen seleccionada, y mejora automática de color del video. Honesto: no inventa resolución 4K real; es mejora local, no magia.",
+        "0 MB (local)","",
+        '<div id="v39EnhanceSlot"></div>'+
+        '<button type="button" class="v38AiBtn" id="v39Sharpen"><b>Mejorar nitidez de la imagen seleccionada</b><small>Enfoque + limpieza suave, aquí mismo.</small></button>')+
+      card("Guion y traducción","Plantillas de gancho para tu guion y traducción español → inglés de subtítulos o texto, con modelo local.",
+        "~120 MB","Xenova/opus-mt-es-en",
+        '<input type="text" id="v39Topic" placeholder="Tema de tu video (ej. vender autos a crédito)">'+
+        '<button type="button" class="v38AiBtn" id="v39Script"><b>Generar guion corto con gancho</b><small>Plantillas DuoFrame, al instante y sin descarga.</small></button>'+
+        '<button type="button" class="v38AiBtn" id="v39Translate"><b>Traducir subtítulos al inglés</b><small>Modelo local; revisa nombres propios.</small></button>'+
+        '<textarea id="v39ScriptOut" rows="5" placeholder="Aquí sale tu guion…"></textarea>')+
+      card("Audio IA y cortes","Cortar silencios, detectar escenas, solo voz / quitar voz y normalizar en Ajuste · Audio.",
+        "0 MB (local)","",
+        '<div id="v39CutSlot"></div>'+
+        '<button type="button" class="v38AiBtn" id="v39GoAdjust"><b>IA de audio en Ajuste</b><small>Solo voz, quitar voz, normalizar.</small></button>')+
+      card("Retoque sigue mi rostro","La zona de retoque de Grabar sigue tu cara con MediaPipe FaceMesh.",
+        "~10 MB","mediapipe-face",
+        '<div class="switch"><span>Retoque sigue mi rostro (IA)</span><span id="v39FaceSlot"></span></div>');
+    /* reubicar controles v3.8 que ya funcionan */
+    const slot=(id,el)=>{const s=$id(id);if(s&&el)s.appendChild(el);};
+    if(old.ttsText){old.ttsText.placeholder="Escribe lo que quieres que diga la voz…";slot("v39TtsSlot",old.ttsText);}
+    if(old.ttsVoice){const l=document.createElement("label");l.textContent="Voz del sistema (vista previa)";
+      slot("v39TtsSlot",l);slot("v39TtsSlot",old.ttsVoice);}
+    slot("v39TtsPreviewRow",old.ttsPlay);slot("v39TtsPreviewRow",old.ttsStop);
+    slot("v39CutSlot",old.silence);slot("v39CutSlot",old.scenes);
+    slot("v39EnhanceSlot",old.enhance);slot("v39FaceSlot",old.face);
+    const goPane=name=>{const b=document.querySelector('.edToolBar [data-tool="'+name+'"]');if(b)b.click();};
+    $id("v39GoSubs").onclick=()=>{goPane("subs");const b=$id("v37SubVideo");if(b)b.scrollIntoView({block:"center"});};
+    $id("v39GoMask").onclick=()=>goPane("mask");
+    $id("v39GoAdjust").onclick=()=>goPane("adjust");
+    /* --- TTS exportable --- */
+    $id("v39TtsGen").onclick=async()=>{
+      const text=($id("v38TtsText")||{}).value||"";
+      if(!text.trim()){status("Escribe primero el texto para la voz.");return;}
+      const btn=$id("v39TtsGen");btn.disabled=true;
+      try{
+        const pipe=await getPipe("text-to-speech","Xenova/mms-tts-spa",status);
+        status("Generando voz en tu PC…");
+        const out=await pipe(text.trim().slice(0,400));
+        const blob=wavBlob(out.audio,out.sampling_rate||16000);
+        const url=URL.createObjectURL(blob);
+        try{edSfx={name:"Voz IA DuoFrame",url:url,el:new Audio(url)};
+          const nm=$id("edSfxName");if(nm)nm.textContent="Voz IA DuoFrame";
+          const vol=$id("edSfxVol");if(vol){vol.value=90;}
+          if(typeof edRenderTimeline==="function")edRenderTimeline();}catch(e){}
+        $id("v39TtsDl").innerHTML='<audio controls src="'+url+'" style="width:100%"></audio>'+
+          '<a class="catApply" href="'+url+'" download="voz-ia-duoframe.wav">Descargar voz WAV</a>';
+        status("Voz IA lista y agregada como pista de audio del editor. Sale en la exportación.");
+      }catch(e){status("No pude generar la voz local ("+(e.message||e)+"). Usa la voz del sistema como vista previa o revisa tu internet la primera vez.");}
+      finally{btn.disabled=false;}
+    };
+    /* --- RMBG foto sin fondo --- */
+    $id("v39RmbgFile").onchange=async e=>{
+      const f=e.target.files&&e.target.files[0];if(!f)return;
+      try{
+        const pipe=await getPipe("image-segmentation","briaai/RMBG-1.4",status);
+        status("Quitando fondo de tu foto en tu PC…");
+        const url=URL.createObjectURL(f);
+        const out=await pipe(url);
+        const mask=Array.isArray(out)?out[0]:out;
+        const img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url;});
+        const c=document.createElement("canvas");c.width=img.naturalWidth;c.height=img.naturalHeight;
+        const x=c.getContext("2d");x.drawImage(img,0,0);
+        const data=x.getImageData(0,0,c.width,c.height);
+        const m=mask.mask||mask;
+        const mw=m.width,mh=m.height,md=m.data;
+        for(let py=0;py<c.height;py++)for(let px=0;px<c.width;px++){
+          const mi=Math.min(mh-1,Math.floor(py/c.height*mh))*mw+Math.min(mw-1,Math.floor(px/c.width*mw));
+          data.data[(py*c.width+px)*4+3]=md[mi];}
+        x.putImageData(data,0,0);
+        const src=c.toDataURL("image/png");
+        if(typeof edAddLayer==="function")edAddLayer({type:"image",name:f.name.replace(/\.[^.]+$/,"")+" sin fondo",src:src});
+        status("Foto sin fondo agregada como capa. Muévela y escálala en Detalles.");
+      }catch(err){status("No pude quitar el fondo ("+(err.message||err)+"). Prueba con otra foto o la máscara.");}
+      e.target.value="";
+    };
+    /* --- nitidez capa imagen --- */
+    $id("v39Sharpen").onclick=()=>{
+      const l=(typeof edSelLayer==="function")?edSelLayer():null;
+      if(!l||l.type!=="image"||!l.src){status("Selecciona primero una capa de imagen en la línea de tiempo.");return;}
+      const img=new Image();
+      img.onload=()=>{
+        const c=document.createElement("canvas");c.width=img.naturalWidth;c.height=img.naturalHeight;
+        const x=c.getContext("2d");x.filter="contrast(1.06) saturate(1.08)";x.drawImage(img,0,0);
+        const src=x.getImageData(0,0,c.width,c.height),dst=x.createImageData(c.width,c.height);
+        const k=[0,-0.6,0,-0.6,3.4,-0.6,0,-0.6,0],W=c.width,H=c.height;
+        for(let py=0;py<H;py++)for(let px=0;px<W;px++){
+          const o=(py*W+px)*4;
+          for(let ch=0;ch<3;ch++){let s=0;
+            for(let ky=-1;ky<=1;ky++)for(let kx=-1;kx<=1;kx++){
+              const xx=Math.min(W-1,Math.max(0,px+kx)),yy=Math.min(H-1,Math.max(0,py+ky));
+              s+=src.data[(yy*W+xx)*4+ch]*k[(ky+1)*3+kx+1];}
+            dst.data[o+ch]=Math.max(0,Math.min(255,s));}
+          dst.data[o+3]=src.data[o+3];}
+        x.putImageData(dst,0,0);l.src=c.toDataURL("image/png");
+        if(typeof edRenderLayers==="function")edRenderLayers();
+        status("Nitidez mejorada en la imagen seleccionada.");
+      };
+      img.src=l.src;
+    };
+    /* --- guion plantillas --- */
+    $id("v39Script").onclick=()=>{
+      const tema=($id("v39Topic").value||"tu tema").trim();
+      $id("v39ScriptOut").value=
+        "GANCHO (0-3s): Nadie te dice esto de "+tema+"…\n"+
+        "PROBLEMA: Yo también batallé con esto y perdí tiempo.\n"+
+        "SOLUCIÓN: Lo que sí funciona es hacerlo simple, paso a paso.\n"+
+        "PRUEBA: Míralo en pantalla, así queda en menos de un minuto.\n"+
+        "CIERRE: Sígueme y mañana te enseño el siguiente paso. ¿Te ha pasado?";
+      status("Guion corto listo. Edítalo a tu estilo y mándalo al teleprompter o a la voz IA.");
+    };
+    /* --- traducir subtitulos --- */
+    $id("v39Translate").onclick=async()=>{
+      const ta=$id("subs");if(!ta||!ta.value.trim()){status("Primero genera o escribe subtítulos.");return;}
+      try{
+        const pipe=await getPipe("translation","Xenova/opus-mt-es-en",status);
+        status("Traduciendo subtítulos en tu PC…");
+        const lines=ta.value.split("\n"),out=[];
+        for(const line of lines){
+          if(!line.trim()||/^\d+$/.test(line.trim())||line.includes("-->")){out.push(line);continue;}
+          const r=await pipe(line.trim());
+          out.push((Array.isArray(r)?r[0].translation_text:r.translation_text)||line);
+        }
+        ta.value=out.join("\n");ta.dispatchEvent(new Event("input",{bubbles:true}));
+        if(typeof updateSubPreview==="function")updateSubPreview();
+        status("Subtítulos traducidos al inglés. Revísalos antes de exportar.");
+      }catch(e){status("No pude traducir ("+(e.message||e)+").");}
+    };
+  }
+
+  /* --- Whisper: modelo / idioma / traducir --- */
+  const subPane=document.querySelector('.toolPane[data-pane="subs"]');
+  const genBtn=$id("v37SubVideo");
+  if(subPane&&genBtn&&!$id("v39WhisperOpts")){
+    const opts=document.createElement("div");opts.id="v39WhisperOpts";opts.className="v39Card";
+    opts.innerHTML='<div class="v39CardT">Modelo de subtítulos</div>'+
+      '<div class="v39Badges">'+badge("40 MB rápido / 150 MB preciso","Xenova/whisper-tiny")+'</div>'+
+      '<label>Precisión</label><select id="v39WhisperModel">'+
+      '<option value="Xenova/whisper-tiny">Rápido (recomendado)</option>'+
+      '<option value="Xenova/whisper-base">Preciso (descarga más, tarda más)</option></select>'+
+      '<label>Idioma del video</label><select id="v39WhisperLang">'+
+      '<option value="spanish">Español</option><option value="english">Inglés</option>'+
+      '<option value="">Detectar solo</option></select>'+
+      '<div class="switch"><span>Traducir subtítulos al inglés</span>'+
+      '<input type="checkbox" id="v39WhisperTranslate"></div>';
+    genBtn.after(opts);
+    const setSub=t=>{const s=$id("v37SubStatus");if(s)s.textContent=t;};
+    async function decodeMono16k(blob){
+      const ab=await blob.arrayBuffer();
+      const AC=window.AudioContext||window.webkitAudioContext;
+      const ctx=new AC();const buf=await ctx.decodeAudioData(ab.slice(0));
+      const off=new OfflineAudioContext(1,Math.ceil(buf.duration*16000),16000);
+      const src=off.createBufferSource();src.buffer=buf;src.connect(off.destination);src.start();
+      const r=await off.startRendering();try{ctx.close();}catch(e){}
+      return r.getChannelData(0);
+    }
+    genBtn.onclick=async()=>{
+      const blob=(typeof editBlob!=="undefined"&&editBlob)||
+        (typeof lastBlobs!=="undefined"&&lastBlobs&&lastBlobs.h);
+      if(!blob){setSub("Primero sube o graba un clip, luego genera los subtítulos de ese video.");return;}
+      genBtn.disabled=true;
+      try{
+        setSub("Preparando audio del video…");
+        const audio=await decodeMono16k(blob);
+        const model=$id("v39WhisperModel").value;
+        const pipe=await getPipe("automatic-speech-recognition",model,setSub);
+        setSub("Transcribiendo tu video en esta PC… puede tardar según la duración.");
+        const lang=$id("v39WhisperLang").value;
+        const out=await pipe(audio,{language:lang||undefined,
+          task:$id("v39WhisperTranslate").checked?"translate":"transcribe",
+          return_timestamps:true,chunk_length_s:30,stride_length_s:5});
+        const chunks=out.chunks||[{timestamp:[0,null],text:out.text}];
+        const segs=chunks.map(c=>({t0:c.timestamp[0]||0,
+          t1:c.timestamp[1]!=null?c.timestamp[1]:(c.timestamp[0]||0)+2,
+          text:(c.text||"").trim()})).filter(s=>s.text);
+        if(!segs.length)throw new Error("No se detectó voz clara en el video.");
+        try{autoSegments=segs;}catch(e){}
+        if(typeof segmentsToSrt==="function")$id("subs").value=segmentsToSrt(segs);
+        if(typeof updateSubPreview==="function")updateSubPreview();
+        if(typeof edRenderTranscript==="function")edRenderTranscript();
+        if(typeof edRenderTimeline==="function")edRenderTimeline();
+        setSub("Listo: "+segs.length+" subtítulos generados de tu video. Revísalos en Detalles y exporta.");
+      }catch(e){setSub("No se pudo transcribir en esta PC ("+(e.message||e)+"). Prueba el modelo Rápido o apaga Modo ligero.");}
+      finally{genBtn.disabled=false;}
+    };
+  }
+  document.querySelectorAll("*").forEach(el=>{
+    if(el.children.length===0&&/v3\.8 prototipo/.test(el.textContent))
+      el.textContent=el.textContent.replace("v3.8","v3.9");});
 })();
 
 </script>
