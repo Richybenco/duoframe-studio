@@ -9391,5 +9391,153 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 else build();
 })();
 </script>
+
+<style>
+#v44Overlay{position:fixed;left:50%;top:18px;transform:translateX(-50%) translateY(-140%);z-index:30000;width:min(680px,94vw);background:#0d1420;color:#fff;border:1px solid #00b8a9;border-radius:16px;padding:16px 18px;box-shadow:0 18px 50px rgba(0,0,0,.45);transition:transform .35s;font-family:inherit}
+#v44Overlay.open{transform:translateX(-50%) translateY(0)}
+#v44Overlay .v44Top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#v44Overlay b{font-size:1.05rem}#v44Pct{font-size:1.5rem;font-weight:900;color:#2ee6c8}
+#v44Stage{opacity:.88;margin:4px 0 10px;min-height:1.2em}
+#v44Bar{height:18px;background:#1b2638;border-radius:999px;overflow:hidden}
+#v44Fill{height:100%;width:0%;border-radius:999px;background:repeating-linear-gradient(45deg,#00b8a9 0 16px,#00d4ff 16px 32px);background-size:45px 100%;animation:v44move .7s linear infinite;transition:width .25s}
+@keyframes v44move{to{background-position:45px 0}}
+#v44Overlay.err{border-color:#ff5a5a}#v44Overlay.err #v44Pct{color:#ff8080}
+#v44Cancel{margin-top:12px;background:transparent;color:#fff;border:1px solid #5a6b84;border-radius:10px;padding:8px 14px;cursor:pointer}
+</style>
+<script>
+/* DuoFrame v4.4 — exportar al celular con micrófono PC + progreso visible.
+   Causas corregidas:
+   1) El micrófono PC y el render compartían el mismo AudioContext/analyser:
+      al exportar se pausa el mic (tracks enabled=false), se desconecta el
+      analyser y el render usa un AudioContext nuevo y limpio; al terminar
+      se restaura el micrófono tal como estaba.
+   2) El progreso solo vivía al fondo del modal: ahora hay un panel fijo en
+      la pantalla principal con % grande, etapa y barra animada (rAF) que se
+      mueve aunque el render tarde en reportar (avance suave + pulso).
+   3) El envío al celular no tenía control de flujo: PeerJS acumulaba todo
+      en memoria y podía cortarse en silencio. Ahora espera a que el canal
+      drene (bufferedAmount), reporta progreso real y cualquier error se
+      muestra en pantalla, nunca en silencio. */
+(function(){
+"use strict";
+const $id=id=>document.getElementById(id);
+let overlay,fill,pctEl,stageEl,target=0,shown=0,raf=null,lastReport=0,active=false;
+function build(){
+  overlay=document.createElement("div");overlay.id="v44Overlay";overlay.setAttribute("role","status");
+  overlay.innerHTML='<div class="v44Top"><b>Exportando tu video</b><span id="v44Pct">0%</span></div>'+
+    '<div id="v44Stage">Preparando…</div><div id="v44Bar"><div id="v44Fill"></div></div>'+
+    '<button type="button" id="v44Cancel">Cancelar exportación</button>';
+  document.body.appendChild(overlay);
+  fill=$id("v44Fill");pctEl=$id("v44Pct");stageEl=$id("v44Stage");
+  $id("v44Cancel").onclick=()=>{window.__exCancel=true;stageEl.textContent="Cancelando…";};
+  const ver=document.querySelector(".ver");if(ver)ver.textContent="v4.4 prototipo";
+  document.querySelectorAll("body *").forEach(el=>{
+    if(el.children.length===0&&/v4\.3/.test(el.textContent||""))
+      el.textContent=el.textContent.replace(/v4\.3/g,"v4.4");});
+}
+function tick(){
+  if(!active)return;
+  /* avance suave hacia la meta; si no llega reporte en 1.2s, micro-avance
+     visible (sin pasar de 97) para que la barra nunca se vea muerta */
+  const stale=performance.now()-lastReport>1200;
+  const goal=stale?Math.min(97,target+2):target;
+  shown+=(goal-shown)*0.12;
+  if(Math.abs(goal-shown)<0.05)shown=goal;
+  fill.style.width=shown+"%";pctEl.textContent=Math.round(shown)+"%";
+  raf=requestAnimationFrame(tick);
+}
+function show(pct,text,err){
+  if(!overlay)build();
+  active=true;lastReport=performance.now();
+  target=Math.max(0,Math.min(100,+pct||0));
+  if(target<shown&&target>0)shown=target;
+  stageEl.textContent=text||"";
+  overlay.classList.add("open");overlay.classList.toggle("err",!!err);
+  $id("v44Cancel").style.display=(target>=100||err)?"none":"";
+  if(!raf)raf=requestAnimationFrame(tick);
+  if(target>=100||err){
+    shown=target;fill.style.width=shown+"%";pctEl.textContent=Math.round(shown)+"%";
+    setTimeout(()=>{overlay.classList.remove("open");active=false;
+      if(raf)cancelAnimationFrame(raf);raf=null;shown=0;target=0;},err?9000:4500);
+  }
+}
+window.__duo44Progress=show;
+/* envolver exProgress: todo progreso del export se ve en pantalla principal */
+function wrapProgress(){
+  if(typeof exProgress!=="function")return;
+  const orig=exProgress;
+  exProgress=function(pct,text){
+    try{orig(pct,text);}catch(e){}
+    const err=/no se pudo|no está conectado|elige al menos|cancelada/i.test(text||"")&&pct===0;
+    if(pct>0||err)show(pct,text,err);
+  };
+}
+/* micrófono PC fuera del camino del render */
+let micState=null;
+function micPause(){
+  micState={tracks:[],ctx:(typeof audioCtx!=="undefined")?audioCtx:null,an:(typeof analyser!=="undefined")?analyser:null};
+  try{
+    if(typeof pcAudioStream!=="undefined"&&pcAudioStream)
+      pcAudioStream.getAudioTracks().forEach(t=>{micState.tracks.push([t,t.enabled]);t.enabled=false;});
+  }catch(e){}
+  try{if(micState.an)micState.an.disconnect();}catch(e){}
+  try{analyser=null;}catch(e){}
+  /* contexto nuevo y limpio para el render: el del micrófono no se toca */
+  try{audioCtx=null;}catch(e){}
+}
+function micRestore(){
+  if(!micState)return;
+  micState.tracks.forEach(([t,on])=>{try{t.enabled=on;}catch(e){}});
+  try{audioCtx=micState.ctx;}catch(e){}
+  micState=null;
+  try{if(typeof setupAnalyser==="function")setupAnalyser();}catch(e){}
+}
+function wrapRender(){
+  if(typeof edRenderDuo!=="function")return;
+  const orig=edRenderDuo;
+  edRenderDuo=async function(onProgress,opts){
+    micPause();
+    show(1,"Preparando render (micrófono de la PC en pausa solo durante la exportación)…");
+    try{return await orig(onProgress,opts);}
+    finally{micRestore();}
+  };
+}
+/* envío al celular con control de flujo y errores visibles */
+function wrapSend(){
+  if(typeof edSendToPhone!=="function")return;
+  edSendToPhone=async function(blob,name,onProgress){
+    if(typeof dataConn==="undefined"||!dataConn||!dataConn.open)
+      throw new Error("El celular no está conectado. Escanea el QR de recibir y deja esa página abierta.");
+    const id="f"+Date.now().toString(36);
+    const buf=await blob.arrayBuffer();
+    const dc=dataConn.dataChannel||dataConn._dc||null;
+    const send=o=>{if(!dataConn.open)throw new Error("Se cortó la conexión con el celular durante el envío. Revisa que su página siga abierta y reintenta.");dataConn.send(o);};
+    send({type:"file-start",id,name,mime:blob.type||"video/mp4",size:buf.byteLength});
+    const CH=16*1024;let sent=0,lastPct=-1;
+    for(let off=0;off<buf.byteLength;off+=CH){
+      if(window.__exCancel)throw new Error("Exportación cancelada por ti.");
+      /* esperar a que el canal drene: sin esto PeerJS acumula MBs y se corta */
+      let waited=0;
+      while(dc&&dc.bufferedAmount>1024*1024){
+        await new Promise(r=>setTimeout(r,40));waited+=40;
+        if(!dataConn.open)throw new Error("Se cortó la conexión con el celular durante el envío.");
+        if(waited>30000)throw new Error("El celular dejó de recibir (30 s sin avanzar). Deja su página abierta, sin bloquear pantalla, y reintenta.");
+      }
+      const slice=buf.slice(off,Math.min(buf.byteLength,off+CH));
+      send({type:"file-chunk",id,data:slice});
+      sent+=slice.byteLength;
+      const pct=sent/buf.byteLength*100;
+      if(onProgress&&pct-lastPct>=0.5){lastPct=pct;onProgress(pct);}
+      if(off%(CH*16)===0)await new Promise(r=>setTimeout(r,0));
+    }
+    send({type:"file-end",id});
+    if(onProgress)onProgress(100);
+  };
+}
+function init(){build();wrapProgress();wrapRender();wrapSend();}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
+else init();
+})();
+</script>
 </body>
 </html>
