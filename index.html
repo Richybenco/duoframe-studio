@@ -648,6 +648,49 @@ body.studio:not(.editorMode) #leftPanel{max-height:calc(100dvh - 150px);overflow
  body.studio:not(.podcast):not(.editorMode) #rightPanel{display:none}
 }
 
+
+/* ===== v3.6 Grabar: toolbar superior + catalogo izquierda + Detalles derecha ===== */
+#recToolBar{display:none}
+#recDetailsPanel{display:none}
+body.studio:not(.podcast):not(.editorMode) #studioView{grid-template-columns:292px minmax(0,1fr) 196px 304px;grid-template-rows:auto minmax(0,1fr);align-items:stretch}
+body.studio:not(.podcast):not(.editorMode) #recToolBar{display:flex;grid-column:1/-1;gap:2px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 8px;overflow-x:auto;box-shadow:0 2px 14px rgba(20,24,31,.05)}
+#recToolBar button{background:transparent;border:0;color:#5b6472;padding:5px 13px;border-radius:8px;font-size:.76rem;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:1px;white-space:nowrap}
+#recToolBar button i{font-style:normal;font-size:1rem;line-height:1}
+#recToolBar button:hover{background:#f1f3f6;color:#14181f}
+#recToolBar button.active{color:#009e8f;background:#e6f7f5}
+body.studio:not(.podcast):not(.editorMode) #recDetailsPanel{display:block;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 2px 14px rgba(20,24,31,.05);padding:12px;overflow-y:auto;max-height:calc(100dvh - 205px);min-height:0}
+body.studio:not(.podcast):not(.editorMode) #leftPanel{max-height:calc(100dvh - 205px)}
+body.studio:not(.podcast):not(.editorMode) .recHead,body.studio:not(.podcast):not(.editorMode) .recTabs{display:none}
+.recSideHead{font-size:.72rem;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#9aa3b2;margin:2px 2px 10px}
+.recDetailPane{display:none}
+.recDetailPane.active{display:block}
+.recDetailPane details.acc{border:0;border-radius:0;padding:0;margin:0;overflow:visible}
+.recDetailPane details.acc>summary{display:none}
+.recDetailPane details.acc[open]{padding-bottom:0}
+.recPick{display:block;width:100%;text-align:left;margin-top:8px;padding:11px 12px;border-radius:12px;background:var(--panel2);font-weight:700}
+.recPick span{display:block;font-size:.76rem;color:var(--mut);font-weight:500;margin-top:2px;line-height:1.35}
+.recPick:hover{border-color:#00b8a9}
+body.podcast #recToolBar,body.podcast #recDetailsPanel{display:none!important}
+@media(max-width:1250px){
+ body.studio:not(.podcast):not(.editorMode) #studioView{grid-template-columns:252px minmax(0,1fr) 160px 268px}
+}
+@media(max-width:1100px){
+ body.studio:not(.podcast):not(.editorMode) #studioView{grid-template-columns:1fr;grid-template-rows:none}
+ body.studio:not(.podcast):not(.editorMode) #recDetailsPanel{max-height:none}
+ body.studio:not(.podcast):not(.editorMode) #leftPanel{max-height:none}
+}
+
+body.studio.hideLeft:not(.podcast):not(.editorMode) #recDetailsPanel{display:none}
+body.studio.hideLeft:not(.podcast):not(.editorMode) #studioView{grid-template-columns:minmax(0,1fr) 196px}
+
+/* Controles principales de Grabar: solo GRABAR, Pausa y Espejo */
+body.studio:not(.podcast):not(.editorMode) .bottomBar .controls #prompterBtn,
+body.studio:not(.podcast):not(.editorMode) .bottomBar .controls #textsBtn,
+body.studio:not(.podcast):not(.editorMode) .bottomBar .controls #rotateBtn,
+body.studio:not(.podcast):not(.editorMode) .bottomBar .controls #resetBtn,
+body.studio:not(.podcast):not(.editorMode) .bottomBar .controls #fullBtn,
+body.studio:not(.podcast):not(.editorMode) .bottomBar .controls #recSafeBtn,
+body.studio:not(.podcast):not(.editorMode) .bottomBar .controls .recLight{display:none!important}
 </style>
 </head>
 <body>
@@ -658,7 +701,7 @@ body.studio:not(.editorMode) #leftPanel{max-height:calc(100dvh - 150px);overflow
  <button id="modePodcast"> Podcast switch</button>
  <button id="modeEditor"> Editor Duo</button>
  </div>
- <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v3.5.1 prototipo</div>
+ <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v3.6 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -1386,7 +1429,7 @@ body.studio:not(.editorMode) #leftPanel{max-height:calc(100dvh - 150px);overflow
  <p class="small" style="margin-top:10px">Estás controlando el switch a distancia. La grabación se guarda en la PC principal.</p>
 </div>
 
-<footer>DuoFrame Studio v3.5.1 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome.</footer>
+<footer>DuoFrame Studio v3.6 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
@@ -6629,6 +6672,220 @@ function duo34AddSourceFragment(){
       return _stop();
     };
   }
+})();
+
+
+/* ================= v3.6 Grabar: toolbar superior, catalogo izquierda, Detalles derecha =================
+   Misma gramatica visual que el Editor Duo, en blanco y sin timeline.
+   Izquierda se escoge (QR/lente, filtros, textos, stickers, estilos,
+   fuente, guiones, fundidos, presets); derecha Detalles edita lo escogido.
+   Se mueven los controles existentes: una sola fuente, todo sigue
+   horneado en la grabacion. Podcast: los parametros regresan a la
+   izquierda para no cambiar ese flujo. */
+(function initV36(){
+  const studio=$("studioView"),left=$("leftPanel"),wrap=$("recPanel35");
+  if(!studio||!left||!wrap||$("recToolBar"))return;
+  const TOOLS=[["camara","▣","Cámara"],["color","◐","Color"],["texto","T","Texto"],
+    ["logo","★","Stickers"],["subs","☰","Subtítulos"],["audio","♪","Audio"],
+    ["guion","▤","Guion"],["transicion","⧉","Transición"],["ajustes","⚙","Mis ajustes"]];
+  const NAMES={camara:"Cámara",color:"Color",texto:"Texto",logo:"Stickers / Logo",
+    subs:"Subtítulos",audio:"Audio",guion:"Guion",transicion:"Transición",ajustes:"Mis ajustes"};
+
+  const bar=document.createElement("div");bar.id="recToolBar";bar.className="recToolBar";
+  bar.innerHTML=TOOLS.map(t=>'<button type="button" data-rec-tool="'+t[0]+'"><i>'+t[1]+'</i>'+t[2]+'</button>').join("");
+  studio.insertBefore(bar,studio.firstChild);
+
+  const details=document.createElement("section");
+  details.id="recDetailsPanel";details.className="card";
+  details.innerHTML='<div class="recSideHead">Detalles · <span id="recDetailTitle">Cámara</span></div>'+
+    TOOLS.map(t=>'<div class="recDetailPane" data-rec-detail="'+t[0]+'"></div>').join("");
+  const vpanel=studio.querySelector(".vpanel");
+  studio.insertBefore(details,vpanel?vpanel.nextSibling:null);
+
+  const leftPane=n=>wrap.querySelector('[data-rec-pane="'+n+'"]');
+  const detPane=n=>details.querySelector('[data-rec-detail="'+n+'"]');
+  TOOLS.forEach(t=>{const h=document.createElement("div");h.className="recSideHead";
+    h.textContent=NAMES[t[0]];leftPane(t[0]).insertBefore(h,leftPane(t[0]).firstChild);});
+
+  const prevLabel=el=>{let p=el&&el.previousElementSibling;
+    while(p&&p.tagName!=="LABEL")p=p.previousElementSibling;return p;};
+  function moveNode(el,to){if(el&&to)to.appendChild(el);}
+  function moveWithLabel(el,to){if(!el)return;const l=prevLabel(el);if(l)to.appendChild(l);to.appendChild(el);}
+  function moveId(id,to){moveNode($(id),to);}
+  function moveSeg(name,to){moveWithLabel(document.querySelector('[data-seg="'+name+'"]'),to);}
+  function moveParent(id,to,cls){const el=$(id);if(!el)return;
+    moveNode(cls?el.closest(cls)||el:el.parentElement,to);}
+
+  /* --- Camara: izquierda QR/lente/USB; derecha encuadre/calidad/carpeta/espejo --- */
+  moveId("acc-encuadre",detPane("camara"));
+  moveSeg("quality",detPane("camara"));
+  moveNode($("lightQualityNote"),detPane("camara"));
+  moveWithLabel($("folderBtn"),detPane("camara"));
+  moveNode($("folderInfo"),detPane("camara"));
+  moveParent("recMirrorBtn",detPane("camara")); /* fila espejo/rotar + switches + nota */
+  ["recSafeToggle","recLightToggle"].forEach(id=>moveParent(id,detPane("camara"),".switch"));
+  const camNote=leftPane("camara").querySelector(".recNote");
+  if(camNote)detPane("camara").appendChild(camNote);
+  /* la fuente de audio duplicada de Ajustes de camara vive en Detalles de Audio */
+  moveSeg("audioSource",detPane("audio"));
+
+  /* --- Color: izquierda filtros; derecha ajuste fino + suavizado --- */
+  moveId("acc-color",detPane("color"));
+  moveParent("recSmooth",detPane("color"));
+
+  /* --- Texto: izquierda campos/ejemplos; derecha tipografia/tamano/posicion --- */
+  const txtEx=document.createElement("div");
+  txtEx.innerHTML='<button type="button" class="recPick" data-rec-title="Mi historia en una toma">Título de historia<span>Texto grande arriba, listo para editar</span></button>'+
+    '<button type="button" class="recPick" data-rec-title="Día 1 creando contenido">Serie diaria<span>Para retos y progreso día a día</span></button>'+
+    '<button type="button" class="recPick" data-rec-title="Esto nadie te lo cuenta">Gancho fuerte<span>Abre con curiosidad en los primeros segundos</span></button>';
+  leftPane("texto").appendChild(txtEx);
+  txtEx.querySelectorAll("[data-rec-title]").forEach(b=>b.onclick=()=>{
+    $("titleText").value=b.dataset.recTitle;
+    $("titleText").dispatchEvent(new Event("input"));$("titleText").focus();});
+  moveParent("titleSize",detPane("texto"),".mini2");
+  moveSeg("titleStyle",detPane("texto"));
+  moveSeg("titleFont",detPane("texto"));
+  moveParent("recFont",detPane("texto"));
+  const arrows=document.querySelector("#acc-titulos .arrows");
+  if(arrows){const l=prevLabel(arrows);if(l)detPane("texto").appendChild(l);detPane("texto").appendChild(arrows);}
+
+  /* --- Stickers/Logo: izquierda importar/posiciones; derecha tamano/opacidad --- */
+  const logoPos=document.createElement("div");
+  logoPos.innerHTML='<label>Posiciones rápidas</label><div class="seg">'+
+    [["Arriba der.",85,12],["Arriba izq.",15,12],["Abajo der.",85,88],["Abajo izq.",15,88]]
+    .map(p=>'<button type="button" data-logo-pos="'+p[1]+","+p[2]+'">'+p[0]+'</button>').join("")+"</div>";
+  leftPane("logo").appendChild(logoPos);
+  logoPos.querySelectorAll("[data-logo-pos]").forEach(b=>b.onclick=()=>{
+    const xy=b.dataset.logoPos.split(",");
+    $("recLogoX").value=xy[0];$("recLogoY").value=xy[1];
+    $("recLogoX").dispatchEvent(new Event("input"));$("recLogoY").dispatchEvent(new Event("input"));});
+  moveParent("recLogoX",detPane("logo"),".mini2");
+  moveParent("recLogoSize",detPane("logo"),".mini2");
+  moveId("recLogoRemove",detPane("logo"));
+  const logoNote=leftPane("logo").querySelector(".recNote");
+  if(logoNote)detPane("logo").appendChild(logoNote);
+
+  /* --- Subtitulos: izquierda estilos; derecha automaticos/tamano/posicion --- */
+  const tpl=$("subTemplates");
+  if(tpl){const l=prevLabel(tpl),note=tpl.nextElementSibling;
+    if(l)leftPane("subs").appendChild(l);
+    leftPane("subs").appendChild(tpl);
+    if(note&&note.classList.contains("small"))leftPane("subs").appendChild(note);}
+  moveParent("recSubsBake",detPane("subs"),".switch");
+  const subsNote=leftPane("subs").querySelector(".recNote");
+  if(subsNote)detPane("subs").appendChild(subsNote);
+  moveId("acc-subtitulos",detPane("subs"));
+
+  /* --- Audio: izquierda fuente; derecha volumen/ruido/limpieza/medidor --- */
+  moveWithLabel($("recVolume"),detPane("audio"));
+  moveNode($("recVolVal")?$("recVolVal").closest("label"):null,detPane("audio"));
+  ["recNoise","recClean"].forEach(id=>moveParent(id,detPane("audio"),".switch"));
+  moveWithLabel(document.querySelector(".recMeter"),detPane("audio"));
+  const audioNote=leftPane("audio").querySelector(".recNote");
+  if(audioNote)detPane("audio").appendChild(audioNote);
+
+  /* --- Guion: izquierda guiones para cargar; derecha editor del teleprompter --- */
+  const scripts=document.createElement("div");
+  scripts.innerHTML='<button type="button" class="recPick" data-rec-script="Hola, soy tu creador. Hoy te cuento algo que me paso y que puede ayudarte. Quedate hasta el final.">Presentación corta<span>Saludo, promesa y gancho en 3 frases</span></button>'+
+    '<button type="button" class="recPick" data-rec-script="Trabajo de dia y creo contenido de noche. Este es mi proceso real, sin filtros. Acompaname en este dia.">Mi historia<span>Para clips de serie personal</span></button>'+
+    '<button type="button" class="recPick" data-rec-script="Tres cosas que aprendi esta semana. La primera te va a sorprender. La segunda me costo trabajo. Y la tercera cambio todo.">Lista de 3<span>Estructura que retiene hasta el final</span></button>'+
+    '<p class="recNote">Toca un guion para cargarlo y edítalo en Detalles, a la derecha. El botón Guion de abajo abre el teleprompter sobre tu video.</p>';
+  leftPane("guion").appendChild(scripts);
+  scripts.querySelectorAll("[data-rec-script]").forEach(b=>b.onclick=()=>{
+    $("script").value=b.dataset.recScript;
+    $("script").dispatchEvent(new Event("input"));
+    if(typeof promptApply==="function")promptApply();
+    setStatus("Guion cargado: edítalo en Detalles y dale Guion para leerlo.","ok");});
+  moveId("acc-teleprompter",detPane("guion"));
+
+  /* --- Transicion: izquierda opciones; derecha segundos/cuenta --- */
+  const fades=document.createElement("div");
+  fades.innerHTML='<button type="button" class="recPick" data-rec-fade="0,0">Sin fundido<span>Empieza y termina directo</span></button>'+
+    '<button type="button" class="recPick" data-rec-fade="0.5,0.5">Suave<span>Medio segundo de entrada y salida</span></button>'+
+    '<button type="button" class="recPick" data-rec-fade="1.5,1.5">Cine<span>Fundido largo desde y hacia negro</span></button>';
+  leftPane("transicion").insertBefore(fades,leftPane("transicion").children[1]||null);
+  fades.querySelectorAll("[data-rec-fade]").forEach(b=>b.onclick=()=>{
+    const v=b.dataset.recFade.split(",");
+    $("recFadeIn").value=v[0];$("recFadeOut").value=v[1];});
+  moveWithLabel($("recFadeIn"),detPane("transicion"));
+  moveWithLabel($("recFadeOut"),detPane("transicion"));
+  moveParent("recCountMirror",detPane("transicion"),".switch");
+  const transNote=leftPane("transicion").querySelector(".recNote");
+  if(transNote)detPane("transicion").appendChild(transNote);
+
+  /* --- Mis ajustes: izquierda lista; derecha guardar/aplicar/borrar --- */
+  moveWithLabel($("recPresetName"),detPane("ajustes"));
+  moveParent("recPresetSave",detPane("ajustes"),".recPresetRow");
+  moveParent("recPresetApply",detPane("ajustes"),".recPresetRow");
+  const presetNote=leftPane("ajustes").querySelector(".recNote");
+  if(presetNote)detPane("ajustes").appendChild(presetNote);
+
+  /* --- mostrar herramienta: izquierda + Detalles sincronizados --- */
+  let current="camara",inPodcast=false;
+  function showTool(name){
+    current=name;
+    bar.querySelectorAll("[data-rec-tool]").forEach(b=>b.classList.toggle("active",b.dataset.recTool===name));
+    wrap.querySelectorAll("[data-rec-pane]").forEach(p=>p.classList.toggle("active",p.dataset.recPane===name));
+    details.querySelectorAll("[data-rec-detail]").forEach(p=>p.classList.toggle("active",p.dataset.recDetail===name));
+    $("recDetailTitle").textContent=NAMES[name]||name;
+    const lp=leftPane(name),dp=detPane(name);
+    [lp,dp].forEach(p=>{if(p)p.querySelectorAll("details.acc").forEach(d=>{d.open=true;});});
+    if(name==="guion"){const p=$("prompter");if(p)p.style.display="block";if(typeof promptApply==="function")promptApply();}
+  }
+  window.duoRecShowTab=showTool;
+  bar.querySelectorAll("[data-rec-tool]").forEach(b=>b.onclick=()=>showTool(b.dataset.recTool));
+  const gb=$("prompterBtn");
+  if(gb)gb.onclick=()=>{showTool("guion");const p=$("prompter");
+    const show=p.style.display!=="block";p.style.display=show?"block":"none";
+    if(show&&typeof promptApply==="function")promptApply();};
+  const tb=$("textsBtn");
+  if(tb)tb.onclick=()=>{showTool("texto");$("titleText").focus();};
+
+  /* --- Podcast intacto: parametros regresan a la izquierda --- */
+  function relocate(toPodcast){
+    if(toPodcast===inPodcast)return;inPodcast=toPodcast;
+    TOOLS.forEach(t=>{
+      const from=toPodcast?detPane(t[0]):leftPane(t[0]);
+      const to=toPodcast?leftPane(t[0]):detPane(t[0]);
+      if(!from||!to)return;
+      if(toPodcast){
+        Array.from(from.children).forEach(ch=>to.appendChild(ch));
+      }else{
+        /* de regreso: solo lo que marcamos como detalle */
+        Array.from(from.querySelectorAll(":scope > [data-rec-moved]")).forEach(ch=>to.appendChild(ch));
+      }
+    });
+    if(!toPodcast)showTool(current);
+  }
+
+  /* Controles principales limpios: Guion desde barra superior;
+     rotar/cero/pantalla completa viven en Detalles de Camara. */
+  const camTools=document.createElement("div");
+  camTools.innerHTML='<div class="row" style="margin-top:10px">'+
+    '<button type="button" id="recResetBtn">Cero</button>'+
+    '<button type="button" id="recFullBtn">Pantalla completa</button></div>';
+  detPane("camara").appendChild(camTools);
+  camTools.setAttribute("data-rec-moved","1");
+  $("recResetBtn").onclick=()=>$("resetBtn").click();
+  $("recFullBtn").onclick=()=>$("fullBtn").click();
+  const promptToggle=document.createElement("button");
+  promptToggle.type="button";promptToggle.id="recPromptToggle";
+  promptToggle.textContent="Mostrar / ocultar teleprompter";
+  promptToggle.style.cssText="width:100%;margin-top:10px;font-weight:800";
+  detPane("guion").appendChild(promptToggle);
+  promptToggle.setAttribute("data-rec-moved","1");
+  promptToggle.onclick=()=>{const p=$("prompter");
+    const show=p.style.display!=="block";p.style.display=show?"block":"none";
+    if(show&&typeof promptApply==="function")promptApply();};
+  /* marca todo lo que vive en Detalles para poder regresarlo */
+  TOOLS.forEach(t=>Array.from(detPane(t[0]).children).forEach(ch=>ch.setAttribute("data-rec-moved","1")));
+  function syncMode(){relocate(document.body.classList.contains("podcast"));}
+  if(window.MutationObserver){
+    new MutationObserver(syncMode).observe(document.body,{attributes:true,attributeFilter:["class"]});
+  }
+  ["modeGrabar","modePodcast"].forEach(id=>{const b=$(id);
+    if(b)b.addEventListener("click",()=>setTimeout(syncMode,0));});
+  showTool("camara");
 })();
 
 </script>
