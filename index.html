@@ -364,9 +364,9 @@ body.editorMode{height:auto!important;overflow:auto!important}
 .edCut{position:absolute;top:0;bottom:0;width:2px;background:#ffd166;z-index:2}
 .edPlayhead{position:absolute;top:0;bottom:0;width:2px;background:#ff3355;z-index:6;pointer-events:none}
 .edPlayhead::before{content:"";position:absolute;top:-1px;left:-6px;border:7px solid transparent;border-top:9px solid #ff3355}
-#exportModal{position:fixed;inset:0;background:rgba(8,10,16,.72);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}
+#exportModal{position:fixed;inset:0;background:rgba(8,10,16,.72);z-index:20000;display:flex;align-items:center;justify-content:center;padding:24px 16px;box-sizing:border-box}
 #exportModal.hide{display:none}
-.exCard{background:#171b24;color:#e8ebf1;border:1px solid #2b3347;border-radius:20px;padding:20px;width:min(640px,96vw);max-height:92dvh;overflow-y:auto}
+.exCard{background:#171b24;color:#e8ebf1;border:1px solid #2b3347;border-radius:20px;padding:20px;width:min(640px,96vw);max-height:calc(100dvh - 48px);overflow-y:auto;margin:auto;box-sizing:border-box}
 .exCard label{color:#c6ccd9}
 .exCard input,.exCard select{background:#10141d;color:#e8ebf1;border:1px solid #2b3347}
 .exCard button{background:#202635;color:#e8ebf1;border:1px solid #2f3850}
@@ -618,6 +618,9 @@ body.studio:not(.editorMode) #leftPanel{background:#fff;border:1px solid var(--l
 .recTabs button.active{background:#14181f;color:#fff;border-color:#14181f}
 .recPane{display:none}
 .recPane.active{display:block}
+.recPane.active details.acc{display:block}
+.recPane #script{width:100%;min-height:110px;box-sizing:border-box}
+body.studio:not(.editorMode) #leftPanel{max-height:calc(100dvh - 150px);overflow-y:auto}
 .recPane details.acc{border:0;border-radius:0;padding:0;margin:0;overflow:visible}
 .recPane details.acc>summary{display:none}
 .recPane details.acc[open]{padding-bottom:0}
@@ -655,7 +658,7 @@ body.studio:not(.editorMode) #leftPanel{background:#fff;border:1px solid var(--l
  <button id="modePodcast"> Podcast switch</button>
  <button id="modeEditor"> Editor Duo</button>
  </div>
- <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v3.5 prototipo</div>
+ <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v3.5.1 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -1383,7 +1386,7 @@ body.studio:not(.editorMode) #leftPanel{background:#fff;border:1px solid var(--l
  <p class="small" style="margin-top:10px">Estás controlando el switch a distancia. La grabación se guarda en la PC principal.</p>
 </div>
 
-<footer>DuoFrame Studio v3.5 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome.</footer>
+<footer>DuoFrame Studio v3.5.1 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
@@ -1507,7 +1510,7 @@ function drawText2(ctx,W,H,text,opts){
 }
 const SUB_TEMPLATES=[
  {id:"caja",name:"Caja negra",desc:"El clásico sencillo de DuoFrame",font:"moderna",css:"700 1em 'Segoe UI',system-ui,sans-serif",color:"#ffffff",bg:"rgba(0,0,0,.72)",scale:1},
- {id:"tiktok",name:"Clásico fuerte",desc:"Blanco fuerte con contorno, sin caja",font:"fuerte",css:"900 1em 'Arial Black',system-ui,sans-serif",color:"#ffffff",outline:"#000000",scale:1.02},
+ {id:"impacto",name:"Impacto vertical",desc:"Blanco fuerte con contorno, sin caja",font:"fuerte",css:"900 1em 'Arial Black',system-ui,sans-serif",color:"#ffffff",outline:"#000000",scale:1.02},
  {id:"karaoke",name:"Karaoke",desc:"La palabra que suena se pinta amarilla",font:"fuerte",css:"900 1em 'Arial Black',system-ui,sans-serif",color:"#ffffff",highlight:"#ffd400",outline:"#000000",upper:true,scale:1.02},
  {id:"amarillo",name:"Amarillo impacto",desc:"Mayúsculas amarillas que se leen de lejos",font:"fuerte",css:"900 1em 'Arial Black',system-ui,sans-serif",color:"#ffd400",outline:"#000000",upper:true,scale:1.05},
  {id:"neon",name:"Neón",desc:"Brillo celeste tipo Richyto",font:"fuerte",css:"900 1em 'Arial Black',system-ui,sans-serif",color:"#ffffff",outline:"#062a33",glow:"#00c8ff",scale:1},
@@ -1515,7 +1518,7 @@ const SUB_TEMPLATES=[
  {id:"verde",name:"Resaltador verde",desc:"La palabra actual con caja verde",font:"fuerte",css:"900 1em 'Arial Black',system-ui,sans-serif",color:"#ffffff",highlightBox:"#39ff6a",highlightText:"#062b12",outline:"#000000",upper:true,scale:1},
  {id:"minimal",name:"Minimal",desc:"Blanco limpio con sombra suave",font:"moderna",css:"700 1em 'Segoe UI',system-ui,sans-serif",color:"#ffffff",shadow:true,scale:.94}
 ];
-function subTemplate(id){return SUB_TEMPLATES.find(t=>t.id===id)||SUB_TEMPLATES[0];}
+function subTemplate(id){if(id==="tiktok")id="impacto";return SUB_TEMPLATES.find(t=>t.id===id)||SUB_TEMPLATES[0];}
 function subActiveWord(count,progress){
   if(count<=0)return -1;
   const p=Math.min(.999,Math.max(0,progress||0));
@@ -2135,7 +2138,7 @@ function promptStyleLoad(){
   }catch(e){}
 }
 function promptApply(){
-  $("prompterText").textContent=$("script").value||"Escribe tu guion en el panel de la derecha…";
+  $("prompterText").textContent=$("script").value||"Escribe tu guion en la pestaña Guion de la izquierda…";
   $("prompterText").style.fontSize=$("promptSize").value+"px";
   $("prompter").classList.toggle("mirror",$("promptMirror").checked);
   const color=$("promptColor").value||"#ffffff";
@@ -6361,6 +6364,10 @@ function duo34AddSourceFragment(){
   function showTab(name){
     wrap.querySelectorAll("[data-rec-tab]").forEach(b=>b.classList.toggle("active",b.dataset.recTab===name));
     wrap.querySelectorAll("[data-rec-pane]").forEach(p=>p.classList.toggle("active",p.dataset.recPane===name));
+    const active=pane(name);
+    if(active){active.querySelectorAll("details.acc").forEach(d=>{d.open=true;});
+      active.scrollIntoView({block:"nearest"});}
+    if(name==="guion"){const sc=$("script");if(sc&&typeof promptApply==="function")promptApply();}
   }
   window.duoRecShowTab=showTab;
   wrap.querySelectorAll("[data-rec-tab]").forEach(b=>b.onclick=()=>showTab(b.dataset.recTab));
