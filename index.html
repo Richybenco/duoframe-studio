@@ -783,6 +783,47 @@ body.studio.podcast .bottomBar .cutRow button{padding:13px 26px;border-radius:99
 #d33GiphySave,#d33GiphyKey,.edShapeGrid{display:none!important}
 @media(max-width:1100px){.v37Handle,.v37HandleH{display:none}}
 
+
+/* ===== v3.7.1 vertical sin caja negra larga + filtros foto Richy ===== */
+/* La columna vertical se dimensiona en proporcion al centro (3.16:1),
+   asi el alto 9:16 iguala el alto 16:9 del horizontal. */
+@media(min-width:1101px){
+ body.studio:not(.podcast):not(.editorMode) #studioView{grid-template-columns:var(--v37RecL) minmax(0,3.16fr) minmax(0,1fr) var(--v37RecR)}
+ body.studio.podcast:not(.editorMode) #studioView{grid-template-columns:var(--v37PodL) minmax(0,3.16fr) minmax(0,1fr) var(--v37PodR)}
+ body.studio.hideLeft:not(.podcast):not(.editorMode) #studioView{grid-template-columns:minmax(0,3.16fr) minmax(0,1fr)}
+ body.studio.hideLeft.podcast:not(.editorMode) #studioView{grid-template-columns:minmax(0,3.16fr) minmax(0,1fr) var(--v37PodR)}
+}
+.vpanel{align-self:start!important;min-height:0}
+.vwrap{flex:none!important;width:100%;height:auto;aspect-ratio:9/16;margin:0 auto;position:relative}
+.vwrap canvas{width:100%;height:100%;display:block;aspect-ratio:9/16;object-fit:cover;max-height:none}
+.vwrap span{z-index:6}
+/* Editor: monitores a la misma altura, etiquetas alineadas */
+.edMonitors{align-items:start}
+.edMonLabel{min-height:28px;align-items:center}
+.edStageH,.edStageV{height:min(34dvh,380px)}
+@media(max-width:1100px){
+ .vwrap{width:min(320px,80vw);aspect-ratio:9/16;height:auto}
+ .vwrap canvas{height:100%}
+ .edStageV{height:min(52dvh,480px)}
+}
+/* Filtros con foto de Richy: Editor y Grabar */
+.toolPane[data-pane="filters"] .catDemo{background-image:url("assets/muestra-richy.webp");background-size:cover;background-position:center}
+#filterChips.recFilterGrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;overflow:visible;max-width:100%;padding:2px}
+#filterChips .chip.recFilterTile{display:block;text-align:left;padding:6px;border-radius:12px;background:#fff;border:1px solid var(--line);color:#3f4756;font-weight:700;font-size:.78rem;line-height:1.2;white-space:normal}
+#filterChips .chip.recFilterTile:hover{border-color:#00b8a9;transform:none}
+#filterChips .chip.recFilterTile.active{background:#e6f7f5;color:#14181f;border-color:#00b8a9;box-shadow:0 0 0 1px #00b8a9}
+.recFilterDemo{display:block;height:54px;border-radius:8px;background-image:url("assets/muestra-richy.webp");background-size:cover;background-position:center;margin-bottom:5px}
+.recFilterName{display:block}
+.recFilterNote{font-size:.76rem;color:var(--mut);line-height:1.45;margin:6px 0 2px}
+
+/* ===== Retoque en Grabar ===== */
+.recRetoqueGrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0}
+.recRetoqueTile{display:block;text-align:left;padding:6px;border-radius:12px;background:#fff;border:1px solid var(--line);color:#3f4756;font-weight:700;font-size:.78rem;line-height:1.2}
+.recRetoqueTile:hover{border-color:#00b8a9}
+.recRetoqueTile.active{background:#e6f7f5;color:#14181f;border-color:#00b8a9;box-shadow:0 0 0 1px #00b8a9}
+.recRetoqueDemo{display:block;height:58px;border-radius:8px;background-image:url("assets/muestra-richy.webp");background-size:cover;background-position:center 30%;margin-bottom:5px;position:relative;overflow:hidden}
+.recRetoqueDemo.ruborDemo::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 22% 16% at 36% 58%,rgba(255,110,150,.55),transparent 70%),radial-gradient(ellipse 22% 16% at 64% 58%,rgba(255,110,150,.55),transparent 70%)}
+.recRetoqueTile span.desc{display:block;font-size:.68rem;color:var(--mut);font-weight:500;margin-top:2px;line-height:1.3}
 </style>
 </head>
 <body>
@@ -793,7 +834,7 @@ body.studio.podcast .bottomBar .cutRow button{padding:13px 26px;border-radius:99
  <button id="modePodcast"> Podcast switch</button>
  <button id="modeEditor"> Editor Duo</button>
  </div>
- <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v3.7 prototipo</div>
+ <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v3.7.1 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -1521,7 +1562,7 @@ body.studio.podcast .bottomBar .cutRow button{padding:13px 26px;border-radius:99
  <p class="small" style="margin-top:10px">Estás controlando el switch a distancia. La grabación se guarda en la PC principal.</p>
 </div>
 
-<footer>DuoFrame Studio v3.7 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome.</footer>
+<footer>DuoFrame Studio v3.7.1 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
@@ -5052,7 +5093,17 @@ Object.assign(LUTS,{
  amanecer:{f:" sepia(.34) saturate(1.45) brightness(1.06)",tint:"rgba(255,170,90,.34)"},
  medianoche:{f:" brightness(.9) contrast(1.3) saturate(1.05) hue-rotate(16deg)",vignette:52},
  esmeralda:{f:" saturate(1.42) hue-rotate(38deg) contrast(1.08)"},
- rubi:{f:" saturate(1.5) hue-rotate(-24deg) contrast(1.14)"}
+ rubi:{f:" saturate(1.5) hue-rotate(-24deg) contrast(1.14)"},
+ detalle4k:{f:" contrast(1.14) saturate(1.18) brightness(1.02)"},
+ detalle8kultra:{f:" contrast(1.26) saturate(1.3) brightness(1.03)"},
+ nitidezpro:{f:" contrast(1.22) saturate(1.1) brightness(1.01)"},
+ claridad4k:{f:" brightness(1.07) contrast(1.16) saturate(1.12)"},
+ hdr4k:{f:" contrast(1.42) saturate(1.5) brightness(1.05)"},
+ piel4k:{f:" brightness(1.09) contrast(.94) saturate(1.1) sepia(.06)"},
+ cine4k:{f:" contrast(1.24) saturate(.86) sepia(.18)",vignette:32},
+ neon4k:{f:" saturate(2.05) contrast(1.32) hue-rotate(-14deg)",tint:"rgba(255,0,180,.3)"},
+ vivo4k:{f:" saturate(1.62) contrast(1.18) brightness(1.03)"},
+ contraste8k:{f:" contrast(1.48) saturate(1.24) brightness(.99)",vignette:18}
 });
 const DUO33_FILTER_NAMES={normal:"Normal",vivo:"Vivo",calido:"Cálido",frio:"Frío",cine:"Cine",bn:"Blanco y negro",
  noir:"Noir",vintage:"Vintage",neon:"Neón",atardecer:"Atardecer",bosque:"Bosque",oceano:"Océano",rosa:"Rosa",
@@ -5061,7 +5112,9 @@ const DUO33_FILTER_NAMES={normal:"Normal",vivo:"Vivo",calido:"Cálido",frio:"Fr�
  detalle8k:"Detalle 8K",ultra4k:"Ultra 4K",hdrpro:"HDR Pro",cristal:"Cristal",pielpro:"Piel Pro",
  tealorange:"Teal & Orange",blockbuster:"Blockbuster",anime:"Anime",pastel:"Pastel",monoazul:"Mono azul",
  sepiafuerte:"Sepia fuerte",infrarrojo:"Infrarrojo",dorado2:"Dorado intenso",aqua:"Aqua",lavanda:"Lavanda",
- carbon:"Carbón",amanecer:"Amanecer",medianoche:"Medianoche",esmeralda:"Esmeralda",rubi:"Rubí"};
+ carbon:"Carbón",amanecer:"Amanecer",medianoche:"Medianoche",esmeralda:"Esmeralda",rubi:"Rubí",
+ detalle4k:"Detalle 4K",detalle8kultra:"Detalle 8K Ultra",nitidezpro:"Nitidez Pro",claridad4k:"Claridad 4K",
+ hdr4k:"HDR 4K",piel4k:"Piel 4K",cine4k:"Cine 4K",neon4k:"Neón 4K",vivo4k:"Vivo 4K",contraste8k:"Contraste 8K"};
 function duo33ApplyFilter(id,confirm){
   $("filterSel").value=id;duo33PreviewFilter=id;
   document.querySelectorAll("#filterChips .chip").forEach(c=>c.classList.toggle("active",c.dataset.filter===id));
@@ -7557,6 +7610,230 @@ function duo34AddSourceFragment(){
     duoApplyState=function(st){_a(st);
       if(st.duo37Audio)window.__duo37Audio=Object.assign(window.__duo37Audio,st.duo37Audio);};
   }
+})();
+
+
+/* ===== v3.7.1: vertical a la altura del horizontal, filtros con foto ===== */
+(function initV371(){
+  /* --- sincroniza alto vertical = alto horizontal (Grabar y Podcast) --- */
+  const stage=document.querySelector(".stage"),vwrap=document.querySelector(".vwrap"),
+        vpanel=document.querySelector(".vpanel");
+  function syncVertical(){
+    if(!stage||!vwrap)return;
+    if(window.innerWidth<=1100){vwrap.style.height="";vwrap.style.width="";return;}
+    const h=stage.offsetHeight;if(!h)return;
+    const colW=vpanel?vpanel.clientWidth:0;
+    let w=h*9/16,hh=h;
+    if(colW&&w>colW){w=colW;hh=w*16/9;}
+    vwrap.style.width=Math.round(w)+"px";
+    vwrap.style.height=Math.round(hh)+"px";
+  }
+  window.duoSyncVertical=syncVertical;
+  if(window.ResizeObserver&&stage)new ResizeObserver(syncVertical).observe(stage);
+  window.addEventListener("resize",syncVertical);
+  if(window.MutationObserver)new MutationObserver(()=>setTimeout(syncVertical,30))
+    .observe(document.body,{attributes:true,attributeFilter:["class"]});
+  [0,150,600,1500].forEach(t=>setTimeout(syncVertical,t));
+  document.addEventListener("fullscreenchange",()=>setTimeout(syncVertical,80));
+
+  /* --- Grabar Color: chips -> tarjetas con foto de Richy, todos los filtros --- */
+  const chips=$("filterChips");
+  if(chips&&typeof LUTS!=="undefined"){
+    const names=(typeof DUO33_FILTER_NAMES!=="undefined")?DUO33_FILTER_NAMES:{};
+    Object.keys(LUTS).forEach(id=>{
+      if(chips.querySelector('.chip[data-filter="'+id+'"]'))return;
+      const b=document.createElement("button");
+      b.className="chip";b.dataset.filter=id;b.textContent=names[id]||id;
+      b.onclick=()=>{$("filterSel").value=id;
+        chips.querySelectorAll(".chip").forEach(c=>c.classList.toggle("active",c===b));};
+      chips.appendChild(b);
+    });
+    chips.classList.add("recFilterGrid");
+    chips.querySelectorAll(".chip").forEach(chip=>{
+      if(chip.querySelector(".recFilterDemo"))return;
+      const id=chip.dataset.filter,name=(names[id]||chip.textContent||id).trim();
+      const f=(LUTS[id]&&LUTS[id].f)?LUTS[id].f:"";
+      chip.classList.add("recFilterTile");
+      chip.innerHTML='<span class="recFilterDemo" style="filter:'+(f||"none")+'"></span>'+
+        '<span class="recFilterName">'+esc(name)+'</span>';
+      chip.title=name+" · estilo de detalle, no cambia la resolución";
+    });
+    if(!document.getElementById("recFilterNote")){
+      const note=document.createElement("p");
+      note.id="recFilterNote";note.className="recFilterNote";
+      note.textContent="Nombres tipo 4K/8K son estilos de detalle y nitidez, no cambian la resolución de grabación.";
+      chips.parentNode.insertBefore(note,chips.nextSibling);
+    }
+    const cur=$("filterSel")?$("filterSel").value:"normal";
+    chips.querySelectorAll(".chip").forEach(c=>c.classList.toggle("active",c.dataset.filter===cur));
+  }
+  /* --- Editor: selector LUT con todos los filtros --- */
+  const lutSel=$("edLut");
+  if(lutSel&&typeof LUTS!=="undefined"){
+    const names=(typeof DUO33_FILTER_NAMES!=="undefined")?DUO33_FILTER_NAMES:{};
+    Object.keys(LUTS).forEach(id=>{
+      if([...lutSel.options].some(o=>o.value===id))return;
+      const o=document.createElement("option");o.value=id;o.textContent=names[id]||id;
+      lutSel.appendChild(o);
+    });
+  }
+})();
+
+
+/* ===== Retoque en Grabar: catalogo izquierda, Detalles derecha, horneado =====
+   Honesto: sin deteccion facial fina. Es una zona suave centrada donde
+   normalmente va el rostro (ajustable en Detalles) con mezcla desenfocada,
+   brillo/color y rubor aproximados. Se dibuja sobre el canvas que se
+   graba, antes de logo/subtitulos, asi queda horneado en ambos formatos. */
+(function initRetoque(){
+  const bar=document.getElementById("recToolBar"),wrap=document.getElementById("recPanel35"),
+        details=document.getElementById("recDetailsPanel");
+  if(!bar||!wrap||!details||document.getElementById("recRetoqueGrid"))return;
+  const PRESETS=[
+   {id:"ninguno",name:"Sin retoque",desc:"Imagen tal cual",f:"none"},
+   {id:"pielsuave",name:"Piel suave",desc:"Suaviza la piel del rostro",f:"blur(1.2px) brightness(1.04) saturate(1.03)",blur:.55,bright:1.03,sat:1.03},
+   {id:"pielpro",name:"Piel Pro",desc:"Suave + tono cálido parejo",f:"blur(1.6px) brightness(1.06) contrast(.97) saturate(1.07) sepia(.08)",blur:.7,bright:1.05,contrast:.97,sat:1.06,warm:.10},
+   {id:"brillo",name:"Brillo rostro",desc:"Luz suave en la cara",f:"brightness(1.14) saturate(1.09)",blur:.25,bright:1.13,sat:1.08,glow:.35},
+   {id:"dientes",name:"Dientes blancos",desc:"Aprox. en zona de la boca",f:"brightness(1.12) saturate(.8)",teeth:1},
+   {id:"rubor",name:"Rubor suave",desc:"Color en las mejillas",f:"saturate(1.08) brightness(1.03)",blur:.3,bright:1.02,blush:.5,cls:"ruborDemo"},
+   {id:"ojos",name:"Ojos vivos",desc:"Contraste en zona de ojos",f:"contrast(1.2) saturate(1.16) brightness(1.05)",eyes:1},
+   {id:"mate",name:"Mate",desc:"Menos brillo, piel sin shine",f:"contrast(.93) saturate(.9) brightness(1.04) blur(.6px)",blur:.35,bright:1.03,contrast:.94,sat:.9},
+   {id:"glam",name:"Glam",desc:"Suave, cálido y con glow",f:"blur(1.4px) brightness(1.08) contrast(1.05) saturate(1.13) sepia(.1)",blur:.65,bright:1.07,contrast:1.04,sat:1.12,warm:.14,glow:.3,blush:.22}
+  ];
+  const state={preset:"ninguno",intensity:60,faceY:42,zone:100};
+  try{Object.assign(state,JSON.parse(localStorage.getItem("duoframeRetoque")||"{}"));}catch(e){}
+  if(!PRESETS.some(x=>x.id===state.preset))state.preset="ninguno";
+  window.__recRetoque=state;
+  const save=()=>{try{localStorage.setItem("duoframeRetoque",JSON.stringify(state));}catch(e){}};
+
+  /* boton en barra superior, despues de Color */
+  const btn=document.createElement("button");
+  btn.type="button";btn.dataset.recTool="retoque";btn.innerHTML="<i>✦</i>Retoque";
+  const colorBtn=bar.querySelector('[data-rec-tool="color"]');
+  if(colorBtn&&colorBtn.nextSibling)bar.insertBefore(btn,colorBtn.nextSibling);else bar.appendChild(btn);
+
+  /* catalogo izquierda */
+  const pane=document.createElement("div");
+  pane.className="recPane";pane.dataset.recPane="retoque";
+  pane.innerHTML='<div class="recSideHead">Retoque</div>'+
+   '<p class="recNote" style="margin-top:0">Toca un retoque y se hornea al grabar en vertical y horizontal. Es una aproximación por zona del rostro, sin detección facial fina: ajusta intensidad y posición en Detalles.</p>'+
+   '<div class="recRetoqueGrid" id="recRetoqueGrid">'+
+   PRESETS.map(x=>'<button type="button" class="recRetoqueTile" data-retoque="'+x.id+'">'+
+     '<span class="recRetoqueDemo '+(x.cls||"")+'" style="filter:'+x.f+'"></span>'+esc(x.name)+
+     '<span class="desc">'+esc(x.desc)+'</span></button>').join("")+'</div>';
+  wrap.appendChild(pane);
+
+  /* Detalles derecha */
+  const det=document.createElement("div");
+  det.className="recDetailPane";det.dataset.recDetail="retoque";
+  det.innerHTML='<label>Intensidad <span class="posVal" id="recRetoqueIntVal">'+state.intensity+'%</span></label>'+
+   '<input type="range" id="recRetoqueInt" min="0" max="100" value="'+state.intensity+'">'+
+   '<label>Posición del rostro ↕ <span class="posVal" id="recRetoqueYVal">'+state.faceY+'%</span></label>'+
+   '<input type="range" id="recRetoqueY" min="22" max="68" value="'+state.faceY+'">'+
+   '<label>Tamaño de la zona <span class="posVal" id="recRetoqueZoneVal">'+state.zone+'%</span></label>'+
+   '<input type="range" id="recRetoqueZone" min="55" max="150" value="'+state.zone+'">'+
+   '<p class="recNote">Sin detección facial fina: el retoque trabaja sobre una zona suave centrada donde va tu rostro. Si te mueves mucho o estás de lado, baja la intensidad. Dientes blancos y rubor son aproximaciones por zona.</p>'+
+   '<button type="button" id="recRetoqueOff" style="width:100%;margin-top:8px;font-weight:800">Quitar retoque</button>';
+  details.appendChild(det);
+
+  function syncUI(){
+    pane.querySelectorAll("[data-retoque]").forEach(b=>b.classList.toggle("active",b.dataset.retoque===state.preset));
+    const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v;};
+    set("recRetoqueInt",state.intensity);set("recRetoqueY",state.faceY);set("recRetoqueZone",state.zone);
+    const t=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v+"%";};
+    t("recRetoqueIntVal",state.intensity);t("recRetoqueYVal",state.faceY);t("recRetoqueZoneVal",state.zone);
+  }
+  pane.querySelectorAll("[data-retoque]").forEach(b=>b.onclick=()=>{
+    state.preset=b.dataset.retoque;save();syncUI();
+    const pr=PRESETS.find(x=>x.id===state.preset);
+    setStatus(state.preset==="ninguno"?"Retoque apagado.":
+      "Retoque «"+pr.name+"» activo: se hornea al grabar. Intensidad en Detalles.","ok");});
+  [["recRetoqueInt","intensity"],["recRetoqueY","faceY"],["recRetoqueZone","zone"]].forEach(([id,key])=>{
+    document.getElementById(id).oninput=e=>{state[key]=+e.target.value;save();syncUI();};});
+  document.getElementById("recRetoqueOff").onclick=()=>{state.preset="ninguno";save();syncUI();};
+  btn.onclick=()=>{if(window.duoRecShowTab)duoRecShowTab("retoque");
+    const t=document.getElementById("recDetailTitle");if(t)t.textContent="Retoque";};
+  syncUI();
+
+  /* Mis ajustes: guarda/restaura retoque junto al preset por nombre */
+  const saveBtn=document.getElementById("recPresetSave"),applyBtn=document.getElementById("recPresetApply");
+  if(saveBtn)saveBtn.addEventListener("click",()=>{
+    const name=(document.getElementById("recPresetName").value||"").trim();
+    if(!name)return;
+    try{const m=JSON.parse(localStorage.getItem("duoframeRetoquePresets")||"{}");
+      m[name]=Object.assign({},state);
+      localStorage.setItem("duoframeRetoquePresets",JSON.stringify(m));}catch(e){}});
+  if(applyBtn)applyBtn.addEventListener("click",()=>{
+    const list=document.getElementById("recPresetList");
+    const name=list&&list.options[list.selectedIndex]?list.options[list.selectedIndex].textContent:"";
+    try{const m=JSON.parse(localStorage.getItem("duoframeRetoquePresets")||"{}");
+      if(m[name]){Object.assign(state,m[name]);save();syncUI();}}catch(e){}});
+
+  /* ---- dibujo horneado ---- */
+  let tmp=null,mask=null;
+  function regionCopy(ctx,x,y,w,h,filter,alpha){
+    if(!tmp)tmp=document.createElement("canvas");
+    if(!mask)mask=document.createElement("canvas");
+    tmp.width=Math.max(2,Math.round(w));tmp.height=Math.max(2,Math.round(h));
+    mask.width=tmp.width;mask.height=tmp.height;
+    const tc=tmp.getContext("2d"),mc=mask.getContext("2d");
+    tc.save();tc.filter=filter||"none";
+    try{tc.drawImage(ctx.canvas,x,y,w,h,0,0,tmp.width,tmp.height);}catch(e){tc.restore();return;}
+    tc.restore();
+    const g=mc.createRadialGradient(tmp.width/2,tmp.height/2,Math.min(tmp.width,tmp.height)*.18,
+      tmp.width/2,tmp.height/2,Math.max(tmp.width,tmp.height)*.52);
+    g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(.72,"rgba(0,0,0,.85)");g.addColorStop(1,"rgba(0,0,0,0)");
+    mc.fillStyle=g;mc.fillRect(0,0,mask.width,mask.height);
+    tc.globalCompositeOperation="destination-in";tc.drawImage(mask,0,0);
+    ctx.save();ctx.globalAlpha=Math.min(1,Math.max(0,alpha));
+    ctx.drawImage(tmp,x,y,w,h);ctx.restore();
+  }
+  function drawRetoque(ctx,W,H){
+    const pr=PRESETS.find(x=>x.id===state.preset);
+    if(!pr||pr.id==="ninguno"||state.intensity<=0)return;
+    const k=state.intensity/100,zone=state.zone/100;
+    const cx=W*.5,cy=H*(state.faceY/100);
+    const rw=W*.62*zone,rh=H*.78*zone;
+    const x=cx-rw/2,y=cy-rh/2;
+    if(pr.teeth){
+      /* zona boca aprox: debajo del centro del rostro */
+      const tw=W*.3*zone,th=H*.16*zone;
+      regionCopy(ctx,cx-tw/2,cy+H*.13*zone,tw,th,
+        "brightness("+(1+.16*k)+") saturate("+(1-.22*k)+") contrast("+(1+.04*k)+")",.85*k);
+      return;
+    }
+    if(pr.eyes){
+      const ew=W*.56*zone,eh=H*.24*zone;
+      regionCopy(ctx,cx-ew/2,cy-eh*.62,ew,eh,
+        "contrast("+(1+.2*k)+") saturate("+(1+.16*k)+") brightness("+(1+.05*k)+")",.9*k);
+      return;
+    }
+    const blurPx=Math.max(1,(pr.blur||0)*k*Math.max(2,W/420));
+    const f="blur("+blurPx.toFixed(1)+"px) brightness("+(1+((pr.bright||1)-1)*k)+")"+
+      " contrast("+(1+((pr.contrast||1)-1)*k)+") saturate("+(1+((pr.sat||1)-1)*k)+")";
+    regionCopy(ctx,x,y,rw,rh,f,Math.min(.92,(.35+(pr.blur||0)*.55)*k+.18*k));
+    if(pr.warm){ctx.save();ctx.globalCompositeOperation="overlay";
+      const g=ctx.createRadialGradient(cx,cy,10,cx,cy,Math.max(rw,rh)*.55);
+      g.addColorStop(0,"rgba(255,170,90,"+(pr.warm*k)+")");g.addColorStop(1,"rgba(255,170,90,0)");
+      ctx.fillStyle=g;ctx.fillRect(x,y,rw,rh);ctx.restore();}
+    if(pr.glow){ctx.save();ctx.globalCompositeOperation="soft-light";
+      const g=ctx.createRadialGradient(cx,cy,10,cx,cy,Math.max(rw,rh)*.6);
+      g.addColorStop(0,"rgba(255,255,255,"+(pr.glow*k)+")");g.addColorStop(1,"rgba(255,255,255,0)");
+      ctx.fillStyle=g;ctx.fillRect(x,y,rw,rh);ctx.restore();}
+    if(pr.blush){ctx.save();ctx.globalCompositeOperation="soft-light";
+      [.36,.64].forEach(px=>{
+        const bx=W*px,by=cy+H*.13*zone,br=W*.13*zone;
+        const g=ctx.createRadialGradient(bx,by,2,bx,by,br);
+        g.addColorStop(0,"rgba(255,105,145,"+(pr.blush*k)+")");g.addColorStop(1,"rgba(255,105,145,0)");
+        ctx.fillStyle=g;ctx.beginPath();ctx.arc(bx,by,br,0,7);ctx.fill();});
+      ctx.restore();}
+  }
+  window.__recRetoqueDraw=drawRetoque;
+  const prev=window.__recOverlayDraw;
+  window.__recOverlayDraw=function(ctx,W,H){
+    if(!podcastMode){try{drawRetoque(ctx,W,H);}catch(e){}}
+    if(prev)prev(ctx,W,H);
+  };
 })();
 
 </script>
