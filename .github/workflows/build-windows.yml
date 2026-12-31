@@ -23,7 +23,7 @@ permissions:
 jobs:
   build-windows:
     name: Instalador Windows NSIS
-    runs-on: windows-latest
+    runs-on: windows-2022
 
     steps:
       - name: Descargar código
