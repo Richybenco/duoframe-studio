@@ -544,6 +544,14 @@ body.lightMode .edSubPreview{text-shadow:none!important;box-shadow:none!importan
 .edMenuDrop.edMenuPortal.open{display:block!important}
 .edMenuBtn[aria-expanded="true"]{background:#2c3038;color:#fff}
 #edPerfBody{min-height:40px}
+/* ===== v3.2.3 recibir sin camara ===== */
+#receiveView{max-width:560px;margin:0 auto;padding:18px 16px 44px;text-align:center}
+#receiveView .recvCard{background:#fff;border:2px solid #00b8a9;border-radius:20px;padding:26px 20px;box-shadow:0 12px 34px rgba(0,0,0,.10)}
+#receiveView h1{font-size:1.55rem;margin:0 0 8px}
+#receiveView .recvCode{font-size:1.7rem;font-weight:800;letter-spacing:.18em;margin:12px 0;color:#008f84}
+#receiveView .recvDot{width:14px;height:14px;border-radius:50%;background:#f5a623;display:inline-block;vertical-align:middle;margin-right:8px}
+#receiveView .recvDot.on{background:#00b894}
+#receiveView button{margin-top:12px}
 </style>
 </head>
 <body>
@@ -554,7 +562,7 @@ body.lightMode .edSubPreview{text-shadow:none!important;box-shadow:none!importan
  <button id="modePodcast"> Podcast switch</button>
  <button id="modeEditor"> Editor Duo</button>
  </div>
- <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v3.2.2 prototipo</div>
+ <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v3.2.4 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -941,7 +949,7 @@ body.lightMode .edSubPreview{text-shadow:none!important;box-shadow:none!importan
      <p class="edSmall" id="edPhoneState">Revisando conexión del celular…</p>
      <div id="edPhoneQrWrap"><div id="edPhoneQr"></div>
      <p class="edSmall" style="text-align:center">Código <b id="edPhoneCode">······</b></p></div>
-     <p class="edSmall">Al exportar, elige enviar el vertical al celular. Ahí aparece el progreso y el botón Guardar en Galería / Compartir.</p>
+     <p class="edSmall">Escanea este QR solo para recibir: <b>no necesitas prender la cámara</b> ni dar permisos. Al exportar, elige enviar el vertical al celular y ahí aparece Guardar en Galería / Compartir.</p>
     </div>
    </div>
 
@@ -1182,7 +1190,7 @@ body.lightMode .edSubPreview{text-shadow:none!important;box-shadow:none!importan
   </div>
   <p class="edSmall">El navegador no puede abrir la carpeta por ti; al terminar te decimos el nombre de la carpeta donde quedó.</p>
   <div id="exPhoneState" class="edSmall"></div>
-  <div id="exQrWrap" class="hide"><div id="exQr"></div><p class="edSmall">Escanea con tu celular para conectarlo y recibir el video, o guarda en la PC.</p></div>
+  <div id="exQrWrap" class="hide"><div id="exQr"></div><p class="edSmall">Escanea con tu celular para recibir el video. <b>No necesitas prender la cámara</b> ni dar permisos; deja esa página abierta. O guarda en la PC.</p></div>
   <div class="exProgressWrap hide" id="exProgressWrap">
    <div class="exProgressBar"><div id="exProgressFill"></div></div>
    <div class="edSmall" id="exProgressText">Preparando…</div>
@@ -1197,6 +1205,19 @@ body.lightMode .edSubPreview{text-shadow:none!important;box-shadow:none!importan
  <div class="exProgressBar"><div id="recvFill"></div></div>
  <p class="small" id="recvName"></p>
  <button id="recvSave" class="primary big hide">Guardar en Galería / Compartir</button>
+</div>
+
+<!-- ============ RECIBIR SIN CÁMARA (CELULAR) ============ -->
+<div id="receiveView" class="hide">
+ <div class="recvCard">
+  <h1>Listo para recibir tu video</h1>
+  <p class="small">Sin prender la cámara y sin permisos de micrófono.<br>Deja esta página abierta hasta que llegue tu video.</p>
+  <div class="recvCode" id="receiveCode">······</div>
+  <p><span class="recvDot" id="receiveDot"></span><b id="receiveState">Conectando con tu PC…</b></p>
+  <p class="small" id="receiveHint">En la PC, exporta y elige enviar al celular (o Combo Creador). Aquí verás el progreso.</p>
+  <button id="receiveWake" class="primary big">Mantener pantalla encendida</button>
+  <button id="receiveRetry" class="big hide">Reintentar conexión</button>
+ </div>
 </div>
 
 <!-- ============ CÁMARA (CELULAR) ============ -->
@@ -1249,7 +1270,7 @@ body.lightMode .edSubPreview{text-shadow:none!important;box-shadow:none!importan
  <p class="small" style="margin-top:10px">Estás controlando el switch a distancia. La grabación se guarda en la PC principal.</p>
 </div>
 
-<footer>DuoFrame Studio v3.2.2 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome.</footer>
+<footer>DuoFrame Studio v3.2.4 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
@@ -1260,6 +1281,8 @@ body.lightMode .edSubPreview{text-shadow:none!important;box-shadow:none!importan
 "use strict";
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
+const receiveCode=((params.get("receive")||params.get("recibir"))||"").toUpperCase();
+const isReceive=!!receiveCode;
 const guestCode=(params.get("guest")||"").toUpperCase();
 const monitorCode=(params.get("monitor")||"").toUpperCase();
 const camCode=((params.get("cam")||guestCode)||"").toUpperCase();
@@ -1271,7 +1294,7 @@ function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;
 
 /* ================= ESTUDIO ================= */
 const srcVideo=$("sourceVideo");
-let sourceStream=null, sourceKind="", peer=null, dataConn=null, roomCode="";
+let sourceStream=null, sourceKind="", peer=null, dataConn=null, roomCode="", phoneReceiver=false;
 let recording=false, recorders=[], recChunks={h:[],v:[]}, recStart=0, timerInt=null;
 let dirHandle=null, lastBlobs=null, lastDuration=0, editBlob=null, editDuration=0, exporting=false;
 let mirrorOn=false, pcAudioStream=null, audioCtx=null, analyser=null, editFromRecording=false;
@@ -1674,6 +1697,21 @@ function initStudio(){
       return;
     }
     dataConn=conn;
+    phoneReceiver=meta.role==="receiver";
+    conn.on("open",()=>{
+      if(phoneReceiver){
+        setStatus('<span class="dot on"></span>Celular listo para recibir (sin cámara). Al exportar, envíale el video directo.',"ok");
+        try{conn.send({type:"studio-hello",code:roomCode});}catch(e){}
+      }
+      if(typeof duoRefreshPhonePanel==="function")duoRefreshPhonePanel();
+      if(typeof exRefreshPhone==="function"&&!$("exportModal").classList.contains("hide"))exRefreshPhone();
+    });
+    conn.on("close",()=>{
+      if(dataConn===conn){dataConn=null;phoneReceiver=false;}
+      if(typeof duoRefreshPhonePanel==="function")duoRefreshPhonePanel();
+      if(typeof exRefreshPhone==="function"&&!$("exportModal").classList.contains("hide"))exRefreshPhone();
+    });
+    conn.on("error",()=>{});
   });
   peer.on("error",e=>{
     if(e.type==="unavailable-id"){initStudioRetry();}
@@ -2593,7 +2631,58 @@ function initMonitor(){
     if(conn&&conn.open)conn.send({type:"pod",action:"scene",scene:b.dataset.scene});
   });
 }
-if(monitorCode)initMonitor();else if(isCam)initCamera();else initStudio();
+function initReceive(){
+  $("studioView").classList.add("hide");
+  document.querySelector(".modeTabs").classList.add("hide");
+  $("togglePanels").classList.add("hide");
+  $("receiveView").classList.remove("hide");
+  $("receiveCode").textContent=receiveCode;
+  setStatus("Celular en modo recibir, código "+esc(receiveCode)+". No se pide cámara ni micrófono.");
+  let rp=null,rc=null,retries=0,retryT=null;
+  const setRecv=(msg,on)=>{$("receiveState").textContent=msg;$("receiveDot").classList.toggle("on",!!on);};
+  const scheduleRetry=()=>{
+    $("receiveRetry").classList.remove("hide");
+    if(retries>=6||retryT)return;
+    retryT=setTimeout(()=>{retryT=null;retries++;connect();},3000);
+  };
+  function connect(){
+    if(typeof Peer==="undefined"){setRecv("No cargó la conexión. Revisa tu internet y recarga.",false);scheduleRetry();return;}
+    setRecv("Conectando con tu PC…",false);
+    try{if(rc)rc.close();}catch(e){}
+    try{if(rp)rp.destroy();}catch(e){}
+    rp=new Peer({debug:0});
+    rp.on("open",()=>{
+      rc=rp.connect("duoframe-"+receiveCode.toLowerCase(),{metadata:{role:"receiver"},reliable:true});
+      rc.on("open",()=>{
+        retries=0;$("receiveRetry").classList.add("hide");
+        setRecv("Conectado. Esperando tu video…",true);
+        setStatus("Conectado con tu PC. Deja esta página abierta; tu video llegará aquí.","ok");
+      });
+      rc.on("data",d=>{
+        if(!d)return;
+        if(d.type==="studio-hello"){setRecv("Conectado. Esperando tu video…",true);return;}
+        if(typeof handleRecvData==="function")handleRecvData(d);
+      });
+      rc.on("close",()=>{setRecv("Se cortó la conexión. Reintentando…",false);scheduleRetry();});
+      rc.on("error",()=>{setRecv("Error de conexión. Reintentando…",false);scheduleRetry();});
+    });
+    rp.on("error",e=>{
+      if(e.type==="peer-unavailable")setRecv("No encuentro tu PC. Revisa que DuoFrame siga abierto ahí con el mismo código.",false);
+      else setRecv("Conexión: "+(e.type||e.message||"error")+". Reintentando…",false);
+      scheduleRetry();
+    });
+  }
+  $("receiveRetry").onclick=()=>{retries=0;connect();};
+  $("receiveWake").onclick=async()=>{
+    await requestWake();
+    $("receiveWake").textContent="Pantalla encendida mientras esperas";
+  };
+  document.addEventListener("visibilitychange",()=>{
+    if(document.visibilityState==="visible"&&(!rc||!rc.open))connect();
+  });
+  connect();
+}
+if(isReceive)initReceive();else if(monitorCode)initMonitor();else if(isCam)initCamera();else initStudio();
 
 /* v2.2 paneles desplegables */
 /* Desplegables: solo uno abierto por panel, sin tira larga */
@@ -3073,11 +3162,11 @@ function exPhoneConnected(){return !!(dataConn&&dataConn.open);}
 function exRefreshPhone(){
   const ok=exPhoneConnected();
   $("exPhoneState").textContent=ok?
-    "Celular conectado por QR: puede recibir el video directo.":
-    "Celular no conectado. Escanea el QR para conectarlo o guarda en la PC.";
+    (phoneReceiver?"Celular listo para recibir (sin cámara): puede recibir el video directo.":"Celular conectado: puede recibir el video directo."):
+    "Celular no conectado. Escanea el QR para recibir sin prender la cámara, o guarda en la PC.";
   $("exQrWrap").classList.toggle("hide",ok);
   if(!ok){
-    try{$("exQr").innerHTML="";new QRCode($("exQr"),{text:location.origin+location.pathname+"?cam="+roomCode,width:150,height:150,correctLevel:QRCode.CorrectLevel.M});}catch(e){}
+    try{$("exQr").innerHTML="";new QRCode($("exQr"),{text:location.origin+location.pathname+"?receive="+roomCode,width:150,height:150,correctLevel:QRCode.CorrectLevel.M});}catch(e){}
   }
   $("exFolderInfo").textContent=dirHandle?("Carpeta elegida: "+dirHandle.name):"Sin carpeta elegida: se guarda en Descargas.";
 }
@@ -3218,7 +3307,7 @@ function exProgress(pct,text){
     if(dur>0)edSeek((e.clientX-rect.left)/rect.width*dur);
   });
   /* modal */
-  $("edExportOpen").onclick=openExportModal;
+  const _edExportBtn=$("edExportOpen")||$("edExportTop");if(_edExportBtn)_edExportBtn.onclick=openExportModal;
   $("exClose").onclick=()=>$("exportModal").classList.add("hide");
   $("exCombo").onclick=()=>{
     $("exHpc").checked=true;$("exHphone").checked=false;
@@ -3325,6 +3414,7 @@ function handleRecvData(d){
     recvBlob=null;recvName=d.name;
     $("recvBox").classList.remove("hide");$("recvSave").classList.add("hide");
     $("recvName").textContent=d.name;$("recvPct").textContent="0%";$("recvFill").style.width="0%";
+    if(isReceive){$("receiveState").textContent="Recibiendo tu video… 0%";$("receiveHint").textContent=d.name;}
     $("recvBox").scrollIntoView({behavior:"smooth"});
     return true;
   }
@@ -3333,6 +3423,7 @@ function handleRecvData(d){
     if(buf){recvState.chunks.push(buf);recvState.got+=buf.byteLength;}
     const pct=recvState.size?Math.min(100,Math.round(recvState.got/recvState.size*100)):0;
     $("recvPct").textContent=pct+"%";$("recvFill").style.width=pct+"%";
+    if(isReceive)$("receiveState").textContent="Recibiendo tu video… "+pct+"%";
     return true;
   }
   if(d.type==="file-end"&&recvState&&d.id===recvState.id){
@@ -3340,6 +3431,7 @@ function handleRecvData(d){
     $("recvPct").textContent="100%";$("recvFill").style.width="100%";
     $("recvSave").classList.remove("hide");
     setStatus("Video recibido en tu celular. Toca Guardar en Galería / Compartir.","ok");
+    if(isReceive){$("receiveState").textContent="Video recibido. Guárdalo o compártelo abajo.";$("receiveHint").textContent="Puedes dejar esta página abierta para recibir otro.";}
     recvState=null;
     return true;
   }
@@ -3548,14 +3640,15 @@ function duoRefreshPhonePanel(){
   const st=$("edPhoneState");if(!st)return;
   const ok=typeof exPhoneConnected==="function"&&exPhoneConnected();
   st.textContent=ok?
-    "Celular conectado. Al exportar elige enviar el vertical al celular y ahí lo guardas o compartes.":
-    "Celular no conectado. Escanea el QR con tu celular, toca Prender cámara y déjalo abierto para recibir el video final.";
+    (phoneReceiver?"Celular listo para recibir (sin cámara). Al exportar elige enviar el vertical al celular y ahí lo guardas o compartes."
+                  :"Celular conectado. Al exportar elige enviar el vertical al celular y ahí lo guardas o compartes."):
+    "Celular no conectado. Escanea el QR con tu celular: entra directo a recibir, sin prender la cámara. Déjalo abierto.";
   const code=$("edPhoneCode");if(code)code.textContent=roomCode||"······";
   const wrap=$("edPhoneQrWrap");if(wrap)wrap.classList.toggle("hide",ok);
-  if(!ok&&roomCode&&$("edPhoneQr").dataset.code!==roomCode){
-    $("edPhoneQr").dataset.code=roomCode;
+  if(!ok&&roomCode&&$("edPhoneQr").dataset.code!=="receive-"+roomCode){
+    $("edPhoneQr").dataset.code="receive-"+roomCode;
     try{$("edPhoneQr").innerHTML="";
-      new QRCode($("edPhoneQr"),{text:location.origin+location.pathname+"?cam="+roomCode,width:150,height:150,correctLevel:QRCode.CorrectLevel.M});
+      new QRCode($("edPhoneQr"),{text:location.origin+location.pathname+"?receive="+roomCode,width:150,height:150,correctLevel:QRCode.CorrectLevel.M});
     }catch(e){}
   }
 }
@@ -4037,13 +4130,7 @@ if(typeof duoCollectState==="function"){
 }
 /* interfaz: menús, herramientas, atajos */
 (function initV32(){
-  document.querySelectorAll(".edMenuBtn").forEach(btn=>{
-    btn.onclick=e=>{e.stopPropagation();
-      const menu=btn.closest(".edMenu"),was=menu.classList.contains("open");
-      document.querySelectorAll(".edMenu").forEach(m=>m.classList.remove("open"));
-      if(!was)menu.classList.add("open");};
-  });
-  document.addEventListener("click",()=>document.querySelectorAll(".edMenu").forEach(m=>m.classList.remove("open")));
+  /* Menús: un solo sistema, el portal de initV322 (abrir/cerrar). Aquí solo acciones. */
   const showTool=name=>{
     document.querySelectorAll("#edToolBar button").forEach(b=>b.classList.toggle("active",b.dataset.tool===name));
     document.querySelectorAll(".toolPane").forEach(p=>p.classList.toggle("active",p.dataset.pane===name));
@@ -4303,7 +4390,7 @@ window.__lightMode=false;
       drop.classList.add("open");menu.classList.add("open");
       btn.setAttribute("aria-expanded","true");
     };
-    drop.addEventListener("click",e=>{e.stopPropagation();closeMenus();},true);
+    drop.addEventListener("click",()=>closeMenus(),true); /* sin stopPropagation: el ítem debe recibir su clic */
   });
   document.addEventListener("click",e=>{
     if(!e.target.closest(".edMenuDrop")&&!e.target.closest(".edMenuBtn"))closeMenus();
