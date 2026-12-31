@@ -270,7 +270,7 @@ details.acc[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
 #liveCaption{position:absolute;left:50%;transform:translateX(-50%);bottom:64px;z-index:6;max-width:88%;display:none;text-align:center;color:#fff;font-weight:800;font-size:1.05rem;line-height:1.3;pointer-events:none}
 #liveCaption span{background:rgba(0,0,0,.72);padding:5px 12px;border-radius:12px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 #autoSubsStatus{margin-top:8px}
-/* ===== v2.8 plantillas de subtítulos tipo TikTok/CapCut ===== */
+/* ===== v2.8 plantillas de subtítulos ===== */
 .tplGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 6px}
 .tplCard{padding:8px;border:2px solid var(--line);border-radius:14px;background:#171c26;cursor:pointer;text-align:center;transition:all .15s}
 .tplCard:hover{transform:translateY(-1px);border-color:#00b8a9}
@@ -435,6 +435,89 @@ body.editorMode footer{display:none}
  .edStageH{width:100%;height:auto;max-width:100%}
  .edStageV{height:min(52dvh,480px)}
 }
+
+/* ===== v3.2 Editor Duo profesional clasico ===== */
+#editorDuo{background:#16181d;color:#e8ebf1;padding:0;display:flex;flex-direction:column;height:calc(100dvh - 118px);box-sizing:border-box;overflow:hidden}
+#editorDuo.hide{display:none}
+.edMenuBar{display:flex;align-items:center;gap:2px;background:#1e2128;border-bottom:1px solid #2c3038;padding:4px 10px;flex:none;position:relative;z-index:60}
+.edAppName{font-weight:900;margin-right:14px;color:#fff}
+.edMenu{position:relative}
+.edMenuBtn{background:transparent;border:0;color:#dfe3ea;padding:6px 12px;border-radius:6px;font-weight:600}
+.edMenuBtn:hover,.edMenu.open .edMenuBtn{background:#2c3038}
+.edMenuDrop{display:none;position:absolute;top:100%;left:0;background:#24272f;border:1px solid #3a3f4a;border-radius:8px;min-width:230px;padding:5px;box-shadow:0 14px 34px rgba(0,0,0,.55)}
+.edMenu.open .edMenuDrop{display:block}
+.edMenuDrop button{display:flex;justify-content:space-between;gap:18px;width:100%;text-align:left;background:transparent;border:0;color:#e8ebf1;padding:8px 10px;border-radius:6px}
+.edMenuDrop button:hover{background:#00a693;color:#fff}
+.edMenuDrop button span{opacity:.65;font-size:.8em}
+.edProjTitle{margin-left:auto;color:#9aa3b5;font-size:.85rem;font-weight:700;max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.edExportTop{background:#00c9b7;color:#06231f;border:0;font-weight:900;border-radius:7px;padding:7px 20px;margin-left:12px}
+.edToolBar{display:flex;gap:2px;background:#1b1e24;border-bottom:1px solid #2c3038;padding:4px 8px;flex:none;overflow-x:auto}
+.edToolBar button{background:transparent;border:0;color:#aeb6c4;padding:5px 12px;border-radius:7px;font-size:.76rem;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:1px;white-space:nowrap}
+.edToolBar button i{font-style:normal;font-size:1rem;line-height:1}
+.edToolBar button:hover{background:#262a32;color:#fff}
+.edToolBar button.active{color:#00d8c3;background:#22262f}
+.edMain{display:grid;grid-template-columns:300px minmax(0,1fr) 280px;gap:0;flex:1;min-height:0}
+.edMain.noLeft{grid-template-columns:minmax(0,1fr) 280px}
+.edMain.noRight{grid-template-columns:300px minmax(0,1fr)}
+.edMain.noLeft.noRight{grid-template-columns:minmax(0,1fr)}
+.edLeft{border-right:1px solid #2c3038}
+.edInspector{border-left:1px solid #2c3038}
+#editorDuo .edPanel{background:#1d2027;border-top:0;border-bottom:0;border-radius:0;height:auto;max-height:none;overflow-y:auto;padding:12px}
+.edPaneHead{color:#00d8c3;font-weight:800;font-size:.86rem;margin:2px 0 10px}
+.toolPane{display:none}
+.toolPane.active{display:block}
+.edDrop{border:1.5px dashed #3a3f4a;border-radius:10px;background:#262a32;text-align:center;padding:26px 12px;cursor:pointer;margin:8px 0}
+.edDrop:hover,.edDrop.over{border-color:#00c9b7;background:#23303a}
+.edDropPlus{width:26px;height:26px;line-height:24px;border-radius:50%;background:#00c9b7;color:#06231f;font-weight:900;margin:0 auto 6px}
+.edDrop p{color:#9aa3b5;font-size:.8rem;margin:5px 0 0}
+.edMediaList{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.edMediaItem{display:flex;gap:9px;align-items:center;background:#24272f;border:1px solid #333845;border-radius:8px;padding:6px;cursor:pointer;text-align:left;color:#e8ebf1;width:100%}
+.edMediaItem:hover{border-color:#00c9b7}
+.edMediaItem img,.edMediaThumb{width:64px;height:38px;object-fit:cover;border-radius:5px;background:#101319;flex:none;display:flex;align-items:center;justify-content:center;color:#00d8c3;font-weight:900}
+.edMediaItem b{display:block;font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px}
+.edMediaItem span{color:#9aa3b5;font-size:.72rem}
+.edBlockBox{border-top:1px solid #2c3038;margin-top:14px;padding-top:12px}
+.edShapeGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.edShapeGrid button{font-size:1.3rem;padding:12px 0;background:#24272f;color:#ffd166;border:1px solid #333845;border-radius:9px}
+.edCenter{background:#16181d;padding:10px 12px 6px;min-height:0}
+.edMonitors{gap:16px}
+.edStage{border-radius:6px;border-color:#2c3038}
+.edStageH{height:min(34dvh,380px)}
+.edStageV{height:min(34dvh,380px)}
+.edTransport{background:transparent;border:0;padding:6px 2px}
+.edTimecode{font-variant-numeric:tabular-nums;color:#c6ccd9;font-weight:700;white-space:nowrap}
+.edTimelineWrap{background:#1a1c21;border:0;border-top:1px solid #2c3038;border-radius:0;padding:6px 10px 10px;flex:none;height:34dvh;min-height:196px;display:flex;flex-direction:column}
+.edTimelineWrap.hideTl{display:none}
+.edTlTools{gap:4px}
+.edTlTools button{background:#262a32;border:1px solid #333845;border-radius:6px;padding:6px 13px;font-size:.8rem}
+.edTlHint{color:#7c8598;font-size:.8rem;margin-left:10px}
+.edZoomLbl{margin-left:auto}
+.edTimeline{flex:1;overflow:auto;background:#14161a;border:1px solid #262a32;border-radius:6px}
+.edTlInner{position:relative;padding-top:2px}
+.edRuler{position:relative;height:22px;margin-left:132px;border-bottom:1px solid #2c3038;cursor:pointer}
+.edRulerTick{position:absolute;top:0;bottom:0;border-left:1px solid #333845;color:#7c8598;font-size:.64rem;padding:3px 0 0 4px;font-variant-numeric:tabular-nums}
+.edTrack{gap:0;margin-bottom:3px}
+.edTrackName{flex:0 0 132px;background:#1e2128;border-right:1px solid #2c3038;padding:0 10px;box-sizing:border-box;font-size:.74rem}
+.edTrackLane{height:36px;background:#191b20;border:0;border-radius:0}
+.edBlock{border-radius:5px;top:3px;bottom:3px;font-size:.7rem;display:flex;align-items:center}
+.edBlock.video{background:linear-gradient(90deg,#0e5f6e,#0b7d74);border:1px solid #12a594}
+.edBlock.voice{background:#274b3f;border:1px solid #2f7d5f}
+.edBlock.selected{outline:2px solid #ffd166;outline-offset:-1px}
+.edSegEdge{position:absolute;top:0;bottom:0;width:9px;cursor:ew-resize;z-index:4;background:rgba(255,255,255,.28)}
+.edSegEdge.left{left:0;border-radius:5px 0 0 5px}.edSegEdge.right{right:0;border-radius:0 5px 5px 0}
+.edPlayhead{top:0;bottom:0;z-index:8}
+#edShortcuts{position:fixed;inset:0;background:rgba(8,10,16,.72);z-index:210;display:flex;align-items:center;justify-content:center}
+#edShortcuts.hide{display:none}
+.edShortCard{background:#1e2128;color:#e8ebf1;border:1px solid #3a3f4a;border-radius:12px;padding:20px;width:min(420px,94vw)}
+.edDetailRow{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px solid #2c3038;font-size:.84rem}
+.edDetailRow span{color:#9aa3b5}.edDetailRow b{text-align:right;word-break:break-word}
+@media(max-width:1100px){
+ #editorDuo{height:auto;overflow:visible}
+ .edMain,.edMain.noLeft,.edMain.noRight,.edMain.noLeft.noRight{grid-template-columns:1fr}
+ .edTimelineWrap{height:auto;min-height:220px}
+ .edStageH{height:auto;width:100%}
+ .edStageV{height:min(46dvh,420px)}
+}
 </style>
 </head>
 <body>
@@ -445,7 +528,7 @@ body.editorMode footer{display:none}
  <button id="modePodcast"> Podcast switch</button>
  <button id="modeEditor"> Editor Duo</button>
  </div>
- <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v3.1.1 prototipo</div>
+ <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v3.2 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -496,7 +579,7 @@ body.editorMode footer{display:none}
  <section class="centerCol">
  <div class="stage">
  <canvas id="hPrev" width="2560" height="1440"></canvas>
- <div class="hlabel">16:9 · YouTube / Facebook</div>
+ <div class="hlabel">16:9 · Horizontal</div>
  <div id="qualityBadge">Sin cámara</div>
  <div id="prompter"><div id="prompterText"></div></div>
  <div id="orientWarn"> Acuesta el celular en horizontal</div>
@@ -550,7 +633,7 @@ body.editorMode footer{display:none}
  </section>
 
  <section class="vpanel">
- <div class="vwrap"><canvas id="vPrev" width="1440" height="2560"></canvas><span>9:16 · TikTok / Reels / Shorts</span></div>
+ <div class="vwrap"><canvas id="vPrev" width="1440" height="2560"></canvas><span>9:16 · Vertical</span></div>
  </section>
 
  <section class="card" id="rightPanel">
@@ -742,7 +825,7 @@ body.editorMode footer{display:none}
  <button type="button" id="subPosReset" style="width:100%;margin-top:6px">↺ Posición en cero (centrado abajo)</button>
  <input type="hidden" id="subStyle" value="bg">
  <input type="hidden" id="subTemplate" value="caja">
- <label>Plantilla de subtítulos (tipo TikTok / CapCut)</label>
+ <label>Plantilla de subtítulos</label>
  <div class="tplGrid" id="subTemplates"></div>
  <p class="small">Toca una plantilla y mira la vista previa arriba. Se quema igual en vertical y horizontal; las de karaoke resaltan la palabra que va sonando.</p>
  <button class="primary exportBtn" id="exportBtn" style="width:100%;margin-top:12px" disabled><span class="exportFill"></span><span class="exportLabel">⬇ Exportar con subtítulos (vertical + horizontal)</span></button>
@@ -753,76 +836,152 @@ body.editorMode footer{display:none}
  </section>
 </main>
 
-<!-- ===== Editor Duo v3.1 ===== -->
+<!-- ===== Editor Duo v3.2 profesional ===== -->
 <section id="editorDuo" class="hide">
- <div class="edGrid">
-  <aside class="edPanel edTools">
-   <h2>Editor Duo</h2>
-   <p class="edSmall" id="edSourceInfo">Graba un clip o carga un video para editar en duo.</p>
-   <label class="edFile">Subir clip grabado (un solo clip para 16:9 y 9:16)<input type="file" id="edLoadVideo" accept="video/*" hidden></label>
-   <details class="acc edAcc" open><summary>Proyectos</summary>
-    <label>Nombre del proyecto</label>
-    <input id="projName" placeholder="Nombre de tu proyecto">
-    <div class="projBtns">
-     <button id="projNew">Nuevo proyecto</button>
-     <button id="projSave" class="primary">Guardar proyecto</button>
+ <div class="edMenuBar">
+  <span class="edAppName">DuoFrame Studio</span>
+  <div class="edMenu"><button class="edMenuBtn" data-menu="archivo">Archivo</button>
+   <div class="edMenuDrop" id="menu-archivo">
+    <button data-act="new">Nuevo proyecto</button>
+    <button data-act="open">Abrir proyecto</button>
+    <button data-act="save">Guardar proyecto</button>
+    <button data-act="import">Importar clip</button>
+    <button data-act="export">Exportar</button>
+   </div></div>
+  <div class="edMenu"><button class="edMenuBtn" data-menu="editar">Editar</button>
+   <div class="edMenuDrop" id="menu-editar">
+    <button data-act="undo">Deshacer <span>Ctrl+Z</span></button>
+    <button data-act="redo">Rehacer <span>Ctrl+Y</span></button>
+    <button data-act="split">Dividir en el cabezal <span>S</span></button>
+    <button data-act="delfrag">Eliminar fragmento <span>Supr</span></button>
+    <button data-act="sepaudio">Separar audio</button>
+   </div></div>
+  <div class="edMenu"><button class="edMenuBtn" data-menu="ventana">Ventana</button>
+   <div class="edMenuDrop" id="menu-ventana">
+    <button data-act="win-files">Archivos</button>
+    <button data-act="win-details">Detalles</button>
+    <button data-act="win-timeline">Línea de tiempo</button>
+   </div></div>
+  <div class="edMenu"><button class="edMenuBtn" data-menu="ayuda">Ayuda</button>
+   <div class="edMenuDrop" id="menu-ayuda">
+    <button data-act="shortcuts">Atajos de teclado</button>
+   </div></div>
+  <span class="edProjTitle" id="edProjTitle">Proyecto sin nombre</span>
+  <button id="edExportTop" class="edExportTop">Exportar</button>
+ </div>
+
+ <div class="edToolBar" id="edToolBar">
+  <button data-tool="media" class="active"><i>▦</i>Archivos multimedia</button>
+  <button data-tool="audio"><i>♪</i>Audio</button>
+  <button data-tool="text"><i>T</i>Texto</button>
+  <button data-tool="stickers"><i>★</i>Stickers</button>
+  <button data-tool="effects"><i>✦</i>Efectos</button>
+  <button data-tool="transitions"><i>⧉</i>Transiciones</button>
+  <button data-tool="subs"><i>☰</i>Subtítulos</button>
+  <button data-tool="filters"><i>◐</i>Filtros</button>
+  <button data-tool="adjust"><i>⚙</i>Ajuste</button>
+  <button data-tool="templates"><i>▤</i>Plantillas</button>
+ </div>
+
+ <div class="edMain" id="edMain">
+  <aside class="edPanel edLeft" id="edLeftPanel">
+   <div class="toolPane active" data-pane="media">
+    <div class="edPaneHead">Archivos multimedia</div>
+    <p class="edSmall" id="edSourceInfo">Graba un clip o importa un video para editar en duo.</p>
+    <div class="edDrop" id="edDrop">
+     <div class="edDropPlus">+</div><b>Importar</b>
+     <p>Arrastra y suelta los videos, las fotos y los audios aquí</p>
     </div>
-    <div id="projList"></div>
-    <p class="edSmall" id="projNote">Se guarda solo en esta PC: nombre, subtítulos, textos, color, capas y clip. La música y los SFX se vuelven a importar al abrir.</p>
-   </details>
-   <details class="acc edAcc"><summary>Conectar celular para recibir</summary>
-    <p class="edSmall" id="edPhoneState">Revisando conexión del celular…</p>
-    <div id="edPhoneQrWrap"><div id="edPhoneQr"></div>
-    <p class="edSmall" style="text-align:center">Código <b id="edPhoneCode">······</b></p></div>
-    <p class="edSmall">Al exportar, elige enviar el vertical al celular. Ahí aparece el progreso y el botón Guardar en Galería / Compartir.</p>
-   </details>
-   <details class="acc edAcc" open><summary>Audio</summary>
+    <label class="edFile">Importar clip grabado<input type="file" id="edLoadVideo" accept="video/*" hidden></label>
+    <label>Material del proyecto</label>
+    <div id="edMediaList" class="edMediaList"><p class="edSmall">Sin material todavía.</p></div>
+    <div class="edBlockBox">
+     <div class="edPaneHead">Proyecto</div>
+     <input id="projName" placeholder="Nombre de tu proyecto">
+     <div class="projBtns">
+      <button id="projNew">Nuevo proyecto</button>
+      <button id="projSave" class="primary">Guardar proyecto</button>
+     </div>
+     <div id="projList"></div>
+     <p class="edSmall" id="projNote">Se guarda solo en esta PC: nombre, subtítulos, textos, color, capas y clip. La música y los efectos se vuelven a importar al abrir.</p>
+    </div>
+    <div class="edBlockBox">
+     <div class="edPaneHead">Conectar celular para recibir</div>
+     <p class="edSmall" id="edPhoneState">Revisando conexión del celular…</p>
+     <div id="edPhoneQrWrap"><div id="edPhoneQr"></div>
+     <p class="edSmall" style="text-align:center">Código <b id="edPhoneCode">······</b></p></div>
+     <p class="edSmall">Al exportar, elige enviar el vertical al celular. Ahí aparece el progreso y el botón Guardar en Galería / Compartir.</p>
+    </div>
+   </div>
+
+   <div class="toolPane" data-pane="audio">
+    <div class="edPaneHead">Audio</div>
     <label class="edFile">Importar música de fondo<input type="file" id="edMusicFile" accept="audio/*" hidden></label>
     <div class="edSmall" id="edMusicName">Sin música</div>
     <label>Volumen música <span id="edMusicVolVal">35%</span></label>
     <input type="range" id="edMusicVol" min="0" max="100" value="35">
     <div class="mini2">
-     <div><label>Fade in (s)</label><input type="number" id="edFadeIn" min="0" max="10" step="0.5" value="1"></div>
-     <div><label>Fade out (s)</label><input type="number" id="edFadeOut" min="0" max="10" step="0.5" value="2"></div>
+     <div><label>Fundido entrada (s)</label><input type="number" id="edFadeIn" min="0" max="10" step="0.5" value="1"></div>
+     <div><label>Fundido salida (s)</label><input type="number" id="edFadeOut" min="0" max="10" step="0.5" value="2"></div>
     </div>
-    <label class="edFile">Importar efecto de sonido (SFX)<input type="file" id="edSfxFile" accept="audio/*" hidden></label>
-    <div class="edSmall" id="edSfxName">Sin SFX</div>
-    <label>Volumen SFX <span id="edSfxVolVal">80%</span></label>
+    <label class="edFile">Importar efecto de sonido<input type="file" id="edSfxFile" accept="audio/*" hidden></label>
+    <div class="edSmall" id="edSfxName">Sin efecto</div>
+    <label>Volumen efecto <span id="edSfxVolVal">80%</span></label>
     <input type="range" id="edSfxVol" min="0" max="100" value="80">
     <label>Volumen voz <span id="edVoiceVolVal">100%</span></label>
     <input type="range" id="edVoiceVol" min="0" max="150" value="100">
     <div class="switch"><span>Reducción de ruido de voz</span><input type="checkbox" id="edNoise"></div>
     <p class="edSmall">La reducción aplica filtro paso-alto y compresor a la voz al exportar.</p>
-   </details>
-   <details class="acc edAcc"><summary>Texto y subtítulos</summary>
-    <label>Estilo de subtítulos</label>
-    <div class="edTpls" id="edTpls"></div>
-    <label>Transcripción editable (toca una línea y corrígela)</label>
-    <div id="edTranscript" class="edTranscript"><p class="edSmall">Aún no hay subtítulos. Graba con subtítulos automáticos o créalos desde tu guion en Grabar.</p></div>
+    <button id="edSepAudio" style="width:100%;margin-top:10px">Separar audio del video</button>
+    <p class="edSmall">Al separar, la pista Voz se corta y se borra por fragmentos independiente del video.</p>
+   </div>
+
+   <div class="toolPane" data-pane="text">
+    <div class="edPaneHead">Texto</div>
     <button id="edAddText" style="width:100%">Agregar capa de texto</button>
-   </details>
-   <details class="acc edAcc"><summary>Superposición (Overlays / PiP)</summary>
-    <label class="edFile">Importar imagen, logo o sticker<input type="file" id="edOverlayImg" accept="image/*" hidden></label>
-    <label class="edFile">Importar clip de apoyo (b-roll)<input type="file" id="edOverlayVid" accept="video/*" hidden></label>
+    <p class="edSmall">La capa aparece en ambos monitores. Arrástrala, redimensiónala y rótala con el ratón; en Detalles ajustas tipografía y color.</p>
     <label>Capas</label>
     <div id="edLayerList" class="edLayerList"><p class="edSmall">Sin capas todavía.</p></div>
-   </details>
-   <details class="acc edAcc"><summary>Color y retoque</summary>
-    <label>Filtro / LUT</label>
-    <select id="edLut"></select>
-    <div id="edColorSliders"></div>
-    <label>Suavizado de piel <span id="edSkinVal">0%</span></label>
-    <input type="range" id="edSkin" min="0" max="100" value="0">
-    <p class="edSmall">Retoque básico: mezcla una copia suavizada sobre la imagen. Úsalo con moderación.</p>
-   </details>
-   <details class="acc edAcc"><summary>Transiciones y velocidad</summary>
-    <label>Transición entre cortes</label>
+   </div>
+
+   <div class="toolPane" data-pane="stickers">
+    <div class="edPaneHead">Stickers y superposición</div>
+    <label class="edFile">Importar imagen, logo o sticker<input type="file" id="edOverlayImg" accept="image/*" hidden></label>
+    <label class="edFile">Importar clip de apoyo<input type="file" id="edOverlayVid" accept="video/*" hidden></label>
+    <label>Formas rápidas</label>
+    <div class="edShapeGrid" id="edShapes">
+     <button data-shape="★">★</button><button data-shape="●">●</button>
+     <button data-shape="▲">▲</button><button data-shape="■">■</button>
+     <button data-shape="♥">♥</button><button data-shape="➜">➜</button>
+    </div>
+    <p class="edSmall">Toca una forma para agregarla como capa; luego cambia su color y tamaño en Detalles.</p>
+   </div>
+
+   <div class="toolPane" data-pane="effects">
+    <div class="edPaneHead">Efectos</div>
+    <p class="edSmall">Efectos rápidos de imagen. Se aplican a ambos formatos y salen en la exportación.</p>
+    <div class="edTpls" id="edEffectBtns">
+     <button data-fx="normal">Sin efecto</button>
+     <button data-fx="cine">Cine</button>
+     <button data-fx="neon">Neón</button>
+     <button data-fx="vintage">Vintage</button>
+     <button data-fx="noir">Noir</button>
+     <button data-fx="fiesta">Fiesta</button>
+     <button data-fx="noche">Noche</button>
+     <button data-fx="cyber">Cyber</button>
+    </div>
+   </div>
+
+   <div class="toolPane" data-pane="transitions">
+    <div class="edPaneHead">Transiciones y velocidad</div>
+    <label>Transición entre fragmentos</label>
     <select id="edTransition">
      <option value="corte">Corte seco</option>
      <option value="fundido" selected>Fundido</option>
      <option value="deslizar">Deslizar</option>
      <option value="zoom">Zoom</option>
     </select>
+    <p class="edSmall">Divide el video en fragmentos y la transición se aplica en cada unión al exportar.</p>
     <label>Velocidad</label>
     <div class="seg" id="edSpeedSeg">
      <button data-speed="0.5">0.5x</button>
@@ -830,14 +989,48 @@ body.editorMode footer{display:none}
      <button data-speed="1.5">1.5x</button>
      <button data-speed="2">2x</button>
     </div>
-    <p class="edSmall">La velocidad aplica a la vista previa y a la exportación. Las transiciones se aplican en los cortes que marques con Dividir.</p>
-   </details>
+    <p class="edSmall">La velocidad aplica a la vista previa y a la exportación.</p>
+   </div>
+
+   <div class="toolPane" data-pane="subs">
+    <div class="edPaneHead">Subtítulos</div>
+    <label>Estilo de subtítulos</label>
+    <div class="edTpls" id="edTpls"></div>
+    <label>Transcripción editable</label>
+    <div id="edTranscript" class="edTranscript"><p class="edSmall">Aún no hay subtítulos. Graba con subtítulos automáticos o créalos desde tu guion en Grabar.</p></div>
+   </div>
+
+   <div class="toolPane" data-pane="filters">
+    <div class="edPaneHead">Filtros</div>
+    <label>Filtro / LUT</label>
+    <select id="edLut"></select>
+    <p class="edSmall">El filtro se aplica igual al horizontal y al vertical, en vista previa y exportación.</p>
+   </div>
+
+   <div class="toolPane" data-pane="adjust">
+    <div class="edPaneHead">Ajuste y retoque</div>
+    <div id="edColorSliders"></div>
+    <label>Suavizado de piel <span id="edSkinVal">0%</span></label>
+    <input type="range" id="edSkin" min="0" max="100" value="0">
+    <p class="edSmall">Retoque básico: mezcla una copia suavizada sobre la imagen. Úsalo con moderación.</p>
+   </div>
+
+   <div class="toolPane" data-pane="templates">
+    <div class="edPaneHead">Plantillas</div>
+    <p class="edSmall">Plantillas de título listas para editar. Se agregan como capa de texto en ambos formatos.</p>
+    <div class="edTpls" id="edTitleTpls">
+     <button data-tpltitle="Pon tu título">Título grande</button>
+     <button data-tpltitle="Día 1 creando">Serie por días</button>
+     <button data-tpltitle="Nuevo video">Anuncio</button>
+     <button data-tpltitle="Gracias por ver">Cierre</button>
+    </div>
+   </div>
   </aside>
 
   <div class="edCenter">
    <div class="edMonitors">
     <div class="edMonWrap">
-     <div class="edMonLabel">16:9 · Horizontal</div>
+     <div class="edMonLabel">Horizontal 16:9</div>
      <div class="edStage edStageH" id="edStageH">
       <video id="edVideoH" playsinline></video>
       <div class="edLayerHost" data-format="h"></div>
@@ -846,13 +1039,13 @@ body.editorMode footer{display:none}
      </div>
     </div>
     <div class="edMonWrap edMonWrapV">
-     <div class="edMonLabel">9:16 · Vertical <button id="edSafeBtn" class="edMiniBtn">Zonas seguras</button></div>
+     <div class="edMonLabel">Vertical 9:16 <button id="edSafeBtn" class="edMiniBtn">Zonas seguras vertical</button></div>
      <div class="edStage edStageV" id="edStageV">
       <video id="edVideoV" playsinline></video>
       <div class="edSafe hide" id="edSafe">
-       <div class="edSafeTop">TikTok / Reels / Shorts</div>
+       <div class="edSafeTop">Zona superior</div>
        <div class="edSafeRight"></div>
-       <div class="edSafeBottom">Descripción y botones de la app</div>
+       <div class="edSafeBottom">Zona inferior: deja libre para texto</div>
       </div>
       <div class="edLayerHost" data-format="v"></div>
       <div class="edSubHost" data-format="v"></div>
@@ -861,48 +1054,63 @@ body.editorMode footer{display:none}
     </div>
    </div>
    <div class="edTransport">
+    <button id="edToStart" class="edMiniBtn">|◀</button>
     <button id="edPlay" class="edPlayBtn">Reproducir</button>
-    <span id="edTime">00:00 / 00:00</span>
+    <span id="edTime" class="edTimecode">00:00:00 / 00:00:00</span>
     <input type="range" id="edScrub" min="0" max="1000" value="0">
-    <button id="edExportOpen" class="primary">Exportar</button>
-   </div>
-   <div class="edTimelineWrap">
-    <div class="edTlTools">
-     <button id="edSplit">Dividir</button>
-     <button id="edDelete">Eliminar</button>
-     <button id="edUndo">Deshacer</button>
-     <button id="edRedo">Rehacer</button>
-     <button id="edSnap" class="active">Imán</button>
-     <label>Zoom línea de tiempo <input type="range" id="edTlZoom" min="20" max="160" value="60"></label>
-    </div>
-    <div class="edTimeline" id="edTimeline">
-     <div class="edTlInner" id="edTlInner">
-      <div class="edPlayhead" id="edPlayhead"></div>
-      <div class="edTrack" data-track="video"><span class="edTrackName">Video</span><div class="edTrackLane" id="laneVideo"></div></div>
-      <div class="edTrack" data-track="overlays"><span class="edTrackName">Overlays</span><div class="edTrackLane" id="laneOverlays"></div></div>
-      <div class="edTrack" data-track="subs"><span class="edTrackName">Textos / Subtítulos</span><div class="edTrackLane" id="laneSubs"></div></div>
-      <div class="edTrack" data-track="voice"><span class="edTrackName">Voz</span><div class="edTrackLane" id="laneVoice"></div></div>
-      <div class="edTrack" data-track="music"><span class="edTrackName">Música / SFX</span><div class="edTrackLane" id="laneMusic"></div></div>
-     </div>
-    </div>
    </div>
   </div>
 
-  <aside class="edPanel edInspector">
-   <h2>Inspector</h2>
+  <aside class="edPanel edInspector" id="edRightPanel">
+   <div class="edPaneHead">Detalles</div>
    <label>Aplicar cambios a</label>
    <div class="seg" id="edApplySeg">
     <button data-apply="both" class="active">Ambos</button>
     <button data-apply="h">Solo 16:9</button>
     <button data-apply="v">Solo 9:16</button>
    </div>
-   <p class="edSmall">Cortes, audio, música, transiciones y color son globales. Posición, escala y rotación de textos y overlays pueden ser independientes por formato.</p>
+   <p class="edSmall">Cortes, audio, música, transiciones y color son globales. Posición, escala y rotación de textos y capas pueden ser independientes por formato.</p>
    <div id="edInspectorBody">
-    <p class="edSmall">Selecciona una capa en un monitor o en la lista de capas.</p>
+    <p class="edSmall">Selecciona un fragmento, una capa o revisa los datos del proyecto.</p>
    </div>
   </aside>
  </div>
+
+ <div class="edTimelineWrap" id="edTimelineWrap">
+  <div class="edTlTools">
+   <button id="edSplit" title="Dividir en el cabezal (S)">Dividir</button>
+   <button id="edDelete" title="Eliminar fragmento seleccionado (Supr)">Eliminar fragmento</button>
+   <button id="edSepAudio2">Separar audio</button>
+   <button id="edUndo" title="Deshacer (Ctrl+Z)">Deshacer</button>
+   <button id="edRedo" title="Rehacer (Ctrl+Y)">Rehacer</button>
+   <button id="edSnap" class="active">Imán</button>
+   <span class="edTlHint" id="edTlHint">Arrastra el material aquí y empieza a crear</span>
+   <label class="edZoomLbl">Zoom <input type="range" id="edTlZoom" min="8" max="160" value="40"></label>
+  </div>
+  <div class="edTimeline" id="edTimeline">
+   <div class="edTlInner" id="edTlInner">
+    <div class="edPlayhead" id="edPlayhead"></div>
+    <div class="edRuler" id="edRuler"></div>
+    <div class="edTrack" data-track="video"><span class="edTrackName">Video</span><div class="edTrackLane" id="laneVideo"></div></div>
+    <div class="edTrack" data-track="overlays"><span class="edTrackName">Capas</span><div class="edTrackLane" id="laneOverlays"></div></div>
+    <div class="edTrack" data-track="subs"><span class="edTrackName">Textos / Subtítulos</span><div class="edTrackLane" id="laneSubs"></div></div>
+    <div class="edTrack" data-track="voice"><span class="edTrackName">Voz</span><div class="edTrackLane" id="laneVoice"></div></div>
+    <div class="edTrack" data-track="music"><span class="edTrackName">Música / Efectos</span><div class="edTrackLane" id="laneMusic"></div></div>
+   </div>
+  </div>
+ </div>
+ <div id="edShortcuts" class="hide">
+  <div class="edShortCard">
+   <div class="exHead"><h2>Atajos de teclado</h2><button id="edShortClose" class="edMiniBtn">Cerrar</button></div>
+   <p><b>Espacio</b> Reproducir / Pausar</p>
+   <p><b>S</b> Dividir fragmento en el cabezal</p>
+   <p><b>Supr</b> Eliminar fragmento o capa seleccionada</p>
+   <p><b>Ctrl+Z</b> Deshacer · <b>Ctrl+Y</b> Rehacer</p>
+   <p><b>← →</b> Mover el cabezal un segundo</p>
+  </div>
+ </div>
 </section>
+
 
 <!-- ===== Modal de exportación v3.1 ===== -->
 <div id="exportModal" class="hide" role="dialog" aria-modal="true" aria-label="Exportar">
@@ -922,10 +1130,10 @@ body.editorMode footer{display:none}
   <table class="exMatrix">
    <thead><tr><th>Formato</th><th>Guardar en PC</th><th>Enviar al celular</th></tr></thead>
    <tbody>
-    <tr><td><b>Horizontal 16:9</b><br><span class="edSmall">YouTube / Facebook</span></td>
+    <tr><td><b>Horizontal 16:9</b><br><span class="edSmall">Horizontal</span></td>
      <td><input type="checkbox" id="exHpc" checked></td>
      <td><input type="checkbox" id="exHphone"></td></tr>
-    <tr><td><b>Vertical 9:16</b><br><span class="edSmall">TikTok / Reels / Shorts</span></td>
+    <tr><td><b>Vertical 9:16</b><br><span class="edSmall">Vertical</span></td>
      <td><input type="checkbox" id="exVpc" checked></td>
      <td><input type="checkbox" id="exVphone"></td></tr>
    </tbody>
@@ -1003,7 +1211,7 @@ body.editorMode footer{display:none}
  <p class="small" style="margin-top:10px">Estás controlando el switch a distancia. La grabación se guarda en la PC principal.</p>
 </div>
 
-<footer>DuoFrame Studio v3.1.1 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome.</footer>
+<footer>DuoFrame Studio v3.2 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
@@ -1121,8 +1329,8 @@ function drawText2(ctx,W,H,text,opts){
 }
 const SUB_TEMPLATES=[
  {id:"caja",name:"Caja negra",desc:"El clásico sencillo de DuoFrame",font:"moderna",css:"700 1em 'Segoe UI',system-ui,sans-serif",color:"#ffffff",bg:"rgba(0,0,0,.72)",scale:1},
- {id:"tiktok",name:"TikTok clásico",desc:"Blanco fuerte con contorno, sin caja",font:"fuerte",css:"900 1em 'Arial Black',system-ui,sans-serif",color:"#ffffff",outline:"#000000",scale:1.02},
- {id:"karaoke",name:"CapCut karaoke",desc:"La palabra que suena se pinta amarilla",font:"fuerte",css:"900 1em 'Arial Black',system-ui,sans-serif",color:"#ffffff",highlight:"#ffd400",outline:"#000000",upper:true,scale:1.02},
+ {id:"tiktok",name:"Clásico fuerte",desc:"Blanco fuerte con contorno, sin caja",font:"fuerte",css:"900 1em 'Arial Black',system-ui,sans-serif",color:"#ffffff",outline:"#000000",scale:1.02},
+ {id:"karaoke",name:"Karaoke",desc:"La palabra que suena se pinta amarilla",font:"fuerte",css:"900 1em 'Arial Black',system-ui,sans-serif",color:"#ffffff",highlight:"#ffd400",outline:"#000000",upper:true,scale:1.02},
  {id:"amarillo",name:"Amarillo impacto",desc:"Mayúsculas amarillas que se leen de lejos",font:"fuerte",css:"900 1em 'Arial Black',system-ui,sans-serif",color:"#ffd400",outline:"#000000",upper:true,scale:1.05},
  {id:"neon",name:"Neón",desc:"Brillo celeste tipo Richyto",font:"fuerte",css:"900 1em 'Arial Black',system-ui,sans-serif",color:"#ffffff",outline:"#062a33",glow:"#00c8ff",scale:1},
  {id:"rosa",name:"Rosa pop",desc:"Caja rosa, letra blanca",font:"moderna",css:"800 1em 'Segoe UI',system-ui,sans-serif",color:"#ffffff",bg:"rgba(255,45,120,.92)",scale:1},
@@ -1695,7 +1903,7 @@ function showResults(blobs,ext,label){
   edit.textContent="✂ Poner subtítulos, cortar y exportar";
   edit.onclick=()=>{box.classList.remove("open");openEditor();};
   box.appendChild(edit);box.classList.add("open");
-  [["v","📱 Vertical 9:16 — TikTok / Reels / Shorts"],["h","🖥 Horizontal 16:9 — YouTube / Facebook"]].forEach(([k,title])=>{
+  [["v","Vertical 9:16"],["h","Horizontal 16:9"]].forEach(([k,title])=>{
     const url=URL.createObjectURL(blobs[k]);
     const div=document.createElement("div");div.className="result";
     div.innerHTML="<video controls playsinline src='"+url+"'></video><h3>"+esc(title)+"</h3>"+
@@ -1929,7 +2137,7 @@ function applySubTemplate(id,save){
   const grid=$("subTemplates");if(!grid)return;
   grid.innerHTML=SUB_TEMPLATES.map(t=>
     '<button type="button" class="tplCard" data-tpl="'+t.id+'">'+
-    '<span class="tplSample">'+subWordsHtml("Trabajo de día, juego de noche",t,.55)+"</span>"+
+    '<span class="tplSample">'+subWordsHtml("Trabajo de día, juego de noche",t,.55)+'</span>'+
     '<span class="tplName">'+esc(t.name)+'</span><span class="tplDesc">'+esc(t.desc)+"</span></button>"
   ).join("");
   grid.querySelectorAll(".tplCard").forEach(c=>c.onclick=()=>applySubTemplate(c.dataset.tpl));
@@ -2072,7 +2280,7 @@ $("exportCleanBtn").onclick=async()=>{
       await saveBlob(lastBlobs.h,base+"-horizontal."+ext);
       setExportProgress(btn,60,"⬇ Exportando originales… 60%");
       await saveBlob(lastBlobs.v,base+"-vertical."+ext);
-      setStatus("✅ Exportado sin cambios: vertical + horizontal originales, listos para CapCut u otro programa.","ok");
+      setStatus("✅ Exportado sin cambios: vertical + horizontal originales, listos para otro programa.","ok");
     }else if(editBlob){
       setExportProgress(btn,50,"⬇ Exportando original… 50%");
       await saveBlob(editBlob,base+"."+ext);
@@ -2975,7 +3183,7 @@ function exProgress(pct,text){
     $("exHpc").checked=true;$("exHphone").checked=false;
     $("exVpc").checked=false;$("exVphone").checked=true;
     exRefreshPhone();
-    setStatus("Combo Creador listo: horizontal a la PC para YouTube y vertical directo al celular para TikTok/Reels/Shorts.","ok");
+    setStatus("Combo Creador listo: horizontal 16:9 a la PC y vertical 9:16 directo al celular.","ok");
   };
   $("exFolder").onclick=async()=>{
     if(!window.showDirectoryPicker){setStatus("Tu navegador no deja elegir carpeta; se guardará en Descargas. Usa Chrome en la PC.","err");return;}
@@ -3334,6 +3542,561 @@ function duoRefreshPhonePanel(){
   setInterval(()=>{if(editorOpen)duoRefreshPhonePanel();},2000);
   duoRenderProjects();
 })();
+
+/* ================= v3.2 Editor Duo profesional: fragmentos reales ================= */
+let edSegs=[],edVoiceSegs=[],edVoiceLinked=true,edSelSeg=null,edSegKey="",edPlayOut=0,edPlayTimer=null;
+edTlPx=40;
+function edSegId(){return "s"+Math.random().toString(36).slice(2,8);}
+function edSourceKey(){
+  if(lastBlobs)return "duo"+lastBlobs.h.size+"_"+lastBlobs.v.size;
+  if(editBlob)return "clip"+(editBlob.name||"")+"_"+editBlob.size;
+  return "";
+}
+function edEnsureSegs(force){
+  const dur=edDur();if(!dur)return false;
+  const key=edSourceKey();
+  if(force||key!==edSegKey||!edSegs.length){
+    edSegKey=key;
+    let a=+$("trimStart").value||0,b=+$("trimEnd").value||dur;
+    if(b<=a||b>dur+0.5){a=0;b=dur;}
+    edSegs=[{id:edSegId(),inn:a,out:b}];
+    edVoiceSegs=[{id:edSegId(),inn:a,out:b,vol:100}];
+    edVoiceLinked=true;edSelSeg={track:"video",id:edSegs[0].id};edPlayOut=0;
+  }
+  return true;
+}
+function edSegDur(segs){return segs.reduce((s,x)=>s+Math.max(0,x.out-x.inn),0);}
+function edOutDur(){edEnsureSegs();return edSegs.length?edSegDur(edSegs):edDur();}
+function edOutToSource(tOut){
+  edEnsureSegs();let acc=0;
+  for(let i=0;i<edSegs.length;i++){const s=edSegs[i],d=s.out-s.inn;
+    if(tOut<=acc+d||i===edSegs.length-1)return{seg:s,index:i,source:s.inn+Math.min(d,Math.max(0,tOut-acc)),offset:acc};
+    acc+=d;}
+  return null;
+}
+function edSourceToOut(t){
+  let acc=0;
+  for(const s of edSegs){if(t>=s.inn&&t<=s.out)return acc+(t-s.inn);acc+=s.out-s.inn;}
+  acc=0;let best=0,bd=1e9;
+  for(const s of edSegs){[s.inn,s.out].forEach(x=>{const d=Math.abs(x-t);if(d<bd){bd=d;best=acc+(x-s.inn);}});acc+=s.out-s.inn;}
+  return best;
+}
+function edTc(t){t=Math.max(0,t||0);const m=Math.floor(t/60),s=Math.floor(t%60),f=Math.floor((t%1)*30);
+  return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")+":"+String(s).padStart(2,"0")+":"+String(f).padStart(2,"0");}
+function edSegSnapshot(){return JSON.stringify({layers:edLayers.map(l=>({...l,el:undefined})),cuts:edCuts,
+  segs:edSegs,voice:edVoiceSegs,linked:edVoiceLinked});}
+edPushUndo=function(){edUndoStack.push(edSegSnapshot());if(edUndoStack.length>60)edUndoStack.shift();edRedoStack=[];};
+edRestore=function(json){
+  const s=JSON.parse(json);edCuts=s.cuts||[];
+  if(s.segs&&s.segs.length)edSegs=s.segs;
+  if(s.voice&&s.voice.length)edVoiceSegs=s.voice;
+  edVoiceLinked=s.linked!==false;
+  edLayers=(s.layers||[]).map(l=>{l.el=edMakeLayerEl(l);return l;});
+  edSel=null;edSelSeg=edSegs.length?{track:"video",id:edSegs[0].id}:null;
+  edRenderLayers();edRenderTimeline();edRenderInspector();edSyncUI();
+};
+function edAfterSegChange(msg){
+  edRenderTimeline();edRenderInspector();edSyncUI();
+  if(typeof duoAutosave==="function")duoAutosave();
+  if(msg)setStatus(msg,"ok");
+}
+function edSplitAtPlayhead(){
+  if(!edEnsureSegs()){setStatus("Primero graba o importa un clip.","err");return;}
+  const track=(edSelSeg&&edSelSeg.track==="voice"&&!edVoiceLinked)?"voice":"video";
+  edPushUndo();
+  if(track==="voice"){
+    let acc=0,done=false;
+    for(let i=0;i<edVoiceSegs.length;i++){const s=edVoiceSegs[i],d=s.out-s.inn;
+      if(edPlayOut>acc+0.12&&edPlayOut<acc+d-0.12){
+        const cut=s.inn+(edPlayOut-acc);
+        edVoiceSegs.splice(i,1,{id:edSegId(),inn:s.inn,out:cut,vol:s.vol},
+          {id:edSegId(),inn:cut,out:s.out,vol:s.vol});done=true;break;}
+      acc+=d;}
+    if(!done){edUndoStack.pop();setStatus("Mueve el cabezal dentro de un fragmento de voz para dividirlo.","err");return;}
+    edAfterSegChange("Fragmento de voz dividido. Selecciona una parte y elimínala si quieres silenciarla.");
+    return;
+  }
+  const m=edOutToSource(edPlayOut);
+  if(!m||m.source<=m.seg.inn+0.12||m.source>=m.seg.out-0.12){
+    edUndoStack.pop();setStatus("Mueve el cabezal dentro del video, lejos de los bordes, y divide ahí.","err");return;}
+  const cut=m.source,s=m.seg;
+  edSegs.splice(m.index,1,{id:edSegId(),inn:s.inn,out:cut},{id:edSegId(),inn:cut,out:s.out});
+  if(edVoiceLinked){
+    const vi=edVoiceSegs.findIndex(x=>cut>x.inn+0.05&&cut<x.out-0.05);
+    if(vi>=0){const vs=edVoiceSegs[vi];
+      edVoiceSegs.splice(vi,1,{id:edSegId(),inn:vs.inn,out:cut,vol:vs.vol},
+        {id:edSegId(),inn:cut,out:vs.out,vol:vs.vol});}
+  }
+  edCuts.push(Math.round(cut*10)/10);edCuts.sort((a,b)=>a-b);
+  edSelSeg={track:"video",id:edSegs[m.index+1].id};
+  edAfterSegChange("Dividido en "+edTc(edPlayOut)+". Ahora selecciona un fragmento y elimínalo, o arrastra sus bordes para recortarlo.");
+}
+function edDeleteFragment(){
+  if(edSel){edDeleteSelected();return;}
+  if(!edEnsureSegs())return;
+  let track=edSelSeg?edSelSeg.track:"video";
+  let list=track==="voice"?edVoiceSegs:edSegs;
+  let idx=list.findIndex(s=>edSelSeg&&s.id===edSelSeg.id);
+  if(idx<0){const m=edOutToSource(edPlayOut);if(!m)return;track="video";list=edSegs;idx=m.index;}
+  if(list.length<=1){setStatus("Queda un solo fragmento: no se puede eliminar todo el "+(track==="voice"?"audio.":"video."),"err");return;}
+  edPushUndo();
+  const removed=list.splice(idx,1)[0];
+  if(track==="video"&&edVoiceLinked){
+    edVoiceSegs=edVoiceSegs.filter(v=>!(v.inn>=removed.inn-0.05&&v.out<=removed.out+0.05));
+    if(!edVoiceSegs.length)edVoiceSegs=edSegs.map(s=>({id:edSegId(),inn:s.inn,out:s.out,vol:100}));
+  }
+  const next=list[Math.min(idx,list.length-1)];
+  edSelSeg={track,id:next.id};
+  edPlayOut=Math.min(edPlayOut,Math.max(0,edOutDur()-0.05));
+  const m=edOutToSource(edPlayOut);
+  if(m){$("edVideoH").currentTime=m.source;$("edVideoV").currentTime=m.source;}
+  edAfterSegChange("Fragmento eliminado. La línea de tiempo se cerró sola y el video ahora dura "+fmtTime(edOutDur())+".");
+}
+function edSeparateAudio(){
+  if(!edEnsureSegs()){setStatus("Primero graba o importa un clip.","err");return;}
+  if(!edVoiceLinked){setStatus("El audio ya está separado: corta la pista Voz por su cuenta.","ok");return;}
+  edPushUndo();edVoiceLinked=false;
+  edSelSeg={track:"voice",id:edVoiceSegs[0].id};
+  edAfterSegChange("Audio separado. Selecciona la pista Voz, divide con S y elimina los fragmentos que quieras silenciar, sin tocar el video.");
+}
+/* transporte por fragmentos */
+edPlay=function(){
+  const h=$("edVideoH"),v=$("edVideoV");
+  if(!h.src&&!v.src){setStatus("Primero graba un clip o importa un video.","err");return;}
+  edEnsureSegs();
+  if(edPlayOut>=edOutDur()-0.05)edPlayOut=0;
+  const m=edOutToSource(edPlayOut);if(!m)return;
+  if(Math.abs(h.currentTime-m.source)>0.25){h.currentTime=m.source;v.currentTime=m.source;}
+  h.playbackRate=edSpeed;v.playbackRate=edSpeed;h.muted=false;v.muted=true;
+  h.play().catch(()=>{});v.play().catch(()=>{});
+  $("edPlay").textContent="Pausar";
+  if(edMusic&&edMusic.el){edMusic.el.currentTime=edPlayOut;edMusic.el.volume=+$("edMusicVol").value/100;edMusic.el.play().catch(()=>{});}
+  clearInterval(edPlayTimer);
+  edPlayTimer=setInterval(()=>{
+    if(h.paused)return;
+    const t=h.currentTime;
+    const seg=edSegs.find(s=>t>=s.inn-0.05&&t<s.out-0.02);
+    if(seg){edPlayOut=edSourceToOut(t);}
+    else{
+      const next=edSegs.find(s=>s.inn>t+0.01);
+      if(next){h.currentTime=next.inn;v.currentTime=next.inn;edPlayOut=edSourceToOut(next.inn);}
+      else{edPause();edPlayOut=edOutDur();edSyncUI();return;}
+    }
+    const vs=edVoiceSegs.find(s=>t>=s.inn&&t<s.out);
+    h.volume=vs?Math.min(1,(vs.vol/100)*(+$("edVoiceVol").value/100)):0;
+    if(Math.abs(v.currentTime-t)>0.22)v.currentTime=t;
+    edSyncUI();
+  },90);
+};
+const _edPauseOrig=edPause;
+edPause=function(){clearInterval(edPlayTimer);_edPauseOrig();};
+edSeek=function(tOut){
+  edEnsureSegs();
+  edPlayOut=Math.min(Math.max(0,tOut||0),edOutDur()||0);
+  if(edSnap){
+    const pts=[0,edOutDur()];let acc=0;
+    edSegs.forEach(s=>{acc+=s.out-s.inn;pts.push(acc);});
+    const near=pts.find(p=>Math.abs(p-edPlayOut)<0.18);
+    if(near!=null)edPlayOut=near;
+  }
+  const m=edOutToSource(edPlayOut);
+  if(m){$("edVideoH").currentTime=m.source;$("edVideoV").currentTime=m.source;}
+  edSyncUI();
+};
+edSyncUI=function(){
+  const dur=edOutDur();
+  if(!$("edVideoH").paused&&edSegs.length)edPlayOut=edSourceToOut($("edVideoH").currentTime);
+  $("edTime").textContent=edTc(edPlayOut)+" / "+edTc(dur);
+  if(dur>0)$("edScrub").value=Math.round(edPlayOut/dur*1000);
+  const ph=$("edPlayhead");
+  if(ph)ph.style.left=(132+edPlayOut*edTlPx)+"px";
+  const tl=$("edTimeline");
+  if(tl&&editorOpen){const x=132+edPlayOut*edTlPx;
+    if(x<tl.scrollLeft+140||x>tl.scrollLeft+tl.clientWidth-60)tl.scrollLeft=Math.max(0,x-220);}
+  edRenderSubPreviews();
+};
+/* línea de tiempo profesional */
+function edSegBlock(lane,seg,track,leftPx,widthPx,label){
+  const b=document.createElement("div");
+  b.className="edBlock "+(track==="video"?"video":"voice")+
+    (edSelSeg&&edSelSeg.track===track&&edSelSeg.id===seg.id?" selected":"");
+  b.style.left=leftPx+"px";b.style.width=Math.max(14,widthPx)+"px";
+  b.textContent=label;b.title=label+" · "+fmtTime(seg.out-seg.inn);
+  b.addEventListener("pointerdown",e=>{
+    if(e.target.classList.contains("edSegEdge"))return;
+    e.stopPropagation();edSel=null;edSelSeg={track,id:seg.id};
+    edRenderTimeline();edRenderInspector();edRenderLayers();
+  });
+  ["left","right"].forEach(side=>{
+    const h=document.createElement("div");h.className="edSegEdge "+side;b.appendChild(h);
+    h.addEventListener("pointerdown",e=>{
+      e.preventDefault();e.stopPropagation();edPushUndo();
+      edSelSeg={track,id:seg.id};
+      const startX=e.clientX,orig={inn:seg.inn,out:seg.out},srcDur=edDur();
+      const move=ev=>{
+        const dt=(ev.clientX-startX)/edTlPx;
+        if(side==="left")seg.inn=Math.min(orig.out-0.2,Math.max(0,orig.inn+dt));
+        else seg.out=Math.max(orig.inn+0.2,Math.min(srcDur,orig.out+dt));
+        if(edVoiceLinked){
+          const list=track==="video"?edVoiceSegs:edSegs;
+          const other=list.find(s=>Math.abs(s.inn-orig.inn)<0.6||Math.abs(s.out-orig.out)<0.6);
+          if(other){if(side==="left")other.inn=seg.inn;else other.out=seg.out;}
+        }
+        edRenderTimeline();edRenderInspector();
+      };
+      const up=()=>{window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",up);
+        edAfterSegChange("Fragmento recortado. Duración total "+fmtTime(edOutDur())+".");};
+      window.addEventListener("pointermove",move);window.addEventListener("pointerup",up);
+    });
+  });
+  lane.appendChild(b);return b;
+}
+edRenderTimeline=function(){
+  const durSrc=edDur()||editDuration||0;
+  const lanes={video:$("laneVideo"),overlays:$("laneOverlays"),subs:$("laneSubs"),voice:$("laneVoice"),music:$("laneMusic")};
+  Object.values(lanes).forEach(l=>{if(l)l.innerHTML="";});
+  const ruler=$("edRuler");if(ruler)ruler.innerHTML="";
+  if(!durSrc){
+    $("edTlInner").style.width="100%";
+    const b=document.createElement("div");b.className="edBlock video";
+    b.style.left="0";b.style.width="320px";b.textContent="Arrastra el material aquí y empieza a crear";
+    lanes.video.appendChild(b);return;
+  }
+  edEnsureSegs();
+  const outDur=edOutDur(),laneW=Math.max(420,outDur*edTlPx+60);
+  $("edTlInner").style.width=(132+laneW)+"px";
+  Object.values(lanes).forEach(l=>{l.style.width=laneW+"px";l.style.flex="none";});
+  if(ruler){ruler.style.width=laneW+"px";
+    const step=edTlPx>=70?1:edTlPx>=34?2:edTlPx>=16?5:10;
+    for(let t=0;t<=outDur+step;t+=step){
+      const tick=document.createElement("div");tick.className="edRulerTick";
+      tick.style.left=(t*edTlPx)+"px";tick.textContent=fmtTime(t);ruler.appendChild(tick);
+    }
+  }
+  let acc=0;
+  edSegs.forEach((s,i)=>{
+    edSegBlock(lanes.video,s,"video",acc*edTlPx,(s.out-s.inn)*edTlPx,
+      (duoClipName||"Video principal")+" · fragmento "+(i+1));
+    acc+=s.out-s.inn;
+  });
+  acc=0;
+  edVoiceSegs.forEach((s,i)=>{
+    edSegBlock(lanes.voice,s,"voice",acc*edTlPx,(s.out-s.inn)*edTlPx,
+      "Voz "+(i+1)+(edVoiceLinked?" (unida al video)":"")+" · "+Math.round(s.vol)+"%");
+    acc+=s.out-s.inn;
+  });
+  edLayers.forEach(l=>{
+    const b=document.createElement("div");
+    b.className="edBlock overlay"+(l.id===edSel?" selected":"");
+    b.style.left="0";b.style.width=(outDur*edTlPx)+"px";
+    b.textContent=l.type==="text"?(l.text||"Texto"):(l.name||"Capa");
+    b.onclick=()=>{edSel=l.id;edSelSeg=null;edRenderLayers();edRenderInspector();edRenderTimeline();};
+    lanes.overlays.appendChild(b);
+  });
+  try{parseSubs(0,durSrc).forEach(s=>{
+    const kept=edSegs.some(g=>s.t0>=g.inn&&s.t0<g.out);
+    if(!kept)return;
+    const o0=edSourceToOut(s.t0),o1=edSourceToOut(Math.min(s.t1,durSrc));
+    const b=document.createElement("div");b.className="edBlock sub";
+    b.style.left=(o0*edTlPx)+"px";b.style.width=Math.max(16,(o1-o0)*edTlPx)+"px";
+    b.textContent=s.text;b.onclick=()=>edSeek(o0+0.01);
+    lanes.subs.appendChild(b);
+  });}catch(e){}
+  if(edMusic){const b=document.createElement("div");b.className="edBlock music";
+    b.style.left="0";b.style.width=(outDur*edTlPx)+"px";b.textContent="Música: "+edMusic.name;lanes.music.appendChild(b);}
+  if(edSfx){const b=document.createElement("div");b.className="edBlock music";
+    b.style.left="0";b.style.width=Math.min(outDur*edTlPx,240)+"px";b.textContent="Efecto: "+edSfx.name;lanes.music.appendChild(b);}
+  const hint=$("edTlHint");
+  if(hint)hint.textContent=edSegs.length+" fragmento(s) de video · "+edVoiceSegs.length+" de voz · dura "+fmtTime(outDur);
+  edSyncUI();edRenderMediaList();
+};
+/* inspector: detalles de proyecto / fragmento / capa */
+const _edInspectorLayer=edRenderInspector;
+edRenderInspector=function(keep){
+  if(edSelLayer()){_edInspectorLayer(keep);return;}
+  const body=$("edInspectorBody");if(!body)return;
+  edEnsureSegs();
+  const seg=edSelSeg?(edSelSeg.track==="voice"?edVoiceSegs:edSegs).find(s=>s.id===edSelSeg.id):null;
+  if(seg){
+    const isVoice=edSelSeg.track==="voice";
+    body.innerHTML='<div class="edPaneHead">Fragmento de '+(isVoice?"voz":"video")+'</div>'+
+     '<div class="edDetailRow"><span>Entrada</span><b>'+edTc(seg.inn)+'</b></div>'+
+     '<div class="edDetailRow"><span>Salida</span><b>'+edTc(seg.out)+'</b></div>'+
+     '<div class="edDetailRow"><span>Duración</span><b>'+fmtTime(seg.out-seg.inn)+'</b></div>'+
+     (isVoice?'<label>Volumen del fragmento <span id="segVolVal">'+Math.round(seg.vol)+'%</span></label>'+
+       '<input type="range" id="segVol" min="0" max="150" value="'+seg.vol+'">':"")+
+     '<p class="edSmall">Arrastra los bordes del fragmento en la línea de tiempo para recortarlo.</p>'+
+     '<button id="inspDelFrag" style="width:100%">Eliminar este fragmento</button>';
+    if(isVoice)$("segVol").addEventListener("input",e=>{seg.vol=+e.target.value;
+      $("segVolVal").textContent=e.target.value+"%";edRenderTimeline();});
+    $("inspDelFrag").onclick=()=>edDeleteFragment();
+    return;
+  }
+  const name=($("projName")&&$("projName").value)||"Proyecto sin nombre";
+  body.innerHTML='<div class="edPaneHead">Detalles del proyecto</div>'+
+   '<div class="edDetailRow"><span>Nombre</span><b>'+esc(name)+'</b></div>'+
+   '<div class="edDetailRow"><span>Material</span><b>'+esc(duoClipName||"Sin clip")+'</b></div>'+
+   '<div class="edDetailRow"><span>Duración final</span><b>'+fmtTime(edOutDur())+'</b></div>'+
+   '<div class="edDetailRow"><span>Fragmentos</span><b>'+edSegs.length+" video · "+edVoiceSegs.length+' voz</b></div>'+
+   '<div class="edDetailRow"><span>Audio</span><b>'+(edVoiceLinked?"Unido al video":"Separado")+'</b></div>'+
+   '<div class="edDetailRow"><span>Formatos</span><b>Horizontal 16:9 · Vertical 9:16</b></div>'+
+   '<div class="edDetailRow"><span>Resolución</span><b>Adaptada al exportar</b></div>'+
+   '<div class="edDetailRow"><span>Cuadros por segundo</span><b>30 / 60 al exportar</b></div>'+
+   '<p class="edSmall">Selecciona un fragmento en la línea de tiempo o una capa en un monitor para editar sus propiedades aquí.</p>';
+};
+/* material del proyecto */
+function edRenderMediaList(){
+  const box=$("edMediaList");if(!box)return;
+  const items=[];
+  if(editBlob||lastBlobs)items.push({kind:"video",name:duoClipName||"Grabación duo",meta:fmtTime(edDur())+" · video principal"});
+  if(edMusic)items.push({kind:"audio",name:edMusic.name,meta:"Música de fondo"});
+  if(edSfx)items.push({kind:"audio",name:edSfx.name,meta:"Efecto de sonido"});
+  edLayers.forEach(l=>items.push({kind:l.type,name:l.type==="text"?(l.text||"Texto"):(l.name||"Capa"),meta:"Capa"}));
+  if(!items.length){box.innerHTML='<p class="edSmall">Sin material todavía.</p>';return;}
+  box.innerHTML="";
+  items.forEach(it=>{
+    const b=document.createElement("button");b.className="edMediaItem";b.draggable=true;
+    b.innerHTML='<span class="edMediaThumb">'+(it.kind==="video"?"▶":it.kind==="audio"?"♪":"▦")+'</span>'+
+      "<span><b>"+esc(it.name)+"</b><span>"+esc(it.meta)+"</span></span>";
+    b.onclick=()=>{if(it.kind==="video")edSeek(0);};
+    b.ondragstart=e=>e.dataTransfer.setData("text/plain",it.name);
+    box.appendChild(b);
+  });
+  const title=$("edProjTitle");
+  if(title)title.textContent=($("projName")&&$("projName").value)||"Proyecto sin nombre";
+}
+/* exportación respetando fragmentos */
+edRenderDuo=async function(onProgress){
+  if(!editBlob&&!lastBlobs)throw new Error("No hay video para exportar. Graba un clip o importa un video.");
+  edEnsureSegs();
+  const segs=edSegs.map(s=>({...s})),voiceSegs=edVoiceSegs.map(s=>({...s}));
+  const outDur=edSegDur(segs);
+  const res=$("exRes").value,fps=+$("exFps").value||30;
+  const dims=res==="4k"?{h:[3840,2160],v:[2160,3840]}:{h:[1920,1080],v:[1080,1920]};
+  const mime=pickMime(),ext=mime.includes("mp4")?"mp4":"webm";
+  const mkVid=blob=>new Promise(res2=>{
+    const v=document.createElement("video");v.playsInline=true;v.muted=false;
+    v.src=URL.createObjectURL(blob);v.onloadedmetadata=()=>res2(v);setTimeout(()=>res2(v),1500);
+  });
+  const vH=await mkVid(lastBlobs?lastBlobs.h:editBlob);
+  const vV=await mkVid(lastBlobs?lastBlobs.v:editBlob);
+  vH.currentTime=segs[0].inn;vV.currentTime=segs[0].inn;
+  await new Promise(r=>setTimeout(r,350));
+  let audioTrack=null,musicEl=null,sfxEl=null,voiceGain=null;
+  try{
+    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended")await audioCtx.resume();
+    const dest=audioCtx.createMediaStreamDestination();
+    const cs=vH.captureStream?vH.captureStream():vH.mozCaptureStream();
+    if(cs&&cs.getAudioTracks().length){
+      let node=audioCtx.createMediaStreamSource(new MediaStream([cs.getAudioTracks()[0]]));
+      if($("edNoise").checked){
+        const hp=audioCtx.createBiquadFilter();hp.type="highpass";hp.frequency.value=90;
+        const comp=audioCtx.createDynamicsCompressor();
+        node.connect(hp);hp.connect(comp);node=comp;
+      }
+      voiceGain=audioCtx.createGain();voiceGain.gain.value=+$("edVoiceVol").value/100;
+      node.connect(voiceGain);voiceGain.connect(dest);
+    }
+    const addAudio=(item,volId,fade)=>{
+      if(!item)return null;
+      const el=new Audio(item.url);el.loop=true;el.crossOrigin="anonymous";
+      const src=audioCtx.createMediaElementSource(el);
+      const g=audioCtx.createGain();
+      const vol=+$(volId).value/100,dur=outDur/edSpeed;
+      const fi=fade?Math.max(0,+$("edFadeIn").value||0):0,fo=fade?Math.max(0,+$("edFadeOut").value||0):0;
+      const now=audioCtx.currentTime;
+      g.gain.setValueAtTime(fi>0?0:vol,now);
+      if(fi>0)g.gain.linearRampToValueAtTime(vol,now+fi);
+      if(fo>0&&dur>fo){g.gain.setValueAtTime(vol,now+dur-fo);g.gain.linearRampToValueAtTime(0,now+dur);}
+      src.connect(g);g.connect(dest);
+      return el;
+    };
+    musicEl=addAudio(edMusic,"edMusicVol",true);
+    sfxEl=addAudio(edSfx,"edSfxVol",false);
+    audioTrack=dest.stream.getAudioTracks()[0];
+  }catch(e){audioTrack=null;}
+  const hC=document.createElement("canvas");hC.width=dims.h[0];hC.height=dims.h[1];
+  const vC=document.createElement("canvas");vC.width=dims.v[0];vC.height=dims.v[1];
+  const chunks={h:[],v:[]},recs=[];
+  const mk=(canvas,key,bps)=>{
+    const s=canvas.captureStream(fps);
+    if(audioTrack)s.addTrack(audioTrack.clone());
+    const r=new MediaRecorder(s,{mimeType:mime||undefined,videoBitsPerSecond:bps,audioBitsPerSecond:160000});
+    r.ondataavailable=e=>{if(e.data.size)chunks[key].push(e.data);};
+    r.start(500);recs.push(r);
+  };
+  mk(hC,"h",res==="4k"?28000000:14000000);mk(vC,"v",res==="4k"?22000000:11000000);
+  const subs=parseSubs(0,edDur()),skin=+$("edSkin").value||0;
+  vH.playbackRate=edSpeed;vV.playbackRate=edSpeed;
+  await vH.play().catch(()=>{});await vV.play().catch(()=>{});
+  if(musicEl)musicEl.play().catch(()=>{});
+  if(sfxEl)sfxEl.play().catch(()=>{});
+  edLayers.forEach(l=>{if(l.type==="video"&&l.el){l.el.currentTime=0;l.el.play().catch(()=>{});}});
+  let segIdx=0,accBefore=0,joinAt=-9;
+  await new Promise(resolve=>{
+    (function loop(){
+      const seg=segs[segIdx],t=vH.currentTime;
+      if(t>=seg.out-0.03||vH.ended){
+        segIdx++;accBefore+=seg.out-seg.inn;
+        if(segIdx>=segs.length){vH.pause();vV.pause();resolve();return;}
+        joinAt=performance.now();
+        vH.currentTime=segs[segIdx].inn;vV.currentTime=segs[segIdx].inn;
+        requestAnimationFrame(loop);return;
+      }
+      if(Math.abs(vV.currentTime-t)>0.18)vV.currentTime=t;
+      if(voiceGain){
+        const vs=voiceSegs.find(s=>t>=s.inn&&t<s.out);
+        voiceGain.gain.value=vs?(vs.vol/100)*(+$("edVoiceVol").value/100):0;
+      }
+      const sub=subSegAt(subs,t);
+      const base=frameOpts(lookOpts());
+      if(editFromRecording){base.mirror=false;base.fitBlur=false;base.offX=0;base.offY=0;base.zoom=100;
+        if(textsBaked){base.title="";base.text2="";base.overlay="";}}
+      base.subtitle=sub?sub.text:"";base.subProgress=subProgress(sub,t);
+      base.subSize=+$("subSize").value;base.subStyle=$("subStyle").value;
+      base.subX=+$("subX").value;base.subY=+$("subY").value;base.subTemplate=$("subTemplate").value;
+      const joinP=Math.min(1,(performance.now()-joinAt)/350);
+      const trans=$("edTransition").value;
+      const drawOne=(canvas,vid,fmt)=>{
+        const ctx=canvas.getContext("2d");
+        ctx.save();
+        if(joinP<1&&trans==="deslizar")ctx.translate((1-joinP)*canvas.width*0.35,0);
+        if(joinP<1&&trans==="zoom"){const z=1+(1-joinP)*0.18;
+          ctx.translate(canvas.width/2,canvas.height/2);ctx.scale(z,z);ctx.translate(-canvas.width/2,-canvas.height/2);}
+        drawCover(ctx,vid,canvas.width,canvas.height,base);
+        ctx.restore();
+        if(skin>0){ctx.save();ctx.globalAlpha=skin/100*0.55;ctx.filter="blur(6px) brightness(1.04)";
+          try{ctx.drawImage(canvas,0,0);}catch(e){}ctx.restore();}
+        if(joinP<1&&trans==="fundido"){ctx.save();
+          ctx.fillStyle="rgba(0,0,0,"+(0.55*(1-joinP))+")";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();}
+        edDrawLayers(ctx,canvas.width,canvas.height,fmt);
+      };
+      drawOne(hC,vH,"h");drawOne(vC,vV,"v");
+      const done=accBefore+Math.max(0,t-seg.inn);
+      if(onProgress)onProgress(Math.min(99,Math.max(1,done/outDur*100)));
+      requestAnimationFrame(loop);
+    })();
+  });
+  if(musicEl)musicEl.pause();if(sfxEl)sfxEl.pause();
+  await Promise.all(recs.map(r=>new Promise(res2=>{r.onstop=res2;try{r.stop();}catch(e){res2();}})));
+  const type=mime||"video/webm";
+  return {h:new Blob(chunks.h,{type}),v:new Blob(chunks.v,{type}),ext};
+};
+/* proyectos: guardar fragmentos */
+if(typeof duoCollectState==="function"){
+  const _collect=duoCollectState;
+  duoCollectState=function(){const st=_collect();st.segments=edSegs;st.voiceSegments=edVoiceSegs;
+    st.voiceLinked=edVoiceLinked;return st;};
+  const _apply=duoApplyState;
+  duoApplyState=function(st){_apply(st);
+    if(st.segments&&st.segments.length){edSegs=st.segments;edSegKey=edSourceKey();}
+    if(st.voiceSegments&&st.voiceSegments.length)edVoiceSegs=st.voiceSegments;
+    edVoiceLinked=st.voiceLinked!==false;};
+}
+/* interfaz: menús, herramientas, atajos */
+(function initV32(){
+  document.querySelectorAll(".edMenuBtn").forEach(btn=>{
+    btn.onclick=e=>{e.stopPropagation();
+      const menu=btn.closest(".edMenu"),was=menu.classList.contains("open");
+      document.querySelectorAll(".edMenu").forEach(m=>m.classList.remove("open"));
+      if(!was)menu.classList.add("open");};
+  });
+  document.addEventListener("click",()=>document.querySelectorAll(".edMenu").forEach(m=>m.classList.remove("open")));
+  const showTool=name=>{
+    document.querySelectorAll("#edToolBar button").forEach(b=>b.classList.toggle("active",b.dataset.tool===name));
+    document.querySelectorAll(".toolPane").forEach(p=>p.classList.toggle("active",p.dataset.pane===name));
+    $("edMain").classList.remove("noLeft");
+  };
+  document.querySelectorAll("#edToolBar button").forEach(b=>b.onclick=()=>showTool(b.dataset.tool));
+  const acts={
+    "new":()=>duoNewProject(),
+    "open":()=>{showTool("media");setStatus("Elige un proyecto de la lista y toca Abrir.","ok");},
+    "save":()=>duoSaveProject(false),
+    "import":()=>$("edLoadVideo").click(),
+    "export":()=>openExportModal(),
+    "undo":()=>$("edUndo").click(),
+    "redo":()=>$("edRedo").click(),
+    "split":()=>edSplitAtPlayhead(),
+    "delfrag":()=>edDeleteFragment(),
+    "sepaudio":()=>edSeparateAudio(),
+    "win-files":()=>$("edMain").classList.toggle("noLeft"),
+    "win-details":()=>$("edMain").classList.toggle("noRight"),
+    "win-timeline":()=>$("edTimelineWrap").classList.toggle("hideTl"),
+    "shortcuts":()=>$("edShortcuts").classList.remove("hide")
+  };
+  document.querySelectorAll(".edMenuDrop button").forEach(b=>{
+    b.onclick=e=>{e.stopPropagation();
+      document.querySelectorAll(".edMenu").forEach(m=>m.classList.remove("open"));
+      if(acts[b.dataset.act])acts[b.dataset.act]();};
+  });
+  $("edExportTop").onclick=openExportModal;
+  $("edShortClose").onclick=()=>$("edShortcuts").classList.add("hide");
+  $("edSplit").onclick=edSplitAtPlayhead;
+  $("edDelete").onclick=edDeleteFragment;
+  $("edSepAudio").onclick=edSeparateAudio;
+  $("edSepAudio2").onclick=edSeparateAudio;
+  $("edUndo").onclick=()=>{
+    if(!edUndoStack.length)return;
+    edRedoStack.push(edSegSnapshot());edRestore(edUndoStack.pop());};
+  $("edRedo").onclick=()=>{
+    if(!edRedoStack.length)return;
+    edUndoStack.push(edSegSnapshot());edRestore(edRedoStack.pop());};
+  $("edToStart").onclick=()=>edSeek(0);
+  $("edScrub").oninput=e=>{const d=edOutDur();if(d>0)edSeek(+e.target.value/1000*d);};
+  $("edTlZoom").value=edTlPx;
+  const tlClick=e=>{
+    if(e.target.closest(".edBlock"))return;
+    const lane=$("laneVideo"),rect=lane.getBoundingClientRect();
+    edSeek((e.clientX-rect.left)/edTlPx);
+  };
+  $("edTimeline").addEventListener("pointerdown",tlClick);
+  const drop=$("edDrop");
+  drop.onclick=()=>$("edLoadVideo").click();
+  ["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over");}));
+  ["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over");}));
+  drop.addEventListener("drop",e=>{
+    [...e.dataTransfer.files].forEach(f=>{
+      if(/^video\//.test(f.type))duoUploadClip(f);
+      else if(/^image\//.test(f.type)){const r=new FileReader();
+        r.onload=()=>edAddLayer({type:"image",name:f.name,src:r.result});r.readAsDataURL(f);}
+      else if(/^audio\//.test(f.type)){
+        edMusic={name:f.name,url:URL.createObjectURL(f),el:new Audio(URL.createObjectURL(f))};
+        $("edMusicName").textContent=f.name;edRenderTimeline();}
+    });
+  });
+  $("edTimeline").addEventListener("dragover",e=>e.preventDefault());
+  $("edTimeline").addEventListener("drop",e=>{e.preventDefault();edSeek(0);
+    setStatus("Material en la línea de tiempo. Divide con S y elimina los fragmentos que no quieras.","ok");});
+  document.querySelectorAll("#edShapes button").forEach(b=>b.onclick=()=>{
+    const l=edAddLayer({type:"text",text:b.dataset.shape,name:"Forma "+b.dataset.shape});
+    l.color="#ffd166";edRenderLayers();edRenderInspector();});
+  document.querySelectorAll("#edEffectBtns button").forEach(b=>b.onclick=()=>{
+    const chip=document.querySelector('#filterChips .chip[data-filter="'+b.dataset.fx+'"]');
+    if(chip)chip.click();$("edLut").value=b.dataset.fx;edApplyLookPreview();
+    document.querySelectorAll("#edEffectBtns button").forEach(x=>x.classList.toggle("active",x===b));});
+  document.querySelectorAll("#edTitleTpls button").forEach(b=>b.onclick=()=>{
+    edAddLayer({type:"text",text:b.dataset.tpltitle,name:"Plantilla"});
+    setStatus("Plantilla agregada. Edita el texto en Detalles y arrástrala donde quieras.","ok");});
+  document.addEventListener("keydown",e=>{
+    if(!editorOpen)return;
+    const tag=(e.target.tagName||"").toLowerCase();
+    if(tag==="input"||tag==="textarea"||tag==="select"||e.target.isContentEditable)return;
+    if(e.code==="Space"){e.preventDefault();
+      if($("edVideoH").paused)edPlay();else edPause();}
+    else if(e.key==="s"||e.key==="S"){e.preventDefault();edSplitAtPlayhead();}
+    else if(e.key==="Delete"||e.key==="Backspace"){e.preventDefault();edDeleteFragment();}
+    else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();$("edUndo").click();}
+    else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="y"){e.preventDefault();$("edRedo").click();}
+    else if(e.key==="ArrowLeft")edSeek(edPlayOut-1);
+    else if(e.key==="ArrowRight")edSeek(edPlayOut+1);
+  });
+  const _load=edLoadMonitors;
+  edLoadMonitors=function(){_load();edSegKey="__reset__";edEnsureSegs(true);edPlayOut=0;};
+  const _refresh=edRefreshAll;
+  edRefreshAll=function(){edEnsureSegs();_refresh();edRenderMediaList();};
+})();
+
 </script>
 </body>
 </html>
