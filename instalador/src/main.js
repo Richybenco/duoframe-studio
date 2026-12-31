@@ -1,5 +1,5 @@
 /* DuoFrame Studio EXE 0.5.0: app empaquetada local (offline). Solo el celular usa duoframeapp.com para QR/WebRTC. Auto-update electron-updater GitHub Releases. */
-const { app, BrowserWindow, shell, session, dialog } = require("electron");
+const { app, BrowserWindow, shell, session, dialog, Menu } = require("electron");
 const path = require("path");
 const fs = require("fs");
 
@@ -18,6 +18,7 @@ function createWindow() {
     width: 1440, height: 900, minWidth: 1024, minHeight: 640,
     backgroundColor: "#0b0f14",
     title: "DuoFrame Studio",
+    autoHideMenuBar: true,
     icon: path.join(__dirname, "..", "build", "icon.png"),
     webPreferences: {
       contextIsolation: true,
@@ -30,6 +31,7 @@ function createWindow() {
     if (!isMain || code === -3) return;
     dialog.showMessageBox(win, {
       type: "warning", title: "DuoFrame Studio",
+    autoHideMenuBar: true,
       message: "No pude cargar DuoFrame local.",
       detail: desc || "", buttons: ["Reintentar", "Cerrar"],
     }).then((r) => (r.response === 0 ? win.loadFile(APP_FILE) : app.quit()));
@@ -62,6 +64,7 @@ function setupAutoUpdate(win) {
 }
 
 app.whenReady().then(() => {
+  Menu.setApplicationMenu(null); // menus DuoFrame en espanol dentro de la app, sin File/Edit duplicado
   appDataDir();
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => {
     cb(["media", "mediaKeySystem", "fullscreen", "clipboard-sanitized-write"].includes(permission));
