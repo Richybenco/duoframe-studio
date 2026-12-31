@@ -2009,6 +2009,7 @@ function podcastAudioStream(){
 }
 let __prevLastDraw=0;
 function previewLoop(ts){
+  if(window.__outroPlaying){requestAnimationFrame(previewLoop);return;}
   const __skip=window.__lightMode&&ts&&__prevLastDraw&&ts-__prevLastDraw<66;
   if(!__skip&&!isCam&&(srcVideo.readyState>=2||podcastMode&&podSources.length)){
     __prevLastDraw=ts||performance.now();
@@ -2830,6 +2831,7 @@ $("exportBtn").onclick=async()=>{
       requestAnimationFrame(loop);
     })();
   });
+  if(window.__duo43OutroExport)await window.__duo43OutroExport(hC,vC,true,true,30,null);
   await Promise.all(recs.map(r=>new Promise(res=>{r.onstop=res;try{r.stop();}catch(e){res();}})));
   const type=mime||"video/webm",base="duoframe-editado-"+stamp();
   const blobs={h:new Blob(chunks.h,{type}),v:new Blob(chunks.v,{type})};
@@ -3560,6 +3562,7 @@ async function edRenderDuo(onProgress){
           ctx.save();ctx.fillStyle="rgba(0,0,0,.45)";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();
         }
         edDrawLayers(ctx,canvas.width,canvas.height,fmt);
+        if(window.__duo43Watermark)window.__duo43Watermark(ctx,canvas.width,canvas.height);
       };
       drawOne(hC,vH,"h");drawOne(vC,vV,"v");
       if(onProgress)onProgress(Math.min(99,Math.max(1,(t-start)/(end-start)*100)));
@@ -4566,6 +4569,7 @@ edRenderDuo=async function(onProgress,opts){
     recs.forEach(r=>{try{r.stop();}catch(e){}});
     throw err;
   }
+  if(window.__duo43OutroExport)await window.__duo43OutroExport(hC,vC,wantH,wantV,fps,onProgress);
   if(musicEl)musicEl.pause();if(sfxEl)sfxEl.pause();if(window.__duo33AudioStop)window.__duo33AudioStop();
   await Promise.all(recs.map(r=>new Promise(res2=>{r.onstop=res2;try{r.stop();}catch(e){res2();}})));
   const type=mime||"video/webm";
@@ -8921,7 +8925,7 @@ else build();
 "use strict";
 const $id=id=>document.getElementById(id);
 const SUPPORT_EMAIL="soporte@duoframeapp.com";
-const VERSION="v4.2";
+const VERSION="v4.3";
 let selectedType="Error";
 let lastTicketId="";
 
@@ -9125,6 +9129,267 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 else build();
 })();
 
+</script>
+<script>
+/* DuoFrame v4.3 — Outro animado con logo al final del video.
+   Gratis: outro DuoFrame opcional (activado por defecto) + marca pequeña opcional.
+   Pro: quitarlo o usar logo y texto propios. Se hornea al detener la
+   grabación y al final de la exportación del Editor, en 16:9 y 9:16. */
+(function(){
+"use strict";
+const $id=id=>document.getElementById(id);
+const LS="duoframe_outro";
+const DUR=1800;
+const DEF={on:true,title:"DuoFrame Studio",sub:"Una toma. Dos formatos.",logo:""};
+let cfg={...DEF};
+try{cfg={...DEF,...JSON.parse(localStorage.getItem(LS)||"{}")};}catch(e){}
+function save(){try{localStorage.setItem(LS,JSON.stringify(cfg));}catch(e){}}
+function isPro(){try{return !!(window.DuoFrameLicense&&window.DuoFrameLicense.isPro());}catch(e){return false;}}
+function enabled(){return cfg.on!==false;}
+const brandLogo=new Image();brandLogo.src="assets/logo-duoframe.webp";
+let customLogo=null;
+function loadCustom(){customLogo=null;
+  if(cfg.logo){const im=new Image();im.onload=()=>{customLogo=im;};im.src=cfg.logo;}}
+loadCustom();
+function logoImg(){return (isPro()&&customLogo)?customLogo:brandLogo;}
+function title(){return isPro()?(cfg.title||DEF.title):DEF.title;}
+function sub(){return isPro()?(cfg.sub||DEF.sub):DEF.sub;}
+
+const clamp01=x=>Math.min(1,Math.max(0,x));
+const easeOut=x=>1-Math.pow(1-x,3);
+const easeBack=x=>{const c=1.70158;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2);};
+function rr(ctx,x,y,w,h,r){ctx.beginPath();
+  ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+
+/* Dibuja un cuadro del outro. t: 0..1 en 1.8s. Sirve 16:9 y 9:16. */
+function drawOutro(ctx,w,h,t){
+  const vert=h>w, u=Math.min(w,h);
+  const g=ctx.createRadialGradient(w/2,h*0.42,u*0.1,w/2,h/2,Math.max(w,h)*0.75);
+  g.addColorStop(0,"#123a4a");g.addColorStop(0.55,"#0a2233");g.addColorStop(1,"#050f1a");
+  ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  /* resplandor teal que crece con el logo */
+  const glow=easeOut(clamp01((t-0.25)/0.45));
+  if(glow>0){const rg=ctx.createRadialGradient(w/2,h*0.42,0,w/2,h*0.42,u*0.62);
+    rg.addColorStop(0,"rgba(0,201,183,"+(0.34*glow)+")");
+    rg.addColorStop(1,"rgba(0,201,183,0)");
+    ctx.fillStyle=rg;ctx.fillRect(0,0,w,h);}
+  /* dos marcos que se juntan: horizontal desde la izquierda, vertical desde la derecha */
+  const slide=easeOut(clamp01(t/0.45));
+  const cx=w/2, cy=h*(vert?0.40:0.42);
+  const fw=u*0.52, fh=fw*9/16, vw=fh, vh=fw;
+  const off=(1-slide)*w*0.42, fadeF=clamp01(t/0.2);
+  ctx.save();ctx.globalAlpha=fadeF;ctx.lineWidth=Math.max(3,u*0.012);
+  ctx.strokeStyle="rgba(0,201,183,0.95)";ctx.shadowColor="rgba(0,201,183,.8)";
+  ctx.shadowBlur=u*0.03*glow;
+  rr(ctx,cx-fw/2-off,cy-fh/2,fw,fh,u*0.035);ctx.stroke();
+  ctx.strokeStyle="rgba(255,255,255,0.92)";ctx.shadowColor="rgba(255,255,255,.55)";
+  rr(ctx,cx-vw/2+off,cy-vh/2,vw,vh,u*0.035);ctx.stroke();
+  ctx.restore();
+  /* logo que entra con escala y brillo */
+  const lp=clamp01((t-0.30)/0.40), ls=Math.max(0.01,easeBack(lp));
+  const img=logoImg(), size=u*0.34*ls;
+  if(lp>0&&img&&img.complete&&img.naturalWidth){
+    ctx.save();ctx.globalAlpha=clamp01(lp*1.6);
+    ctx.shadowColor="rgba(0,229,204,"+(0.85*glow)+")";ctx.shadowBlur=u*0.07*glow;
+    ctx.drawImage(img,cx-size/2,cy-size/2,size,size);
+    ctx.restore();
+  }
+  /* texto que sube y aparece */
+  const tp=easeOut(clamp01((t-0.52)/0.30));
+  if(tp>0){
+    ctx.save();ctx.globalAlpha=tp;ctx.textAlign="center";ctx.textBaseline="middle";
+    const ty=cy+u*(vert?0.34:0.30)+(1-tp)*u*0.05;
+    ctx.fillStyle="#ffffff";
+    ctx.font="800 "+Math.round(u*(vert?0.085:0.075))+"px system-ui,-apple-system,Segoe UI,Roboto,sans-serif";
+    ctx.fillText(title(),cx,ty);
+    ctx.fillStyle="rgba(160,230,220,0.95)";
+    ctx.font="600 "+Math.round(u*(vert?0.052:0.046))+"px system-ui,-apple-system,Segoe UI,Roboto,sans-serif";
+    ctx.fillText(sub(),cx,ty+u*0.105);
+    ctx.restore();
+  }
+  /* fundido final a negro */
+  const fo=clamp01((t-0.86)/0.14);
+  if(fo>0){ctx.fillStyle="rgba(0,0,0,"+fo+")";ctx.fillRect(0,0,w,h);}
+}
+function drawWatermark(ctx,w,h){
+  if(isPro()||localStorage.getItem("duoframe_watermark")!=="1")return;
+  const u=Math.min(w,h);ctx.save();
+  ctx.globalAlpha=0.75;ctx.textAlign="right";ctx.textBaseline="bottom";
+  ctx.font="700 "+Math.round(u*0.032)+"px system-ui,sans-serif";
+  ctx.shadowColor="rgba(0,0,0,.6)";ctx.shadowBlur=6;ctx.fillStyle="#fff";
+  ctx.fillText("DuoFrame",w-u*0.03,h-u*0.025);ctx.restore();
+}
+/* Anima el outro sobre lienzos dados (grabación o exportación). */
+function playOutro(canvases){
+  return new Promise(resolve=>{
+    const t0=performance.now();
+    (function frame(now){
+      const t=clamp01(((now||performance.now())-t0)/DUR);
+      canvases.forEach(c=>{if(c)drawOutro(c.getContext("2d"),c.width,c.height,t);});
+      if(t<1)requestAnimationFrame(frame);else resolve();
+    })(performance.now());
+  });
+}
+/* Exportación del Editor: cuadros de outro tras el contenido. */
+window.__duo43OutroExport=async function(hC,vC,wantH,wantV,fps,onProgress){
+  if(!enabled())return;
+  const list=[];if(wantH)list.push(hC);if(wantV)list.push(vC);
+  if(onProgress)onProgress(99,{outro:true});
+  await playOutro(list);
+};
+/* Grabación: al detener, primero se hornea el outro en ambos formatos. */
+let outroBusy=false;
+function wrapStop(){
+  if(typeof stopRecording!=="function"||stopRecording.__v43)return;
+  const orig=stopRecording;
+  const wrapped=async function(){
+    if(outroBusy)return;
+    if(typeof recording!=="undefined"&&recording&&enabled()){
+      outroBusy=true;
+      try{
+        if(typeof paused!=="undefined"&&paused&&typeof recorders!=="undefined")
+          recorders.forEach(r=>{try{r.resume();}catch(e){}});
+        window.__outroPlaying=true;
+        if(typeof setStatus==="function")setStatus("✦ Cerrando con tu outro animado…","ok");
+        await playOutro([$id("hPrev"),$id("vPrev")]);
+      }catch(e){}
+      window.__outroPlaying=false;outroBusy=false;
+    }
+    return orig.apply(this,arguments);
+  };
+  wrapped.__v43=true;stopRecording=wrapped;
+}
+
+/* ---------- Interfaz: botón Outro en Grabar y Editor + panel ---------- */
+function refreshBtns(){
+  document.querySelectorAll(".v43OutroBtn").forEach(b=>{
+    b.textContent="✦ Outro"+(enabled()?"":" (apagado)");
+    b.classList.toggle("off",!enabled());});
+  const sw=$id("v43On");if(sw)sw.checked=enabled();
+  const pro=isPro();
+  ["v43Title","v43Sub","v43LogoFile","v43LogoClear"].forEach(id=>{
+    const el=$id(id);if(el)el.disabled=!pro;});
+  const note=$id("v43ProNote");
+  if(note)note.style.display=pro?"none":"block";
+}
+function preview(){
+  const h=$id("v43PrevH"),v=$id("v43PrevV");if(!h||!v)return;
+  playOutro([h,v]);
+}
+function openPanel(){
+  const m=$id("v43Modal");if(!m)return;
+  $id("v43Title").value=cfg.title||DEF.title;
+  $id("v43Sub").value=cfg.sub||DEF.sub;
+  refreshBtns();m.classList.add("open");preview();
+}
+function build(){
+  const ver=document.querySelector(".ver");if(ver)ver.textContent="v4.3 prototipo";
+  document.querySelectorAll("*").forEach(el=>{
+    if(el.children.length===0&&/v4\.2 prototipo/.test(el.textContent))
+      el.textContent=el.textContent.replace(/v4\.2/,"v4.3");});
+  if($id("v43Modal")){refreshBtns();return;}
+  const style=document.createElement("style");
+  style.textContent=
+   ".v43OutroBtn{border-radius:999px;font-weight:800}"+
+   ".v43OutroBtn.off{opacity:.55}"+
+   "#edOutroBtn{background:#123a4a;color:#bff3ec;border:1px solid #00c9b7;border-radius:7px;padding:7px 14px;margin-left:8px;font-weight:800;cursor:pointer}"+
+   "#v43Modal{position:fixed;inset:0;background:rgba(3,12,20,.72);display:none;align-items:center;justify-content:center;z-index:21000;padding:16px}"+
+   "#v43Modal.open{display:flex}"+
+   ".v43Card{background:#0d2233;color:#eaf6f4;border:1px solid rgba(0,201,183,.45);border-radius:18px;max-width:620px;width:100%;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.55);max-height:92vh;overflow:auto}"+
+   ".v43Card h2{margin:0 0 4px;font-size:22px}.v43Card p{color:#a9c8c4;margin:0 0 14px}"+
+   ".v43Previews{display:flex;gap:14px;align-items:flex-end;justify-content:center;margin:10px 0 16px}"+
+   ".v43Previews figure{margin:0;text-align:center;color:#8fb8b2;font-size:12px}"+
+   "#v43PrevH{width:320px;max-width:58vw;aspect-ratio:16/9;border-radius:10px;background:#050f1a}"+
+   "#v43PrevV{height:180px;aspect-ratio:9/16;border-radius:10px;background:#050f1a}"+
+   ".v43Row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.09)}"+
+   ".v43Card label{font-weight:700}.v43Card input[type=text]{width:100%;padding:10px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:#081826;color:#fff;margin:4px 0 10px}"+
+   ".v43Card input:disabled{opacity:.45}"+
+   ".v43Switch{position:relative;width:54px;height:30px;flex:none}.v43Switch input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:2}"+
+   ".v43Switch i{position:absolute;inset:0;background:#5a6b72;border-radius:999px;transition:.2s}"+
+   ".v43Switch i:before{content:'';position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}"+
+   ".v43Switch input:checked+i{background:#00c9b7}.v43Switch input:checked+i:before{left:27px}"+
+   ".v43Btns{display:flex;gap:10px;margin-top:14px}.v43Btns button{flex:1;padding:12px;border-radius:10px;border:0;font-weight:900;cursor:pointer}"+
+   ".v43Acc{background:#00c9b7;color:#06231f}.v43Ghost{background:transparent;color:#bff3ec;border:1px solid rgba(0,201,183,.6)!important}"+
+   "#v43ProNote{background:rgba(0,201,183,.12);border:1px solid rgba(0,201,183,.4);padding:10px;border-radius:10px;color:#c9f2ec}";
+  document.head.appendChild(style);
+
+  const modal=document.createElement("div");modal.id="v43Modal";
+  modal.innerHTML=
+   '<div class="v43Card" role="dialog" aria-modal="true" aria-label="Outro animado DuoFrame">'+
+   '<h2>✦ Outro animado</h2>'+
+   '<p>Al final de tu video, los dos marcos se juntan y aparece el logo con brillo. '+
+   'Dura 1.8 segundos y sale en horizontal y vertical.</p>'+
+   '<div class="v43Previews"><figure><canvas id="v43PrevH" width="640" height="360"></canvas><figcaption>16:9</figcaption></figure>'+
+   '<figure><canvas id="v43PrevV" width="360" height="640"></canvas><figcaption>9:16</figcaption></figure></div>'+
+   '<div class="v43Row"><label for="v43On">Outro al final del video</label>'+
+   '<span class="v43Switch"><input type="checkbox" id="v43On"><i></i></span></div>'+
+   '<div id="v43ProNote">En Gratis el outro lleva el logo DuoFrame y la marca pequeña es opcional. '+
+   'Con <b>Pro</b> puedes quitarlo o poner <b>tu logo y tu texto</b>.</div>'+
+   '<label for="v43Title">Tu texto principal (Pro)</label>'+
+   '<input type="text" id="v43Title" maxlength="40" placeholder="Tu canal o tu marca">'+
+   '<label for="v43Sub">Tu texto secundario (Pro)</label>'+
+   '<input type="text" id="v43Sub" maxlength="60" placeholder="Tu frase o tu usuario">'+
+   '<label for="v43LogoFile">Tu logo (Pro, PNG o JPG)</label><br>'+
+   '<input type="file" id="v43LogoFile" accept="image/*"> '+
+   '<button type="button" class="v43Ghost" id="v43LogoClear" style="padding:8px 12px;border-radius:9px">Quitar mi logo</button>'+
+   '<div class="v43Btns"><button type="button" class="v43Ghost" id="v43Preview">▶ Ver animación</button>'+
+   '<button type="button" class="v43Acc" id="v43Close">Listo</button></div></div>';
+  document.body.appendChild(modal);
+
+  const recBtn=$id("recBtn");
+  if(recBtn&&recBtn.parentNode){
+    const b=document.createElement("button");b.type="button";
+    b.className="v43OutroBtn";b.id="v43OutroBtn";
+    b.title="Outro animado con logo al final del video";
+    b.onclick=openPanel;
+    const mirror=$id("mirrorBtn");
+    if(mirror&&mirror.parentNode===recBtn.parentNode)mirror.parentNode.insertBefore(b,mirror.nextSibling);
+    else recBtn.parentNode.appendChild(b);
+  }
+  const exp=$id("edExportTop");
+  if(exp&&exp.parentNode){
+    const b=document.createElement("button");b.type="button";
+    b.className="v43OutroBtn";b.id="edOutroBtn";
+    b.title="Outro animado con logo al final del video";
+    b.onclick=openPanel;
+    exp.parentNode.insertBefore(b,exp);
+  }
+  $id("v43On").onchange=e=>{cfg.on=e.target.checked;save();refreshBtns();};
+  $id("v43Title").oninput=e=>{cfg.title=e.target.value;save();};
+  $id("v43Sub").oninput=e=>{cfg.sub=e.target.value;save();};
+  $id("v43Preview").onclick=preview;
+  $id("v43Close").onclick=()=>modal.classList.remove("open");
+  modal.addEventListener("click",e=>{if(e.target===modal)modal.classList.remove("open");});
+  $id("v43LogoClear").onclick=()=>{cfg.logo="";save();loadCustom();preview();};
+  $id("v43LogoFile").onchange=e=>{
+    const f=e.target.files&&e.target.files[0];if(!f)return;
+    const rd=new FileReader();
+    rd.onload=()=>{
+      const im=new Image();
+      im.onload=()=>{
+        const c=document.createElement("canvas");
+        const sc=Math.min(1,512/Math.max(im.naturalWidth,im.naturalHeight));
+        c.width=Math.max(1,Math.round(im.naturalWidth*sc));
+        c.height=Math.max(1,Math.round(im.naturalHeight*sc));
+        c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+        cfg.logo=c.toDataURL("image/png");save();loadCustom();
+        setTimeout(preview,60);
+      };
+      im.src=rd.result;
+    };
+    rd.readAsDataURL(f);
+  };
+  wrapStop();refreshBtns();
+  /* si el plan cambia (trial/licencia), refrescar candados Pro */
+  setInterval(refreshBtns,4000);
+}
+window.__duo43Watermark=drawWatermark;
+window.DuoFrameOutro={draw:drawOutro,play:playOutro,enabled,
+  get config(){return {...cfg};},open:openPanel};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);
+else build();
+})();
 </script>
 </body>
 </html>
