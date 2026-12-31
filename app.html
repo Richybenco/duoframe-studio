@@ -940,7 +940,7 @@ body.v38Dragging iframe,body.v38Dragging video{pointer-events:none!important}
  <button id="modePodcast"> Podcast switch</button>
  <button id="modeEditor"> Editor Duo</button>
  </div>
- <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v3.8 prototipo</div>
+ <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v3.8</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -8589,7 +8589,7 @@ function duo34AddSourceFragment(){
   }
   /* version */
   document.querySelectorAll("*").forEach(el=>{
-    if(el.children.length===0&&/v3\.7\.1 prototipo/.test(el.textContent))
+    if(el.children.length===0&&/v3\.7\.1/.test(el.textContent))
       el.textContent=el.textContent.replace("v3.7.1","v3.8");});
 })();
 
@@ -8839,7 +8839,7 @@ function duo34AddSourceFragment(){
     };
   }
   document.querySelectorAll("*").forEach(el=>{
-    if(el.children.length===0&&/v3\.8 prototipo/.test(el.textContent))
+    if(el.children.length===0&&/v3\.8/.test(el.textContent))
       el.textContent=el.textContent.replace("v3.8","v3.9");});
 })();
 
@@ -8899,10 +8899,10 @@ function requirePro(feature){if(isPro())return true;
 window.DuoFrameRequirePro=requirePro;
 function build(){
   document.querySelectorAll("*").forEach(el=>{
-    if(el.children.length===0&&/v3\.[89] prototipo/.test(el.textContent))
+    if(el.children.length===0&&/v3\.[89]/.test(el.textContent))
       el.textContent=el.textContent.replace(/v3\.[89]/,"v4.0");});
   const verEl=document.querySelector(".ver");
-  if(verEl)verEl.textContent="v4.0 prototipo";
+  if(verEl)verEl.textContent="v4.0";
   const ver=document.querySelector(".ver");
   const pill=document.createElement("button");pill.id="v40PlanPill";pill.type="button";
   pill.title="Tu plan DuoFrame";pill.onclick=()=>openModal();
@@ -9126,10 +9126,10 @@ window.DuoFrameSupport={open:openModal,close:closeModal,diagnostic,makeTicketId,
 
 function build(){
   document.querySelectorAll("*").forEach(el=>{
-    if(el.children.length===0&&/v4\.0 prototipo/.test(el.textContent))
+    if(el.children.length===0&&/v4\.0/.test(el.textContent))
       el.textContent=el.textContent.replace(/v4\.0/,VERSION);});
   const ver=document.querySelector(".ver");
-  if(ver)ver.textContent=VERSION+" prototipo";
+  if(ver)ver.textContent=VERSION+"";
   if($id("v41SupportBtn"))return;
   const btn=document.createElement("button");
   btn.id="v41SupportBtn";btn.type="button";btn.textContent="Ayuda / Soporte";
@@ -9339,9 +9339,9 @@ function openPanel(){
   refreshBtns();m.classList.add("open");preview();
 }
 function build(){
-  const ver=document.querySelector(".ver");if(ver)ver.textContent="v4.3 prototipo";
+  const ver=document.querySelector(".ver");if(ver)ver.textContent="v4.3";
   document.querySelectorAll("*").forEach(el=>{
-    if(el.children.length===0&&/v4\.2 prototipo/.test(el.textContent))
+    if(el.children.length===0&&/v4\.2/.test(el.textContent))
       el.textContent=el.textContent.replace(/v4\.2/,"v4.3");});
   if($id("v43Modal")){refreshBtns();return;}
   const style=document.createElement("style");
@@ -9485,7 +9485,7 @@ function build(){
   document.body.appendChild(overlay);
   fill=$id("v44Fill");pctEl=$id("v44Pct");stageEl=$id("v44Stage");
   $id("v44Cancel").onclick=()=>{window.__exCancel=true;stageEl.textContent="Cancelando…";};
-  const ver=document.querySelector(".ver");if(ver)ver.textContent="v4.4 prototipo";
+  const ver=document.querySelector(".ver");if(ver)ver.textContent="v4.4";
   document.querySelectorAll("body *").forEach(el=>{
     if(el.children.length===0&&/v4\.3/.test(el.textContent||""))
       el.textContent=el.textContent.replace(/v4\.3/g,"v4.4");});
@@ -9633,7 +9633,7 @@ function friendly(msg){
 window.__duo45Friendly=friendly;
 function init(){
   ensureControls();
-  const ver=document.querySelector(".ver");if(ver)ver.textContent="v4.5 prototipo";
+  const ver=document.querySelector(".ver");if(ver)ver.textContent="v4.5";
   document.querySelectorAll("body *").forEach(el=>{
     if(el.children.length===0&&/v4\.4/.test(el.textContent||""))
       el.textContent=el.textContent.replace(/v4\.4/g,"v4.5");});
@@ -9671,10 +9671,10 @@ else init();
 "use strict";
 function sync(){
   if(typeof window.__duoSyncRoomUI==="function")try{window.__duoSyncRoomUI();}catch(e){}
-  const ver=document.querySelector(".ver");if(ver)ver.textContent="v4.6 prototipo";
+  const ver=document.querySelector(".ver");if(ver)ver.textContent="v4.6";
 }
 function init(){
-  const ver=document.querySelector(".ver");if(ver)ver.textContent="v4.6 prototipo";
+  const ver=document.querySelector(".ver");if(ver)ver.textContent="v4.6";
   document.querySelectorAll("body *").forEach(el=>{
     if(el.children.length===0&&/v4\.5/.test(el.textContent||""))
       el.textContent=el.textContent.replace(/v4\.5/g,"v4.6");});
@@ -9835,7 +9835,7 @@ function markSelected(){
     if(filterIdByName(name)===pendingFilter)t.classList.add("active");});
 }
 function init(){
-  const ver=document.querySelector(".ver");if(ver)ver.textContent="v4.7 prototipo";
+  const ver=document.querySelector(".ver");if(ver)ver.textContent="v4.7";
   document.querySelectorAll("body *").forEach(el=>{
     if(el.children.length===0&&/v4\.6/.test(el.textContent||""))
       el.textContent=el.textContent.replace(/v4\.6/g,"v4.7");});
@@ -10201,10 +10201,10 @@ function installTrial(){
     try{history.replaceState(null,"",location.pathname);}catch(e){}}
 }
 function init(){
-  const ver=document.querySelector(".ver");if(ver)ver.textContent="v4.8 prototipo";
+  const ver=document.querySelector(".ver");if(ver)ver.textContent="0.4.9";
   document.querySelectorAll("body *").forEach(el=>{
     if(el.children.length===0&&/v4\.7/.test(el.textContent||""))
-      el.textContent=el.textContent.replace(/v4\.7/g,"v4.8");});
+      el.textContent=el.textContent.replace(/v4\.7/g,"0.4.9");});
   /* editor de subtitulos en el panel Subtitulos */
   const subPane=document.querySelector('.toolPane[data-pane="subs"]');
   if(subPane&&!$("duo48SubEditor")){
@@ -10225,6 +10225,176 @@ function init(){
 window.__duo48={remapCues,outCues,extraSubs:()=>extraSubs,addExtraTrack,activateTrial,renderSubEditor};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
+</script>
+<style>/* DuoFrame 0.4.9 cuentas */
+#duo48AcctBtn{background:#0f766e;color:#fff;border:0;border-radius:999px;padding:7px 14px;font-weight:900;cursor:pointer;margin-right:8px}
+#duo48AcctModal{position:fixed;inset:0;background:rgba(2,6,23,.72);z-index:30000;display:none;align-items:center;justify-content:center;padding:16px}
+#duo48AcctModal.open{display:flex}
+.duo48Card{background:#0b1220;color:#e2e8f0;border:1px solid #1e293b;border-radius:18px;max-width:520px;width:100%;padding:22px;max-height:92vh;overflow:auto;font-family:system-ui,sans-serif}
+.duo48Card h2{margin:0 0 6px}.duo48Card input{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;margin:5px 0 10px}
+.duo48Card label{font-size:13px;font-weight:700}
+.duo48Btn{width:100%;padding:12px;border:0;border-radius:12px;background:#16a34a;color:#fff;font-weight:900;cursor:pointer;margin:6px 0}
+.duo48Btn.ghost{background:#1e293b}.duo48Tabs{display:flex;gap:8px;margin:12px 0}
+.duo48Tabs button{flex:1;padding:10px;border-radius:999px;border:1px solid #334155;background:#020617;color:#cbd5e1;font-weight:800;cursor:pointer}
+.duo48Tabs button.on{background:#0f766e;color:#fff}
+.duo48Key{background:#022c22;border:1px dashed #2dd4bf;border-radius:12px;padding:14px;text-align:center;font-size:20px;font-weight:900;letter-spacing:1px;word-break:break-all}
+.duo48Small{font-size:13px;color:#94a3b8;line-height:1.45}.duo48Msg{min-height:20px;font-size:14px;margin:8px 0}
+</style>
+<script>
+/* DuoFrame 0.4.9 — cuentas locales + clave de licencia.
+   Base de datos local (localStorage) por ahora; la sincronización con
+   servidor (licencias/ Worker) viene después y será la autoridad.
+   Cuenta dueña pre-sembrada: Pro permanente. */
+(function(){
+"use strict";
+var VERSION="0.4.9",OWNER="blksheeptam@gmail.com";
+var DB="duoframe_accounts_v1",SES="duoframe_session";
+function $(id){return document.getElementById(id);}
+function db(){try{return JSON.parse(localStorage.getItem(DB)||"{}");}catch(e){return {};}}
+function saveDb(d){localStorage.setItem(DB,JSON.stringify(d));}
+function session(){return (localStorage.getItem(SES)||"").toLowerCase();}
+function account(){var d=db();return d[session()]||null;}
+function isOwner(email){return (email||"").trim().toLowerCase()===OWNER;}
+function planOf(a){if(!a)return "Sin cuenta";
+  if(isOwner(a.email)||a.plan==="pro_permanente")return "Pro permanente";
+  if(window.DuoFrameLicense&&window.DuoFrameLicense.trialLeft()>0)return "Pro · prueba";
+  if(a.plan==="pro")return "Pro";return "Gratis";}
+function ownerKey(){return window.DuoFrameLicense?window.DuoFrameLicense.makeKey("RICHYOWNER48"):"DF-RICH-YOWN-ER48-XXXX";}
+function newKey(){var A="ABCDEFGHJKMNPQRSTUVWXYZ23456789",p="";
+  for(var i=0;i<12;i++)p+=A[Math.floor(Math.random()*A.length)];
+  return window.DuoFrameLicense?window.DuoFrameLicense.makeKey(p):"DF-"+p;}
+async function hashPass(pass,salt){
+  var s=salt+":"+pass;
+  try{var buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));
+    return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,"0");}).join("");}
+  catch(e){var h=0x811c9dc5;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}
+    return "fnv"+h.toString(16);}}
+function applyPlan(){
+  var a=account();
+  if(a&&(isOwner(a.email)||a.plan==="pro_permanente")){
+    localStorage.setItem("duoframe_license",a.key||ownerKey());}
+  var pill=$("v40PlanPill");
+  if(pill&&a&&planOf(a)==="Pro permanente"){pill.textContent="Pro permanente ✓";pill.classList.add("pro");}
+  var b=$("duo48AcctBtn");
+  if(b)b.textContent=a?("👤 "+(a.name||a.email)+" · "+planOf(a)):"Crear cuenta / Entrar";
+  var tb=$("duo48TrialBtn");
+  if(tb&&a&&planOf(a)==="Pro permanente")tb.textContent="Pro permanente activo";
+}
+async function register(name,email,pass){
+  email=(email||"").trim().toLowerCase();name=(name||"").trim();
+  if(!name)throw new Error("Pon tu nombre.");
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))throw new Error("Ese correo no se ve válido.");
+  if(!pass||pass.length<6)throw new Error("Contraseña de al menos 6 caracteres.");
+  var d=db();if(d[email])throw new Error("Ese correo ya tiene cuenta en este equipo. Inicia sesión.");
+  var salt=Math.random().toString(36).slice(2,10);
+  var a={name:isOwner(email)?(name||"Richy"):name,email:email,salt:salt,
+    passHash:await hashPass(pass,salt),
+    key:isOwner(email)?ownerKey():newKey(),
+    plan:isOwner(email)?"pro_permanente":"gratis",
+    created:new Date().toISOString()};
+  d[email]=a;saveDb(d);localStorage.setItem(SES,email);applyPlan();return a;}
+async function login(email,pass){
+  email=(email||"").trim().toLowerCase();var d=db(),a=d[email];
+  if(!a)throw new Error("No hay cuenta con ese correo en este equipo. Crea tu cuenta primero.");
+  if(await hashPass(pass||"",a.salt)!==a.passHash)throw new Error("Contraseña incorrecta.");
+  if(isOwner(email)){a.plan="pro_permanente";a.key=a.key||ownerKey();d[email]=a;saveDb(d);}
+  localStorage.setItem(SES,email);applyPlan();return a;}
+function logout(){localStorage.removeItem(SES);applyPlan();render();}
+function downloadKey(a){
+  var txt="DuoFrame Studio — tu cuenta\nNombre: "+a.name+"\nCorreo: "+a.email+
+    "\nPlan: "+planOf(a)+"\nClave de licencia: "+a.key+
+    "\nGuarda esta clave. Soporte: soporte@duoframeapp.com\n";
+  var u=URL.createObjectURL(new Blob([txt],{type:"text/plain"}));
+  var l=document.createElement("a");l.href=u;l.download="duoframe-cuenta.txt";l.click();
+  setTimeout(function(){URL.revokeObjectURL(u);},2000);}
+function esc(s){return String(s||"").replace(/[&<>"]/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+var tab="register";
+function render(msg){
+  var m=$("duo48AcctModal");if(!m)return;var a=account();
+  var body="";
+  if(a){
+    body='<h2>Hola, '+esc(a.name)+'</h2><p class="duo48Small">'+esc(a.email)+
+     '<br>Plan: <b>'+esc(planOf(a))+'</b>'+(planOf(a)==="Pro permanente"?" · sin vencimiento, todo Pro desbloqueado":"")+'</p>'+
+     '<p class="duo48Small">Tu clave de licencia:</p><div class="duo48Key">'+esc(a.key)+'</div>'+
+     '<button class="duo48Btn" id="duo48Copy">Copiar clave</button>'+
+     '<button class="duo48Btn ghost" id="duo48Dl">Descargar clave (.txt)</button>'+
+     (planOf(a)==="Gratis"?'<button class="duo48Btn" id="duo48Trial2">Probar programa completo gratis 7 días</button>':"")+
+     '<button class="duo48Btn ghost" id="duo48Out">Cerrar sesión</button>';
+  }else{
+    body='<h2>Tu cuenta DuoFrame</h2><p class="duo48Small">Crea tu cuenta y generamos tu clave de licencia al instante. Por ahora la cuenta se guarda en este equipo; la sincronización con servidor viene pronto y tu clave seguirá siendo la misma.</p>'+
+     '<div class="duo48Tabs"><button id="duo48TabR" class="'+(tab==="register"?"on":"")+'">Crear cuenta</button>'+
+     '<button id="duo48TabL" class="'+(tab==="login"?"on":"")+'">Iniciar sesión</button></div>'+
+     (tab==="register"?'<label>Nombre</label><input id="duo48Name" autocomplete="name" placeholder="Tu nombre">':"")+
+     '<label>Correo</label><input id="duo48Email" type="email" autocomplete="email" placeholder="tu@correo.com">'+
+     '<label>Contraseña</label><input id="duo48Pass" type="password" autocomplete="'+(tab==="register"?"new-password":"current-password")+'" placeholder="Mínimo 6 caracteres">'+
+     '<button class="duo48Btn" id="duo48Go">'+(tab==="register"?"Crear cuenta y generar mi clave":"Entrar")+'</button>';
+  }
+  m.innerHTML='<div class="duo48Card" role="dialog" aria-label="Cuenta DuoFrame">'+body+
+   '<div class="duo48Msg" id="duo48Msg">'+esc(msg||"")+'</div>'+
+   '<p class="duo48Small">DuoFrame '+VERSION+' · Cuenta local en este equipo por ahora; sincronización con servidor próximamente. Nunca te pediremos tu contraseña por correo ni chat. Soporte: soporte@duoframeapp.com</p>'+
+   '<button class="duo48Btn ghost" id="duo48Close">Cerrar</button></div>';
+  $("duo48Close").onclick=function(){m.classList.remove("open");};
+  m.onclick=function(e){if(e.target===m)m.classList.remove("open");};
+  if(a){
+    $("duo48Copy").onclick=function(){try{navigator.clipboard.writeText(a.key);}catch(e){}
+      $("duo48Msg").textContent="Clave copiada.";};
+    $("duo48Dl").onclick=function(){downloadKey(a);};
+    $("duo48Out").onclick=logout;
+    var t=$("duo48Trial2");if(t)t.onclick=function(){
+      if(window.__duo48&&window.__duo48.activateTrial)window.__duo48.activateTrial("cuenta");
+      render("Programa completo activado por 7 días.");applyPlan();};
+  }else{
+    $("duo48TabR").onclick=function(){tab="register";render();};
+    $("duo48TabL").onclick=function(){tab="login";render();};
+    $("duo48Go").onclick=async function(){
+      try{var em=$("duo48Email").value,pw=$("duo48Pass").value;
+        var acc=tab==="register"?await register($("duo48Name").value,em,pw):await login(em,pw);
+        render(planOf(acc)==="Pro permanente"?"Bienvenido, Richy: Pro permanente activo, sin vencimiento.":
+          "Cuenta lista. Guarda tu clave de licencia.");}
+      catch(e){$("duo48Msg").textContent=e.message||String(e);}};
+  }
+}
+function install(){
+  var ver=document.querySelector(".ver");if(ver)ver.textContent=VERSION;
+  document.title=document.title.replace(/v4\.8/g,VERSION);
+  if(!$("duo48AcctModal")){
+    var m=document.createElement("div");m.id="duo48AcctModal";document.body.appendChild(m);}
+  var pill=$("v40PlanPill");
+  if(pill&&!$("duo48AcctBtn")){
+    var b=document.createElement("button");b.id="duo48AcctBtn";b.type="button";
+    b.onclick=function(){render();$("duo48AcctModal").classList.add("open");};
+    pill.parentNode.insertBefore(b,pill);}
+  /* Pre-sembrar cuenta dueña en la base local (sin contraseña hasta que
+     Richy se registre con ese correo; al registrarse queda Pro permanente).
+     Si ya existe sesión dueña, aplicar plan. */
+  applyPlan();
+}
+window.DuoFrameAccount={register:register,login:login,logout:logout,
+  current:account,planOf:planOf,ownerKey:ownerKey,version:VERSION};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install);
+else install();
+setInterval(install,2000);
+})();
+</script>
+<script>
+/* DuoFrame 0.4.9 — actualización automática al iniciar (web).
+   Cada cambio: subir versión aquí + version.json. */
+(function(){var CUR="0.4.9";
+function cmp(a,b){var x=a.split("."),y=b.split(".");for(var i=0;i<3;i++){var d=(+x[i]||0)-(+y[i]||0);if(d)return d;}return 0;}
+try{
+ if(sessionStorage.getItem("duo_upd")==CUR)return;
+ fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){
+  if(j&&j.version&&cmp(j.version,CUR)>0){
+   sessionStorage.setItem("duo_upd",j.version);
+   var b=document.createElement("div");b.textContent="Actualizando DuoFrame a "+j.version+"…";
+   b.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0aa;text-align:center;padding:10px;font-weight:700;color:#fff";
+   document.body.appendChild(b);
+   if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});
+   setTimeout(function(){location.replace(location.pathname+"?v="+j.version+location.hash);},700);
+  }}).catch(function(){});
+}catch(e){}
+window.DuoFrameVersion=CUR;})();
 </script>
 </body>
 </html>
