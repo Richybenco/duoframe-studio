@@ -3,6 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+/* DuoFrame soporte: anillo de errores/acciones para diagnóstico de tickets */
+window.__dfErrors=[];window.__dfActions=[];window.__dfSupportCapture=true;
+(function(){function push(l,i,m){l.push(i);while(l.length>m)l.shift();}
+window.addEventListener("error",function(e){push(window.__dfErrors,
+ {t:new Date().toISOString(),msg:String(e.message||"error").slice(0,300),
+  src:String(e.filename||"").split("/").pop().slice(0,80),line:e.lineno||0},20);});
+window.addEventListener("unhandledrejection",function(e){push(window.__dfErrors,
+ {t:new Date().toISOString(),
+  msg:("promesa: "+String(e.reason&&e.reason.message||e.reason||"")).slice(0,300)},20);});
+document.addEventListener("click",function(e){
+ var el=e.target.closest?e.target.closest("button,a,[role=tab]"):null;
+ if(!el||el.id==="v41Send")return;
+ push(window.__dfActions,{t:new Date().toISOString(),
+  accion:String(el.id||el.textContent||"clic").trim().replace(/\s+/g," ").slice(0,80)},12);
+},true);})();
+</script>
+
 <title>DuoFrame Studio — Una toma. Dos formatos.</title>
 <meta name="description" content="Graba vertical y horizontal en una sola toma con la cámara trasera de tu celular. Teleprompter y editor rápido para creadores.">
 <style>
@@ -854,6 +872,37 @@ body.v38Dragging iframe,body.v38Dragging video{pointer-events:none!important}
 .v39Badge.alt{background:transparent;color:inherit;border:1px solid currentColor;opacity:.75}
 .v39Card input[type=text]{width:100%;box-sizing:border-box;margin:6px 0}
 .v39Card textarea{width:100%;box-sizing:border-box;margin-top:8px}
+
+</style>
+<style>
+/* v4.1 Modo soporte / tickets */
+#v41SupportBtn{border:1px solid #c9d6e2;border-radius:999px;padding:7px 14px;font-weight:900;cursor:pointer;background:#fff;color:#14202e;margin-left:8px}
+#v41SupportBtn:hover{border-color:#00c9b7;color:#067a6b}
+#v41Modal{position:fixed;inset:0;background:rgba(8,12,24,.62);z-index:31000;display:none;align-items:center;justify-content:center;padding:16px}
+#v41Modal.open{display:flex}
+.v41Card{background:#fff;color:#14202e;border-radius:18px;max-width:620px;width:100%;max-height:92vh;overflow:auto;padding:26px;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+.v41Card h2{margin:0 0 4px;font-size:25px}.v41Card .sub{color:#5b6b7c;margin:0 0 16px;line-height:1.5}
+.v41Close{float:right;border:0;background:#eef3f7;border-radius:999px;width:34px;height:34px;font-size:17px;cursor:pointer}
+.v41Types{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 4px}
+@media(max-width:560px){.v41Types{grid-template-columns:repeat(2,1fr)}}
+.v41Type{border:1px solid #d5dde8;background:#f7fafc;color:#14202e;border-radius:12px;padding:11px 6px;font-weight:900;cursor:pointer}
+.v41Type.on{background:#101826;color:#fff;border-color:#101826}
+.v41Card label{display:block;font-size:13px;font-weight:800;color:#405267;margin:14px 0 6px}
+.v41Card input,.v41Card textarea{width:100%;box-sizing:border-box;border:1px solid #c9d6e2;border-radius:10px;padding:12px;font:inherit;background:#fff;color:#14202e}
+.v41Card textarea{min-height:118px;resize:vertical}
+.v41Diag{background:#f2f6f9;border:1px solid #dbe5ee;border-radius:12px;padding:12px;margin-top:14px;font-size:13px;line-height:1.5}
+.v41Diag label{display:flex;gap:9px;align-items:flex-start;margin:0;font-size:13px;color:#26384c}
+.v41Diag input{width:auto;margin-top:2px}
+.v41Diag details{margin-top:9px}.v41Diag summary{cursor:pointer;font-weight:800;color:#067a6b}
+.v41Diag pre{white-space:pre-wrap;word-break:break-word;background:#101826;color:#d8f7ef;border-radius:10px;padding:11px;max-height:190px;overflow:auto;font-size:11px;line-height:1.45}
+.v41Btn{display:block;width:100%;text-align:center;border:0;border-radius:11px;padding:13px;font-weight:900;cursor:pointer;text-decoration:none;margin-top:12px;box-sizing:border-box}
+.v41Btn.acc{background:#00c9b7;color:#04231f}.v41Btn.ghost{background:#eef3f7;color:#14202e}
+.v41Btn:disabled{opacity:.55;cursor:wait}
+#v41Msg{font-size:14px;line-height:1.55;margin-top:12px;min-height:22px}
+#v41Msg.ok{background:#e8f8f3;border:1px solid #9fe3d3;border-radius:12px;padding:12px}
+#v41Msg.err{background:#fff1f3;border:1px solid #ffc2cc;border-radius:12px;padding:12px}
+.v41Ticket{font-size:21px;font-weight:900;letter-spacing:.5px}
+.v41Small{font-size:12px;color:#68798a;line-height:1.5;margin-top:10px}
 
 </style>
 <style>
@@ -8751,7 +8800,7 @@ window.DUOFRAME_LICENSE_API=window.DUOFRAME_LICENSE_API||"";
 const ALPH="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 function checksum(payload){let h=0x811c9dc5;const s="DUOFRAME:"+payload;
   for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}
-  let out="";for(let i=0;i<4;i++){out+=ALPH[h%32];h=Math.floor(h/32)+i*7;}
+  let out="";for(let i=0;i<4;i++){out+=ALPH[h%ALPH.length];h=Math.floor(h/32)+i*7;}
   return out;}
 function normalizeKey(k){return (k||"").toUpperCase().replace(/[^A-Z0-9]/g,"");}
 function validKeyFormat(k){const n=normalizeKey(k);
@@ -8857,6 +8906,219 @@ function build(){
     const s=$id(id);if(!s)return;s.addEventListener("change",()=>{
       if(s.value===val&&!isPro()){s.value=id==="exRes"?"1080":"30";requirePro(label);}});});
   refreshPill();
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);
+else build();
+})();
+
+</script>
+<script>
+/* DuoFrame v4.1 — Modo soporte: tickets con diagnóstico automático.
+   Envía a DUOFRAME_LICENSE_API + "/ticket" cuando el Worker esté desplegado;
+   si no, prepara correo a soporte@duoframeapp.com con el mismo número. */
+(function(){
+"use strict";
+const $id=id=>document.getElementById(id);
+const SUPPORT_EMAIL="soporte@duoframeapp.com";
+const VERSION="v4.1";
+let selectedType="Error";
+let lastTicketId="";
+
+/* Respaldo por si el capturador temprano no estuviera (p. ej. pruebas). */
+window.__dfErrors=window.__dfErrors||[];
+window.__dfActions=window.__dfActions||[];
+function pushRing(list,item,max){list.push(item);while(list.length>max)list.shift();}
+if(!window.__dfSupportCapture){
+  window.__dfSupportCapture=true;
+  window.addEventListener("error",e=>{
+    pushRing(window.__dfErrors,{t:new Date().toISOString(),
+      msg:String(e.message||"error").slice(0,300),
+      src:String(e.filename||"").split("/").pop().slice(0,80),
+      line:e.lineno||0},20);});
+  window.addEventListener("unhandledrejection",e=>{
+    pushRing(window.__dfErrors,{t:new Date().toISOString(),
+      msg:("promesa: "+String(e.reason&&e.reason.message||e.reason||"")).slice(0,300)},20);});
+  document.addEventListener("click",e=>{
+    const el=e.target.closest?e.target.closest("button,a,[role=tab]"):null;
+    if(!el||el.id==="v41Send")return;
+    pushRing(window.__dfActions,{t:new Date().toISOString(),
+      accion:String(el.id||el.textContent||"clic").trim().replace(/\s+/g," ").slice(0,80)},12);
+  },true);
+}
+
+function planName(){
+  try{
+    if(window.DuoFrameLicense){
+      if(window.DuoFrameLicense.trialLeft()>0)return "Pro · prueba";
+      if(window.DuoFrameLicense.isPro())return "Pro";
+      return "Gratis";
+    }
+  }catch(e){}
+  const pill=$id("v40PlanPill");
+  return pill?pill.textContent.trim():"Gratis";
+}
+function activeMode(){
+  const el=document.querySelector(".tab.on,.tab.active,[aria-selected=true]");
+  return el?el.textContent.trim().replace(/\s+/g," ").slice(0,60):"";
+}
+/* Diagnóstico técnico, sin datos personales: nada de correo, clave de
+   licencia, textos del cliente ni contenido de sus videos/proyectos. */
+function diagnostic(){
+  return {
+    version:VERSION,
+    plan:planName(),
+    modo:activeMode(),
+    navegador:String(navigator.userAgent||"").slice(0,220),
+    idioma:navigator.language||"",
+    pantalla:(window.innerWidth||0)+"x"+(window.innerHeight||0),
+    enLinea:typeof navigator.onLine==="boolean"?navigator.onLine:null,
+    ultimaAccion:(window.__dfActions||[]).slice(-1)[0]||null,
+    accionesRecientes:(window.__dfActions||[]).slice(-6),
+    erroresRecientes:(window.__dfErrors||[]).slice(-8),
+    fecha:new Date().toISOString()
+  };
+}
+function makeTicketId(){
+  const alph="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  let s="";
+  try{
+    const b=new Uint8Array(6);crypto.getRandomValues(b);
+    s=[...b].map(x=>alph[x%alph.length]).join("");
+  }catch(e){
+    for(let i=0;i<6;i++)s+=alph[Math.floor(Math.random()*alph.length)];
+  }
+  return "DF-T-"+s;
+}
+function refreshDiag(){
+  const pre=$id("v41DiagPre");if(pre)pre.textContent=JSON.stringify(diagnostic(),null,2);
+}
+function setMsg(html,cls){
+  const m=$id("v41Msg");if(!m)return;m.className=cls||"";m.innerHTML=html;
+}
+function mailtoHref(ticket){
+  const diag=ticket.diagnostico?("\n\nDiagnóstico automático:\n"+JSON.stringify(ticket.diagnostico,null,2)):"";
+  const body="Ticket: "+ticket.id+"\nTipo: "+ticket.tipo+"\nCorreo: "+ticket.email+
+    "\n\n"+ticket.mensaje+diag;
+  return "mailto:"+SUPPORT_EMAIL+
+    "?subject="+encodeURIComponent("["+ticket.id+"] "+ticket.tipo+": "+ticket.asunto)+
+    "&body="+encodeURIComponent(body);
+}
+function showMailFallback(ticket,reason){
+  const a=$id("v41Mail");
+  if(a){a.href=mailtoHref(ticket);a.style.display="block";}
+  setMsg("<div class=\"v41Ticket\">"+ticket.id+"</div>"+
+    (reason||"Tu ticket está preparado.")+
+    " Toca <b>Enviar por correo</b> y se abrirá tu correo listo para mandar a "+
+    SUPPORT_EMAIL+". Guarda tu número de ticket.","ok");
+}
+async function sendTicket(){
+  const asunto=$id("v41Subject").value.trim();
+  const mensaje=$id("v41Message").value.trim();
+  const email=$id("v41Email").value.trim();
+  const includeDiag=$id("v41DiagCheck").checked;
+  if(asunto.length<3){setMsg("Pon un asunto corto para ubicar tu caso.","err");$id("v41Subject").focus();return;}
+  if(mensaje.length<8){setMsg("Cuéntanos un poco más: qué pasó y qué esperabas.","err");$id("v41Message").focus();return;}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+    setMsg("Revisa tu correo: ahí te respondemos con tu número de ticket.","err");$id("v41Email").focus();return;}
+  const ticket={id:makeTicketId(),tipo:selectedType,asunto:asunto.slice(0,160),
+    mensaje:mensaje.slice(0,4000),email:email.slice(0,160),
+    diagnostico:includeDiag?diagnostic():null,origen:"app-web"};
+  lastTicketId=ticket.id;
+  try{localStorage.setItem("duoframe_last_ticket",JSON.stringify(
+    {id:ticket.id,tipo:ticket.tipo,fecha:new Date().toISOString()}));}catch(e){}
+  const btn=$id("v41Send");btn.disabled=true;btn.textContent="Enviando ticket…";
+  const mail=$id("v41Mail");if(mail)mail.style.display="none";
+  try{
+    const api=window.DUOFRAME_LICENSE_API||"";
+    if(!api)throw new Error("sin-servidor");
+    const ctrl=("AbortController" in window)?new AbortController():null;
+    const timer=ctrl?setTimeout(()=>ctrl.abort(),9000):null;
+    const r=await fetch(api.replace(/\/$/,"")+"/ticket",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(ticket),signal:ctrl?ctrl.signal:undefined});
+    if(timer)clearTimeout(timer);
+    const data=await r.json().catch(()=>({}));
+    if(!r.ok||!data.ok)throw new Error(data.error||("HTTP "+r.status));
+    ticket.id=data.id||ticket.id;lastTicketId=ticket.id;
+    setMsg("<div class=\"v41Ticket\">"+ticket.id+"</div>"+
+      "Ticket recibido. Te mandamos confirmación a <b>"+email+"</b> y lo revisamos en "+
+      SUPPORT_EMAIL+". Si es un error, el diagnóstico ya va adjunto.","ok");
+    $id("v41Subject").value="";$id("v41Message").value="";
+  }catch(e){
+    showMailFallback(ticket,
+      e&&e.message==="sin-servidor"
+        ?"El envío directo se activa con el servidor de licencias."
+        :"No se pudo enviar directo ("+String(e&&e.message||e).slice(0,80)+").");
+  }finally{
+    btn.disabled=false;btn.textContent="Enviar ticket";
+  }
+}
+function openModal(){
+  const m=$id("v41Modal");if(!m)return;
+  refreshDiag();setMsg("","");
+  const mail=$id("v41Mail");if(mail)mail.style.display="none";
+  m.classList.add("open");
+  setTimeout(()=>{const s=$id("v41Subject");if(s)s.focus();},30);
+}
+function closeModal(){const m=$id("v41Modal");if(m)m.classList.remove("open");}
+window.DuoFrameSupport={open:openModal,close:closeModal,diagnostic,makeTicketId,
+  get lastTicketId(){return lastTicketId;}};
+
+function build(){
+  document.querySelectorAll("*").forEach(el=>{
+    if(el.children.length===0&&/v4\.0 prototipo/.test(el.textContent))
+      el.textContent=el.textContent.replace(/v4\.0/,VERSION);});
+  const ver=document.querySelector(".ver");
+  if(ver)ver.textContent=VERSION+" prototipo";
+  if($id("v41SupportBtn"))return;
+  const btn=document.createElement("button");
+  btn.id="v41SupportBtn";btn.type="button";btn.textContent="Ayuda / Soporte";
+  btn.title="Reportar un error, pedir una mejora o resolver una duda";
+  btn.onclick=openModal;
+  const pill=$id("v40PlanPill");
+  if(pill&&pill.parentNode)pill.parentNode.insertBefore(btn,pill.nextSibling);
+  else if(ver&&ver.parentNode)ver.parentNode.insertBefore(btn,ver);
+  else document.body.appendChild(btn);
+
+  const modal=document.createElement("div");modal.id="v41Modal";
+  modal.innerHTML=
+   '<div class="v41Card" role="dialog" aria-modal="true" aria-label="Soporte DuoFrame">'+
+   '<button class="v41Close" id="v41Close" aria-label="Cerrar">✕</button>'+
+   '<h2>Ayuda / Soporte</h2>'+
+   '<p class="sub">Reporta un error, pide una mejora o pregunta lo que sea. '+
+   'Cada mensaje crea un ticket con número y llega a '+SUPPORT_EMAIL+'.</p>'+
+   '<label>Tipo</label><div class="v41Types" id="v41Types">'+
+   ["Error","Mejora","Duda","Pago"].map(t=>
+     '<button type="button" class="v41Type'+(t==="Error"?" on":"")+'" data-type="'+t+'">'+t+'</button>').join("")+
+   '</div>'+
+   '<label for="v41Subject">Asunto</label>'+
+   '<input id="v41Subject" maxlength="160" placeholder="Ej. Se queda en 25% al exportar" autocomplete="off">'+
+   '<label for="v41Message">Mensaje</label>'+
+   '<textarea id="v41Message" maxlength="4000" placeholder="Qué pasó, qué esperabas y en qué pantalla estabas…"></textarea>'+
+   '<label for="v41Email">Tu correo (para responderte)</label>'+
+   '<input id="v41Email" type="email" maxlength="160" placeholder="tu@correo.com" autocomplete="email">'+
+   '<div class="v41Diag"><label><input type="checkbox" id="v41DiagCheck" checked>'+
+   '<span><b>Adjuntar diagnóstico automático</b>: versión, navegador, plan, última acción y errores recientes. '+
+   'Sin datos personales, sin tu licencia y sin contenido de tus videos.</span></label>'+
+   '<details><summary>Ver qué se adjunta</summary><pre id="v41DiagPre"></pre></details></div>'+
+   '<button class="v41Btn acc" id="v41Send" type="button">Enviar ticket</button>'+
+   '<a class="v41Btn ghost" id="v41Mail" href="#" style="display:none">Enviar por correo</a>'+
+   '<div id="v41Msg" aria-live="polite"></div>'+
+   '<p class="v41Small">Los errores que impiden grabar o exportar se atienden primero. '+
+   'Las mejoras se juntan y se priorizan cada semana.</p></div>';
+  document.body.appendChild(modal);
+  $id("v41Close").onclick=closeModal;
+  modal.addEventListener("click",e=>{if(e.target===modal)closeModal();});
+  document.addEventListener("keydown",e=>{
+    if(e.key==="Escape"&&modal.classList.contains("open"))closeModal();});
+  $id("v41Types").addEventListener("click",e=>{
+    const b=e.target.closest?e.target.closest(".v41Type"):null;if(!b)return;
+    selectedType=b.getAttribute("data-type");
+    modal.querySelectorAll(".v41Type").forEach(x=>x.classList.toggle("on",x===b));
+  });
+  $id("v41DiagCheck").addEventListener("change",refreshDiag);
+  $id("v41Send").onclick=sendTicket;
+  refreshDiag();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);
 else build();
