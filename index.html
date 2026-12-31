@@ -824,6 +824,29 @@ body.studio.podcast .bottomBar .cutRow button{padding:13px 26px;border-radius:99
 .recRetoqueDemo{display:block;height:58px;border-radius:8px;background-image:url("assets/muestra-richy.webp");background-size:cover;background-position:center 30%;margin-bottom:5px;position:relative;overflow:hidden}
 .recRetoqueDemo.ruborDemo::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 22% 16% at 36% 58%,rgba(255,110,150,.55),transparent 70%),radial-gradient(ellipse 22% 16% at 64% 58%,rgba(255,110,150,.55),transparent 70%)}
 .recRetoqueTile span.desc{display:block;font-size:.68rem;color:var(--mut);font-weight:500;margin-top:2px;line-height:1.3}
+
+/* v3.8 divisores seguros, mascara, IA, keyframes */
+.v38Handle{position:absolute;top:0;bottom:0;width:12px;cursor:ew-resize;z-index:90;touch-action:none}
+.v38Handle::after{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:4px;height:48px;border-radius:99px;background:rgba(0,216,195,.6)}
+.v38Handle:hover::after,.v38Handle.drag::after{background:#00d8c3}
+.v38Handle.r{right:-6px}.v38Handle.l{left:-6px}
+.v38HandleH{position:absolute;left:0;right:0;top:-6px;height:12px;cursor:ns-resize;z-index:90;touch-action:none}
+.v38HandleH::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:4px;width:72px;border-radius:99px;background:rgba(0,216,195,.6)}
+body.v38Dragging{user-select:none!important}
+body.v38Dragging iframe,body.v38Dragging video{pointer-events:none!important}
+.v38Grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0}
+.v38Tile{background:#262a32;border:1px solid #333845;color:#e8ebf1;border-radius:11px;padding:8px;text-align:left;font-weight:700;font-size:.78rem;cursor:pointer}
+.v38Tile:hover{border-color:#00d8c3}.v38Tile.active{border-color:#00d8c3;box-shadow:0 0 0 1px #00d8c3;color:#fff}
+.v38Tile .demo{display:block;height:54px;border-radius:8px;background-image:url("assets/muestra-a.webp");background-size:cover;background-position:center;margin-bottom:5px;position:relative;overflow:hidden}
+.v38Tile small{display:block;color:#9aa3b5;font-weight:500;margin-top:2px;line-height:1.3}
+.v38AiBtn{width:100%;margin:6px 0;padding:10px;border-radius:11px;border:1px solid #333845;background:linear-gradient(135deg,#262a32,#1d2b33);color:#e8ebf1;text-align:left;font-weight:800;cursor:pointer}
+.v38AiBtn:hover{border-color:#00d8c3}.v38AiBtn small{display:block;color:#9aa3b5;font-weight:500;margin-top:3px;line-height:1.35}
+.v38KfRow{display:flex;gap:7px;margin:7px 0}
+.v38KfRow button{flex:1;padding:9px;border-radius:10px;font-weight:900;cursor:pointer}
+#v38KfPlus,#d38KfPlus{background:#00c9b7;color:#06231f;border:0}
+#v38KfMinus,#d38KfMinus{background:#3a2430;color:#ffb3c2;border:1px solid #6b3448}
+.v38Note{background:#1d2b33;border:1px solid #24505a;border-radius:10px;padding:8px;color:#bfe8e2;font-size:.76rem;line-height:1.45;margin:8px 0}
+@media(max-width:1100px){.v38Handle,.v38HandleH{display:none}}
 </style>
 </head>
 <body>
@@ -834,7 +857,7 @@ body.studio.podcast .bottomBar .cutRow button{padding:13px 26px;border-radius:99
  <button id="modePodcast"> Podcast switch</button>
  <button id="modeEditor"> Editor Duo</button>
  </div>
- <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v3.7.1 prototipo</div>
+ <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v3.8 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -7834,6 +7857,598 @@ function duo34AddSourceFragment(){
     if(!podcastMode){try{drawRetoque(ctx,W,H);}catch(e){}}
     if(prev)prev(ctx,W,H);
   };
+})();
+
+
+/* ================= v3.8: divisores seguros, keyframes +/-, menu Mascara,
+   IA gratis bajo demanda (TTS, silencios, escenas, mejora, fondo,
+   subtitulos, rostro). Honesto: TTS del navegador no se puede capturar
+   como pista; queda como guia/preview. ================= */
+(function initV38(){
+  const $id=id=>document.getElementById(id);
+  /* ---------- 1. Divisores seguros (sin ciclo) ----------
+     Causa probable v3.7: body.v37Dragging *{pointer-events:none} + handles
+     recreados al cambiar de modo podian dejar el arrastre sin pointerup y
+     el layout peleando con syncVertical/ResizeObserver. Ahora: handles
+     propios, listeners en window, rAF, clamp con centro minimo, fin en
+     pointerup/cancel/blur fuera, y nunca recrear durante el arrastre. */
+  const LS="duo37PanelSizes";
+  let store={};try{store=JSON.parse(localStorage.getItem(LS)||"{}");}catch(e){}
+  const VARS={recL:["--v37RecL",292,200,520],recR:["--v37RecR",304,220,540],
+    podL:["--v37PodL",352,220,560],podR:["--v37PodR",292,220,540],
+    edL:["--v37EdL",300,200,560],edR:["--v37EdR",280,200,540],tlH:["--v37TlH",34,20,55]};
+  let dragging=null,rafPending=false,pendingVal=null;
+  function applyVar(k,val){
+    const v=VARS[k];if(!v)return;
+    document.documentElement.style.setProperty(v[0],val+(k==="tlH"?"dvh":"px"));
+  }
+  function clampVal(key,val){
+    const v=VARS[key];let lo=v[2],hi=v[3];
+    if(key!=="tlH"){
+      const other=key.endsWith("L")?key.slice(0,-1)+"R":key.slice(0,-1)+"L";
+      const otherVal=store[other]!=null?store[other]:(VARS[other]?VARS[other][1]:0);
+      const reserve=key.startsWith("ed")?420:520; /* centro minimo util */
+      hi=Math.min(hi,Math.max(lo,window.innerWidth-otherVal-reserve));
+    }
+    return Math.round(Math.max(lo,Math.min(hi,val))*10)/10;
+  }
+  Object.keys(VARS).forEach(k=>applyVar(k,clampVal(k,store[k]!=null?store[k]:VARS[k][1])));
+  function saveStore(){try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){}}
+  function makeHandle(parent,cls,key,axis,invert){
+    if(!parent||parent.querySelector(":scope > .v38Handle,:scope > .v38HandleH"))return null;
+    const h=document.createElement("div");
+    h.className=axis==="y"?"v38HandleH":"v38Handle "+cls;
+    h.title="Arrastra para cambiar el tamaño · doble clic para restablecer";
+    h.setAttribute("data-v38-handle",key);
+    parent.appendChild(h);
+    h.addEventListener("dblclick",e=>{e.preventDefault();delete store[key];
+      applyVar(key,VARS[key][1]);saveStore();});
+    h.addEventListener("pointerdown",e=>{
+      if(dragging)return;
+      e.preventDefault();e.stopPropagation();
+      dragging={key,axis,invert,handle:h,pointerId:e.pointerId,
+        sx:e.clientX,sy:e.clientY,
+        start:store[key]!=null?store[key]:VARS[key][1]};
+      h.classList.add("drag");document.body.classList.add("v38Dragging");
+      try{h.setPointerCapture(e.pointerId);}catch(err){}
+    });
+    return h;
+  }
+  function onMove(e){
+    if(!dragging||e.pointerId!==dragging.pointerId)return;
+    const d=dragging.axis==="y"?(dragging.sy-e.clientY)/Math.max(1,window.innerHeight)*100
+      :(e.clientX-dragging.sx)*(dragging.invert?-1:1);
+    pendingVal=clampVal(dragging.key,dragging.start+d);
+    if(!rafPending){rafPending=true;
+      requestAnimationFrame(()=>{rafPending=false;
+        if(dragging&&pendingVal!=null){store[dragging.key]=pendingVal;
+          applyVar(dragging.key,pendingVal);}});}
+  }
+  function endDrag(e){
+    if(!dragging)return;
+    if(e&&e.pointerId!=null&&e.pointerId!==dragging.pointerId)return;
+    if(pendingVal!=null){store[dragging.key]=pendingVal;applyVar(dragging.key,pendingVal);}
+    dragging.handle.classList.remove("drag");
+    document.body.classList.remove("v38Dragging","v37Dragging");
+    dragging=null;pendingVal=null;saveStore();
+    if(window.duoSyncVertical)setTimeout(window.duoSyncVertical,30);
+  }
+  window.addEventListener("pointermove",onMove,{passive:true});
+  window.addEventListener("pointerup",endDrag);
+  window.addEventListener("pointercancel",endDrag);
+  window.addEventListener("blur",()=>endDrag(null));
+  function refreshHandles(){
+    if(dragging)return; /* nunca recrear a mitad de arrastre */
+    document.querySelectorAll(".v37Handle,.v37HandleH,.v38Handle,.v38HandleH")
+      .forEach(h=>h.remove());
+    const pod=document.body.classList.contains("podcast"),
+          ed=document.body.classList.contains("editorMode");
+    if(ed){
+      makeHandle($id("edLeftPanel"),"r","edL","x",false);
+      makeHandle($id("edRightPanel"),"l","edR","x",true);
+      makeHandle($id("edTimelineWrap"),"","tlH","y",false);
+    }else if(pod){
+      makeHandle($id("leftPanel"),"r","podL","x",false);
+      makeHandle($id("rightPanel"),"l","podR","x",true);
+    }else{
+      makeHandle($id("leftPanel"),"r","recL","x",false);
+      makeHandle($id("recDetailsPanel"),"l","recR","x",true);
+    }
+  }
+  window.duo37RefreshHandles=refreshHandles;
+  window.duo38RefreshHandles=refreshHandles;
+  let moT=null;
+  if(window.MutationObserver)new MutationObserver(()=>{
+    if(dragging)return;clearTimeout(moT);moT=setTimeout(refreshHandles,40);
+  }).observe(document.body,{attributes:true,attributeFilter:["class"]});
+  refreshHandles();
+
+  /* ---------- helpers ---------- */
+  function showPane(name){
+    document.querySelectorAll("#edToolBar button").forEach(b=>
+      b.classList.toggle("active",b.dataset.tool===name));
+    document.querySelectorAll(".toolPane").forEach(p=>
+      p.classList.toggle("active",p.dataset.pane===name));
+    const m=$id("edMain");if(m)m.classList.remove("noLeft");
+  }
+  function targetObj(){
+    const l=(typeof edSelLayer==="function")?edSelLayer():null;
+    if(l)return{obj:l,label:"capa seleccionada"};
+    const seg=(typeof duo34SelSeg==="function"&&duo34SelSeg())||
+      (typeof duo34CurSeg==="function"?duo34CurSeg():null);
+    return{obj:seg,label:seg?"fragmento actual":"sin clip"};
+  }
+  function ensureMask(o){
+    o.mask=o.mask||{shape:"none",feather:20,invert:false};
+    const m=o.mask;
+    if(m.x==null)m.x=50;if(m.y==null)m.y=50;if(m.size==null)m.size=84;
+    if(!m.fx)m.fx="none";if(!m.fxWhere)m.fxWhere="outside";
+    return m;
+  }
+
+  /* ---------- 3. Mascara: formas nuevas + efectos dentro/fuera ---------- */
+  function maskPath38(ctx,W,H,mask){
+    ensureMask({mask});
+    const cx=W*(mask.x/100),cy=H*(mask.y/100),s=mask.size/100;
+    const rx=W*.5*s,ry=H*.5*s;
+    ctx.beginPath();
+    switch(mask.shape){
+      case "circle":ctx.ellipse(cx,cy,rx,ry,0,0,7);break;
+      case "rect":ctx.rect(cx-rx,cy-ry,rx*2,ry*2);break;
+      case "rounded":
+        if(ctx.roundRect)ctx.roundRect(cx-rx,cy-ry,rx*2,ry*2,Math.min(rx,ry)*.28);
+        else ctx.rect(cx-rx,cy-ry,rx*2,ry*2);break;
+      case "split":ctx.rect(0,0,W*(mask.x/100),H);break;
+      case "heart":{
+        const w=rx*2,h=ry*2,x=cx-w/2,y=cy-h/2;
+        ctx.moveTo(cx,y+h*.32);
+        ctx.bezierCurveTo(x,y+h*.05,x-w*.05,y+h*.55,cx,y+h);
+        ctx.bezierCurveTo(x+w*1.05,y+h*.55,x+w,y+h*.05,cx,y+h*.32);
+        ctx.closePath();break;}
+      case "star":{
+        for(let i=0;i<10;i++){const r=i%2?Math.min(rx,ry)*.48:Math.min(rx,ry);
+          const a=-Math.PI/2+i*Math.PI/5,px=cx+Math.cos(a)*r,py=cy+Math.sin(a)*r;
+          i?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+        ctx.closePath();break;}
+      case "brush": /* pincel aprox: mancha suave irregular */
+        for(let i=0;i<=14;i++){const a=i/14*Math.PI*2;
+          const wob=1+.16*Math.sin(a*3+1.2)+.1*Math.cos(a*5);
+          const px=cx+Math.cos(a)*rx*wob,py=cy+Math.sin(a)*ry*wob;
+          i?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+        ctx.closePath();break;
+      default:return false;
+    }
+    if(mask.invert)ctx.rect(W,0,-W,H);
+    return true;
+  }
+  if(typeof duo34MaskPath==="function")duo34MaskPath=maskPath38;
+  function clipCss38(mask){
+    if(!mask||mask.shape==="none"||(mask.fx&&mask.fx!=="none"))return "";
+    ensureMask({mask});
+    const x=mask.x,y=mask.y,s=mask.size;
+    if(mask.shape==="circle")return "ellipse("+(s/2)+"% "+(s/2)+"% at "+x+"% "+y+"%)";
+    if(mask.shape==="rect")return "inset("+Math.max(0,y-s/2)+"% "+Math.max(0,100-x-s/2)+"% "+
+      Math.max(0,100-y-s/2)+"% "+Math.max(0,x-s/2)+"%)";
+    if(mask.shape==="rounded")return "inset("+Math.max(0,y-s/2)+"% "+Math.max(0,100-x-s/2)+"% "+
+      Math.max(0,100-y-s/2)+"% "+Math.max(0,x-s/2)+"% round 14%)";
+    if(mask.shape==="split")return mask.invert?"inset(0 0 0 "+x+"%)":"inset(0 "+(100-x)+"% 0 0)";
+    return ""; /* corazon/estrella/pincel: vista previa aprox, exacto al exportar */
+  }
+  if(typeof duo34ClipCss==="function")duo34ClipCss=clipCss38;
+  const FX_FILTER={blur:"blur(14px)",bw:"grayscale(1) contrast(1.05)",
+    pop:"saturate(1.7) contrast(1.12)",darken:"brightness(.45)",
+    glow:"brightness(1.25) saturate(1.3) contrast(1.05)"};
+  if(typeof duo34Process==="function"){
+    const _proc=duo34Process;
+    duo34Process=function(src,W,H,obj){
+      const mask=obj&&obj.mask;
+      if(!mask||mask.shape==="none"||!mask.fx||mask.fx==="none")
+        return _proc(src,W,H,obj);
+      ensureMask(obj);
+      /* base sin mascara (chroma/IA si aplica) */
+      const base=_proc(src,W,H,Object.assign({},obj,{mask:{shape:"none"}}));
+      const c=document.createElement("canvas");c.width=W;c.height=H;
+      const ctx=c.getContext("2d");
+      ctx.drawImage(base,0,0,W,H);
+      const fxC=document.createElement("canvas");fxC.width=W;fxC.height=H;
+      const fx=fxC.getContext("2d");
+      fx.filter=FX_FILTER[mask.fx]||"none";
+      fx.drawImage(base,0,0,W,H);
+      const m=document.createElement("canvas");m.width=W;m.height=H;
+      const mc=m.getContext("2d");
+      const eff=Object.assign({},mask,
+        {invert:mask.fxWhere==="outside"?!mask.invert:mask.invert});
+      if(maskPath38(mc,W,H,eff)){
+        mc.fillStyle="#fff";
+        if(mask.feather>0)mc.filter="blur("+(mask.feather/100*Math.min(W,H)*.08)+"px)";
+        mc.fill(eff.invert?"evenodd":"nonzero");
+        fx.globalCompositeOperation="destination-in";
+        fx.drawImage(m,0,0);
+        ctx.drawImage(fxC,0,0);
+      }
+      return c;
+    };
+  }
+
+  /* ---------- herramientas Mascara + IA en barra del Editor ---------- */
+  const bar=$id("edToolBar"),left=$id("edLeftPanel");
+  if(bar&&left&&!$id("v38MaskBtn")){
+    [["mask","◐","Máscara","v38MaskBtn"],["ai","✦","IA Pro","v38AiBtn"]]
+    .forEach(([tool,icon,label,id])=>{
+      const b=document.createElement("button");
+      b.dataset.tool=tool;b.id=id;
+      b.innerHTML="<i>"+icon+"</i>"+label;
+      b.onclick=()=>{showPane(tool);if(tool==="mask")renderMaskPane();};
+      const adj=bar.querySelector('[data-tool="adjust"]');
+      if(adj)bar.insertBefore(b,adj);else bar.appendChild(b);
+    });
+    const maskPane=document.createElement("div");
+    maskPane.className="toolPane";maskPane.dataset.pane="mask";maskPane.id="v38MaskPane";
+    left.appendChild(maskPane);
+    const aiPane=document.createElement("div");
+    aiPane.className="toolPane";aiPane.dataset.pane="ai";aiPane.id="v38AiPane";
+    left.appendChild(aiPane);
+  }
+  const SHAPES=[["none","Sin máscara","Quita la máscara"],
+    ["circle","Círculo","Foco redondo"],["rect","Rectángulo","Marco recto"],
+    ["rounded","Redondeada","Esquinas suaves"],["split","Mitad","Divide la pantalla"],
+    ["heart","Corazón","Forma de corazón"],["star","Estrella","Forma de estrella"],
+    ["brush","Pincel","Mancha suave aprox."]];
+  function renderMaskPane(){
+    const pane=$id("v38MaskPane");if(!pane)return;
+    const t=targetObj();
+    if(!t.obj){pane.innerHTML='<div class="edPaneHead">Máscara</div>'+
+      '<p class="edSmall">Graba o importa un clip primero. La máscara se aplica a la capa seleccionada o al fragmento actual.</p>'+
+      '<div class="v38Grid">'+SHAPES.map(s=>
+        '<button type="button" class="v38Tile" data-v38-shape="'+s[0]+'"><span class="demo"></span>'+s[1]+
+        '<small>'+s[2]+'</small></button>').join("")+'</div>';
+      pane.innerHTML+='<label>Efecto con la máscara</label><select id="v38MaskFx" disabled>'+
+        '<option>Desenfoque / blanco y negro / color vivo / oscurecer / glow</option></select>';
+      pane.querySelectorAll("[data-v38-shape]").forEach(b=>b.onclick=()=>
+        setStatus("Primero graba o importa un clip para aplicar la máscara.","err"));
+      return;}
+    const m=ensureMask(t.obj);
+    pane.innerHTML='<div class="edPaneHead">Máscara · '+t.label+'</div>'+
+      '<p class="edSmall">Escoge forma y efecto. Sale en vista previa y exportación, en vertical y horizontal.</p>'+
+      '<div class="v38Grid">'+SHAPES.map(s=>
+        '<button type="button" class="v38Tile'+(m.shape===s[0]?" active":"")+
+        '" data-v38-shape="'+s[0]+'"><span class="demo"></span>'+s[1]+
+        '<small>'+s[2]+'</small></button>').join("")+'</div>'+
+      '<label>Posición ↔ <span id="v38MaskXVal">'+m.x+'%</span></label>'+
+      '<input type="range" id="v38MaskX" min="10" max="90" value="'+m.x+'">'+
+      '<label>Posición ↕ <span id="v38MaskYVal">'+m.y+'%</span></label>'+
+      '<input type="range" id="v38MaskY" min="10" max="90" value="'+m.y+'">'+
+      '<label>Tamaño <span id="v38MaskSizeVal">'+m.size+'%</span></label>'+
+      '<input type="range" id="v38MaskSize" min="25" max="120" value="'+m.size+'">'+
+      '<label>Suavizado de borde <span id="v38MaskFeatherVal">'+m.feather+'%</span></label>'+
+      '<input type="range" id="v38MaskFeather" min="0" max="100" value="'+m.feather+'">'+
+      '<div class="switch"><span>Invertir máscara</span>'+
+      '<input type="checkbox" id="v38MaskInv" '+(m.invert?"checked":"")+'></div>'+
+      '<div class="edPaneHead" style="margin-top:12px">Efecto con la máscara</div>'+
+      '<label>Efecto</label><select id="v38MaskFx">'+
+      [["none","Sin efecto: recorta con la forma"],["blur","Desenfoque"],
+       ["bw","Blanco y negro"],["pop","Color vivo"],["darken","Oscurecer"],
+       ["glow","Brillo / glow"]].map(o=>'<option value="'+o[0]+'"'+
+        (m.fx===o[0]?" selected":"")+'>'+o[1]+'</option>').join("")+'</select>'+
+      '<label>Aplicar el efecto</label><select id="v38MaskFxWhere">'+
+      '<option value="outside"'+(m.fxWhere==="outside"?" selected":"")+'>Fuera de la máscara (foco en ti)</option>'+
+      '<option value="inside"'+(m.fxWhere==="inside"?" selected":"")+'>Dentro de la máscara</option></select>'+
+      '<div class="edPaneHead" style="margin-top:12px">Quitar fondo IA</div>'+
+      '<button type="button" class="v38AiBtn" id="v38MaskAiBg">Eliminar fondo con IA'+
+      '<small>MediaPipe gratis, bajo demanda. Se apaga en Modo ligero. También está en Detalles de la capa/fragmento.</small></button>'+
+      '<p class="edSmall">Corazón, estrella y pincel se ven exactos al exportar; en vista previa pueden verse aproximados.</p>';
+    pane.querySelectorAll("[data-v38-shape]").forEach(b=>b.onclick=()=>{
+      m.shape=b.dataset.v38Shape;renderMaskPane();
+      if(typeof edRenderLayers==="function")edRenderLayers();
+      setStatus(m.shape==="none"?"Máscara quitada.":
+        "Máscara "+b.textContent.trim().split("\n")[0]+" aplicada al "+t.label+".","ok");});
+    const bind=(id,key,val)=>{const el=$id(id);if(el)el.addEventListener("input",e=>{
+      m[key]=+e.target.value;const v=$id(val);if(v)v.textContent=m[key]+"%";
+      if(typeof edRenderLayers==="function")edRenderLayers();});};
+    bind("v38MaskX","x","v38MaskXVal");bind("v38MaskY","y","v38MaskYVal");
+    bind("v38MaskSize","size","v38MaskSizeVal");
+    bind("v38MaskFeather","feather","v38MaskFeatherVal");
+    $id("v38MaskInv").onchange=e=>{m.invert=e.target.checked;
+      if(typeof edRenderLayers==="function")edRenderLayers();};
+    $id("v38MaskFx").onchange=e=>{m.fx=e.target.value;
+      setStatus(e.target.value==="none"?"Máscara en modo recorte.":
+        "Efecto de máscara listo: sale en la exportación.","ok");};
+    $id("v38MaskFxWhere").onchange=e=>m.fxWhere=e.target.value;
+    $id("v38MaskAiBg").onclick=()=>{
+      if(window.__lightMode){setStatus("Modo ligero activo: la IA de fondo está apagada. Apágalo para usarla.","err");return;}
+      t.obj.chroma=t.obj.chroma||{on:false,color:"#00ff00",tol:35,ai:false};
+      t.obj.chroma.ai=true;
+      if(typeof duo34EnsureAI==="function")duo34EnsureAI();
+      setStatus("Quitar fondo IA activado en el "+t.label+". La primera vez descarga el modelo gratis.","ok");};
+  }
+  window.duo38RenderMask=renderMaskPane;
+
+  /* ---------- 2. Keyframes + / − ---------- */
+  function kfAdd(){
+    const b=$id("d33KfAdd");
+    if(b){b.click();return;}
+    const l=(typeof edSelLayer==="function")?edSelLayer():null;
+    if(!l){setStatus("Selecciona una capa de texto, sticker o video para ponerle keyframes.","err");return;}
+    const f=(typeof edApply!=="undefined"&&edApply==="v")?"v":"h",t=l.t[f];
+    const at=Math.round(((typeof duo33OutTime==="function")?duo33OutTime():0)*10)/10;
+    l.keyframes=(l.keyframes||[]).filter(k=>Math.abs(k.t-at)>0.05);
+    l.keyframes.push({t:at,x:t.x,y:t.y,scale:t.scale,rot:t.rot,op:t.op});
+    if(typeof edRenderTimeline==="function")edRenderTimeline();
+    if(typeof edRenderInspector==="function")edRenderInspector();
+    setStatus("◆ Keyframe agregado en "+fmtTime(at)+". Mueve el cabezal, cambia la capa y agrega otro con +.","ok");
+  }
+  function kfDelete(){
+    const l=(typeof edSelLayer==="function")?edSelLayer():null;
+    if(!l||!(l.keyframes||[]).length){
+      setStatus("La capa seleccionada no tiene keyframes para borrar.","err");return;}
+    const at=(typeof duo33OutTime==="function")?duo33OutTime():0;
+    let best=null,bd=1e9;
+    l.keyframes.forEach(k=>{const d=Math.abs(k.t-at);if(d<bd){bd=d;best=k;}});
+    l.keyframes=l.keyframes.filter(k=>k!==best);
+    if(typeof edRenderTimeline==="function")edRenderTimeline();
+    if(typeof edRenderInspector==="function")edRenderInspector();
+    setStatus("Keyframe de "+fmtTime(best.t)+" borrado. Quedan "+l.keyframes.length+".","ok");
+  }
+  const tools=document.querySelector(".edTlTools");
+  if(tools&&!$id("v38KfPlus")){
+    const wrap=document.createElement("span");wrap.className="v38KfRow";
+    wrap.style.display="inline-flex";wrap.style.margin="0";
+    wrap.innerHTML='<button type="button" id="v38KfPlus" title="Agregar keyframe en el cabezal">◆ +</button>'+
+      '<button type="button" id="v38KfMinus" title="Borrar el keyframe más cercano al cabezal">◆ −</button>';
+    tools.appendChild(wrap);
+    $id("v38KfPlus").onclick=kfAdd;
+    $id("v38KfMinus").onclick=kfDelete;
+  }
+  /* + / − junto al boton existente en Detalles (aparece al seleccionar capa) */
+  setInterval(()=>{
+    const add=$id("d33KfAdd");
+    if(add&&!$id("d38KfPlus")){
+      const row=document.createElement("div");row.className="v38KfRow";
+      row.innerHTML='<button type="button" id="d38KfPlus">◆ + Agregar</button>'+
+        '<button type="button" id="d38KfMinus">◆ − Borrar cercano</button>';
+      add.after(row);
+      $id("d38KfPlus").onclick=kfAdd;
+      $id("d38KfMinus").onclick=kfDelete;
+    }
+  },700);
+
+  /* ---------- 4. IA Pro gratis bajo demanda ---------- */
+  const aiPane=$id("v38AiPane");
+  if(aiPane){
+    aiPane.innerHTML='<div class="edPaneHead">IA Pro · gratis en tu PC</div>'+
+      '<div class="v38Note">Todo corre en tu equipo o con modelos gratis bajo demanda. En Modo ligero la IA pesada se apaga. Nada se sube a servidores de DuoFrame.</div>'+
+      '<div class="edPaneHead">Texto a voz</div>'+
+      '<textarea id="v38TtsText" rows="3" placeholder="Escribe lo que quieres que diga la voz…"></textarea>'+
+      '<label>Voz</label><select id="v38TtsVoice"></select>'+
+      '<label>Velocidad <span id="v38TtsRateVal">100%</span></label>'+
+      '<input type="range" id="v38TtsRate" min="50" max="160" value="100">'+
+      '<label>Tono <span id="v38TtsPitchVal">100%</span></label>'+
+      '<input type="range" id="v38TtsPitch" min="50" max="160" value="100">'+
+      '<div class="v38KfRow"><button type="button" id="v38TtsPlay" class="primary">▶ Escuchar voz</button>'+
+      '<button type="button" id="v38TtsStop">■ Detener</button></div>'+
+      '<p class="edSmall">Honesto: el navegador no deja capturar esta voz como pista para exportar. Úsala como guía: reprodúcela y grábala con tu micrófono, o léela tú con el teleprompter. La pista grabable llega con un modelo de voz local en una próxima versión.</p>'+
+      '<div class="edPaneHead" style="margin-top:12px">Cortes automáticos</div>'+
+      '<button type="button" class="v38AiBtn" id="v38Silence">Cortar silencios automático'+
+      '<small>Analiza el audio del clip y quita los silencios largos, juntando los fragmentos. Deshaz con Ctrl+Z.</small></button>'+
+      '<button type="button" class="v38AiBtn" id="v38Scenes">Detectar escenas / cortes'+
+      '<small>Busca cambios de escena y divide el clip en fragmentos ahí.</small></button>'+
+      '<button type="button" class="v38AiBtn" id="v38Enhance">Mejora automática de color'+
+      '<small>Mide brillo y contraste del cuadro actual y ajusta el look.</small></button>'+
+      '<div class="edPaneHead" style="margin-top:12px">Ya incluido</div>'+
+      '<button type="button" class="v38AiBtn" id="v38GoSubs">Subtítulos automáticos de video'+
+      '<small>Whisper ligero en tu PC, en la pestaña Subtítulos.</small></button>'+
+      '<button type="button" class="v38AiBtn" id="v38GoMask">Eliminar fondo / Máscara'+
+      '<small>IA de persona MediaPipe + formas con efectos.</small></button>'+
+      '<button type="button" class="v38AiBtn" id="v38GoAdjust">IA de audio: solo voz / quitar voz'+
+      '<small>En Ajuste · Audio. Quitar voz es aproximación tipo karaoke.</small></button>'+
+      '<div class="switch"><span>Retoque sigue mi rostro (IA)</span>'+
+      '<input type="checkbox" id="v38FaceTrack"></div>'+
+      '<p class="edSmall">MediaPipe FaceMesh bajo demanda en Grabar: mueve la zona de retoque con tu rostro. Si no detecta cara, usa la zona fija de Detalles. Se apaga en Modo ligero.</p>'+
+      '<p class="edSmall" id="v38AiStatus"></p>';
+    const aiStatus=t=>{const s=$id("v38AiStatus");if(s)s.textContent=t;};
+    /* TTS */
+    function fillVoices(){
+      const sel=$id("v38TtsVoice");if(!sel||!window.speechSynthesis)return;
+      const vs=speechSynthesis.getVoices();
+      const es=vs.filter(v=>/^es/i.test(v.lang));
+      const list=es.length?es:vs;
+      sel.innerHTML=list.length?list.map((v,i)=>'<option value="'+i+'">'+
+        esc(v.name)+" ("+esc(v.lang)+")</option>").join("")
+        :'<option value="">Voz del sistema</option>';
+      sel._voices=list;
+    }
+    fillVoices();
+    if(window.speechSynthesis)speechSynthesis.onvoiceschanged=fillVoices;
+    const bindVal=(id,val)=>{const el=$id(id);if(el)el.addEventListener("input",e=>{
+      $id(val).textContent=e.target.value+"%";});};
+    bindVal("v38TtsRate","v38TtsRateVal");bindVal("v38TtsPitch","v38TtsPitchVal");
+    $id("v38TtsPlay").onclick=()=>{
+      const text=$id("v38TtsText").value.trim();
+      if(!text){aiStatus("Escribe primero el texto para la voz.");return;}
+      if(!window.speechSynthesis){aiStatus("Este navegador no tiene texto a voz. Usa Chrome.");return;}
+      speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance(text);
+      const sel=$id("v38TtsVoice"),v=sel._voices&&sel._voices[+sel.value];
+      if(v){u.voice=v;u.lang=v.lang;}else u.lang="es-MX";
+      u.rate=+$id("v38TtsRate").value/100;
+      u.pitch=+$id("v38TtsPitch").value/100;
+      speechSynthesis.speak(u);
+      aiStatus("Reproduciendo voz guía. No se exporta como pista (límite del navegador).");
+    };
+    $id("v38TtsStop").onclick=()=>{if(window.speechSynthesis)speechSynthesis.cancel();};
+    /* silencios */
+    $id("v38Silence").onclick=async()=>{
+      const blob=(typeof editBlob!=="undefined"&&editBlob)||
+        (typeof lastBlobs!=="undefined"&&lastBlobs&&lastBlobs.h);
+      if(!blob){aiStatus("Primero graba o importa un clip.");return;}
+      if(typeof edEnsureSegs==="function")edEnsureSegs();
+      aiStatus("Analizando silencios del clip…");
+      try{
+        const AC=window.AudioContext||window.webkitAudioContext;
+        const ctx=new AC();
+        const buf=await ctx.decodeAudioData((await blob.arrayBuffer()).slice(0));
+        try{ctx.close();}catch(e){}
+        const ch=buf.getChannelData(0),sr=buf.sampleRate,win=Math.floor(sr*.05);
+        const rms=[];
+        for(let i=0;i<ch.length;i+=win){let s=0;const n=Math.min(win,ch.length-i);
+          for(let j=0;j<n;j+=8)s+=ch[i+j]*ch[i+j];
+          rms.push(Math.sqrt(s/Math.max(1,n/8)));}
+        const sorted=rms.slice().sort((a,b)=>a-b);
+        const floor=sorted[Math.floor(sorted.length*.2)]||0;
+        const thr=Math.max(.012,floor*2.2);
+        const silent=[];let runStart=null;
+        rms.forEach((v,i)=>{
+          if(v<thr){if(runStart==null)runStart=i;}
+          else{if(runStart!=null&&(i-runStart)*.05>=.7)
+              silent.push([runStart*.05+.15,i*.05-.1]);runStart=null;}});
+        if(runStart!=null&&(rms.length-runStart)*.05>=.7)
+          silent.push([runStart*.05+.15,rms.length*.05]);
+        if(!silent.length){aiStatus("No encontré silencios largos que cortar. Tu clip ya va corrido.");return;}
+        if(typeof edPushUndo==="function")edPushUndo();
+        let removed=0;
+        const kept=[];
+        edSegs.forEach(seg=>{
+          let pieces=[[seg.inn,seg.out]];
+          silent.forEach(([a,b])=>{
+            const next=[];
+            pieces.forEach(([x,y])=>{
+              if(b<=x||a>=y){next.push([x,y]);return;}
+              removed+=Math.min(y,b)-Math.max(x,a);
+              if(a>x+.15)next.push([x,a]);
+              if(b<y-.15)next.push([b,y]);});
+            pieces=next;});
+          pieces.forEach(([x,y])=>kept.push(Object.assign({},seg,
+            {id:edSegId(),inn:Math.round(x*100)/100,out:Math.round(y*100)/100})));
+        });
+        if(!kept.length){aiStatus("Todo el clip parece silencio; no corté nada.");return;}
+        edSegs=kept;
+        if(typeof edVoiceLinked!=="undefined"&&edVoiceLinked)
+          edVoiceSegs=kept.map(s=>({id:edSegId(),inn:s.inn,out:s.out,vol:100}));
+        edSelSeg={track:"video",id:edSegs[0].id};
+        if(typeof edAfterSegChange==="function")
+          edAfterSegChange("Silencios cortados: quité "+removed.toFixed(1)+
+            " s en "+silent.length+" pausa(s). Ctrl+Z para deshacer.");
+        aiStatus("Listo: "+silent.length+" silencio(s) fuera, "+removed.toFixed(1)+" s menos.");
+      }catch(e){aiStatus("No pude analizar el audio ("+(e.message||e)+"). Prueba con otro clip.");}
+    };
+    /* escenas */
+    $id("v38Scenes").onclick=async()=>{
+      const vid=$id("edVideoH");
+      if(!vid||!isFinite(vid.duration)||!vid.duration){
+        aiStatus("Primero graba o importa un clip.");return;}
+      if(window.__lightMode){aiStatus("Modo ligero activo: apágalo para detectar escenas.");return;}
+      aiStatus("Buscando cambios de escena…");
+      const dur=vid.duration,step=Math.max(.5,dur/120);
+      const c=document.createElement("canvas");c.width=48;c.height=27;
+      const cx=c.getContext("2d",{willReadFrequently:true});
+      let prev=null;const cuts=[];
+      const wasPaused=vid.paused,wasT=vid.currentTime;
+      vid.pause();
+      for(let t=step;t<dur-.3;t+=step){
+        await new Promise(res=>{const done=()=>{vid.removeEventListener("seeked",done);res();};
+          vid.addEventListener("seeked",done);vid.currentTime=t;
+          setTimeout(done,700);});
+        try{cx.drawImage(vid,0,0,48,27);}catch(e){break;}
+        let img;try{img=cx.getImageData(0,0,48,27).data;}catch(e){break;}
+        if(prev){let diff=0;
+          for(let i=0;i<img.length;i+=16)
+            diff+=Math.abs(img[i]-prev[i])+Math.abs(img[i+1]-prev[i+1])+Math.abs(img[i+2]-prev[i+2]);
+          diff/=(img.length/16)*3;
+          if(diff>42&&(!cuts.length||t-cuts[cuts.length-1]>1.2))cuts.push(Math.round(t*10)/10);}
+        prev=img;
+      }
+      vid.currentTime=wasT;if(!wasPaused)vid.play().catch(()=>{});
+      if(!cuts.length){aiStatus("No detecté cambios fuertes de escena en este clip.");return;}
+      if(typeof edEnsureSegs==="function")edEnsureSegs();
+      if(typeof edPushUndo==="function")edPushUndo();
+      const next=[];
+      edSegs.forEach(seg=>{
+        const inside=cuts.filter(t=>t>seg.inn+.25&&t<seg.out-.25);
+        let start=seg.inn;
+        inside.forEach(t=>{next.push(Object.assign({},seg,
+          {id:edSegId(),inn:start,out:t}));start=t;});
+        next.push(Object.assign({},seg,{id:edSegId(),inn:start,out:seg.out}));
+      });
+      edSegs=next;
+      if(typeof edAfterSegChange==="function")
+        edAfterSegChange("Escenas detectadas: dividí en "+cuts.length+" corte(s).");
+      aiStatus("Listo: "+cuts.length+" corte(s) de escena en "+cuts.map(fmtTime).join(", ")+".");
+    };
+    /* mejora automatica */
+    $id("v38Enhance").onclick=()=>{
+      const vid=$id("edVideoH");
+      if(!vid||vid.readyState<2){aiStatus("Primero graba o importa un clip.");return;}
+      const c=document.createElement("canvas");c.width=96;c.height=54;
+      const cx=c.getContext("2d",{willReadFrequently:true});
+      try{cx.drawImage(vid,0,0,96,54);}catch(e){aiStatus("No pude leer el cuadro actual.");return;}
+      let img;try{img=cx.getImageData(0,0,96,54).data;}
+      catch(e){aiStatus("No pude leer el cuadro actual.");return;}
+      let sum=0,sum2=0,n=0;
+      for(let i=0;i<img.length;i+=16){
+        const l=.2126*img[i]+.7152*img[i+1]+.0722*img[i+2];
+        sum+=l;sum2+=l*l;n++;}
+      const mean=sum/n,std=Math.sqrt(Math.max(0,sum2/n-mean*mean));
+      const bright=Math.max(.85,Math.min(1.3,128/Math.max(40,mean)));
+      const contrast=Math.max(.9,Math.min(1.35,58/Math.max(25,std)));
+      const filter="brightness("+bright.toFixed(2)+") contrast("+contrast.toFixed(2)+
+        ") saturate(1.12)";
+      ["edVideoH","edVideoV"].forEach(id=>{const v=$id(id);if(v)v.style.filter=filter;});
+      window.__duo38Enhance=filter;
+      aiStatus("Mejora automática aplicada en vista previa: brillo ×"+bright.toFixed(2)+
+        ", contraste ×"+contrast.toFixed(2)+
+        ". Para hornearla al exportar escoge un filtro parecido en Filtros (ej. Vivo 4K).");
+      setStatus("Mejora automática de color aplicada en vista previa.","ok");
+    };
+    $id("v38GoSubs").onclick=()=>{showPane("subs");
+      const b=$id("v37SubVideo");if(b)b.scrollIntoView({block:"center"});};
+    $id("v38GoMask").onclick=()=>{showPane("mask");renderMaskPane();};
+    $id("v38GoAdjust").onclick=()=>showPane("adjust");
+    /* FaceMesh retoque */
+    let faceMesh=null,faceBusy=false,faceTimer=null;
+    $id("v38FaceTrack").onchange=e=>{
+      if(!e.target.checked){clearInterval(faceTimer);faceTimer=null;
+        aiStatus("Seguimiento de rostro apagado; retoque usa la zona fija.");return;}
+      if(window.__lightMode){e.target.checked=false;
+        aiStatus("Modo ligero activo: la IA de rostro está apagada.");return;}
+      aiStatus("Cargando IA de rostro gratis (MediaPipe, bajo demanda)…");
+      const load=src=>new Promise((res,rej)=>{const s=document.createElement("script");
+        s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});
+      load("https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js")
+      .then(()=>{
+        if(!window.FaceMesh)throw new Error("sin FaceMesh");
+        faceMesh=new window.FaceMesh({locateFile:f=>
+          "https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/"+f});
+        faceMesh.setOptions({maxNumFaces:1,refineLandmarks:false,
+          minDetectionConfidence:.5,minTrackingConfidence:.5});
+        faceMesh.onResults(r=>{
+          const lm=r.multiFaceLandmarks&&r.multiFaceLandmarks[0];
+          const st=window.__recRetoque;
+          if(lm&&st){
+            const nose=lm[1]||lm[0];
+            st.faceY=Math.max(22,Math.min(68,Math.round(nose.y*100)));
+            const slider=$id("recRetoqueY"),val=$id("recRetoqueYVal");
+            if(slider)slider.value=st.faceY;
+            if(val)val.textContent=st.faceY+"%";
+          }});
+        aiStatus("IA de rostro lista: en Grabar, la zona de retoque sigue tu cara.");
+        clearInterval(faceTimer);
+        faceTimer=setInterval(async()=>{
+          if(faceBusy||!faceMesh)return;
+          const src=document.querySelector(".stage video")||
+            document.querySelector("video");
+          if(!src||src.readyState<2||src.paused)return;
+          faceBusy=true;
+          try{await faceMesh.send({image:src});}catch(err){}
+          faceBusy=false;
+        },350);
+      }).catch(()=>{e.target.checked=false;
+        aiStatus("No pude cargar la IA de rostro. El retoque sigue con zona fija ajustable.");});
+    };
+  }
+  /* version */
+  document.querySelectorAll("*").forEach(el=>{
+    if(el.children.length===0&&/v3\.7\.1 prototipo/.test(el.textContent))
+      el.textContent=el.textContent.replace("v3.7.1","v3.8");});
 })();
 
 </script>
