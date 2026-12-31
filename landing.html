@@ -3,175 +3,224 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DuoFrame Studio — Una toma. Dos formatos.</title>
-<meta name="description" content="Graba vertical y horizontal en una sola toma con tu celular como cámara. Podcast switch, subtítulos desde tu guion y teleprompter. US$5/mes.">
+<title>DuoFrame Studio — Una toma. Dos formatos. | duoframeapp.com</title>
+<meta name="description" content="Graba vertical y horizontal en una sola toma con tu celular como cámara. Podcast switch, editor profesional e IA local en tu PC. Pro US$5/mes o US$49/año.">
+<link rel="canonical" href="https://duoframeapp.com/">
+<link rel="icon" href="assets/logo-duoframe.webp">
+<link rel="apple-touch-icon" href="assets/logo-duoframe.webp">
+<meta property="og:title" content="DuoFrame Studio — Una toma. Dos formatos.">
+<meta property="og:description" content="Vertical + horizontal en una toma, podcast switch, editor pro e IA local. duoframeapp.com">
+<meta property="og:image" content="https://duoframeapp.com/assets/logo-duoframe.webp">
+<meta property="og:url" content="https://duoframeapp.com/">
+<meta name="theme-color" content="#0b1220">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#14181f;background:#fff;line-height:1.55}
-a{color:inherit}
-.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
-header{position:sticky;top:0;background:rgba(255,255,255,.9);backdrop-filter:blur(10px);border-bottom:1px solid #e5e8ee;z-index:10}
-.nav{display:flex;align-items:center;gap:26px;padding:14px 0}
-.logo{font-size:1.3rem;font-weight:900;letter-spacing:-.5px}
-.logo span{color:#00b8a9}
-.nav nav{display:flex;gap:20px;margin-left:auto;font-size:.95rem;color:#4b5563}
-.nav nav a{text-decoration:none}
-.btn{display:inline-block;background:#14181f;color:#fff;text-decoration:none;font-weight:800;padding:13px 24px;border-radius:999px;border:0;cursor:pointer;font:inherit}
-.btn.acc{background:linear-gradient(135deg,#00b8a9,#00b8ff)}
-.btn.ghost{background:#fff;color:#14181f;border:1px solid #d7dde6}
-.hero{text-align:center;padding:72px 0 30px}
-.hero h1{font-size:clamp(2.2rem,5.5vw,3.6rem);line-height:1.08;letter-spacing:-1.5px}
-.hero h1 span{color:#00b8a9}
-.hero p{max-width:640px;margin:18px auto 26px;color:#4b5563;font-size:1.12rem}
-.hero .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-.hero img{width:100%;border-radius:22px;border:1px solid #e5e8ee;box-shadow:0 24px 70px rgba(20,24,31,.14);margin-top:44px}
-section{padding:64px 0}
-h2{font-size:clamp(1.7rem,3.5vw,2.4rem);letter-spacing:-.8px;text-align:center}
-.sub{text-align:center;color:#4b5563;max-width:620px;margin:12px auto 36px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
-.card{border:1px solid #e5e8ee;border-radius:20px;padding:24px;background:#fff}
-.card .ico{font-size:1.7rem}
-.card h3{margin:10px 0 6px}
-.card p{color:#4b5563;font-size:.95rem}
-.split{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:center}
-@media(max-width:820px){.split{grid-template-columns:1fr}.nav nav{display:none}}
-.split img{width:100%;border-radius:20px;border:1px solid #e5e8ee;box-shadow:0 18px 50px rgba(20,24,31,.12)}
-.split h2{text-align:left}
-.split p{color:#4b5563;margin:14px 0}
-.split ul{list-style:none;color:#374151}
-.split li{padding:6px 0}
-.split li::before{content:"✓ ";color:#00b8a9;font-weight:900}
-.price{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;max-width:760px;margin:0 auto}
-.plan{border:1px solid #e5e8ee;border-radius:24px;padding:30px}
-.plan.pro{border:2px solid #00b8a9;box-shadow:0 18px 50px rgba(0,184,169,.16)}
-.plan .amt{font-size:2.6rem;font-weight:900;letter-spacing:-1px}
-.plan .per{color:#6b7280}
-.plan ul{list-style:none;margin:18px 0 24px;color:#374151}
-.plan li{padding:6px 0}
-.plan li::before{content:"✓ ";color:#00b8a9;font-weight:900}
-.plan .btn{width:100%;text-align:center}
-.join{max-width:560px;margin:0 auto;text-align:center;border:1px solid #e5e8ee;border-radius:24px;padding:32px}
+:root{--ink:#101826;--mut:#5b6575;--line:#e4e9f0;--teal:#00b8a9;--blue:#0091ff;--bg:#fff;--soft:#f6f8fb;--dark:#0b1220}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
+a{color:inherit}.wrap{max-width:1140px;margin:0 auto;padding:0 22px}
+header{position:sticky;top:0;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);z-index:20}
+.nav{display:flex;align-items:center;gap:14px;padding:12px 0}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none}
+.brand img{width:42px;height:42px;border-radius:11px;object-fit:cover;box-shadow:0 6px 18px rgba(0,145,255,.22)}
+.brand b{font-size:1.22rem;letter-spacing:-.5px}.brand b span{color:var(--teal)}
+.brand small{display:block;color:var(--mut);font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.nav nav{display:flex;gap:22px;margin-left:auto;font-size:.94rem;color:#465264}.nav nav a{text-decoration:none}.nav nav a:hover{color:var(--ink)}
+.btn{display:inline-block;background:var(--ink);color:#fff;text-decoration:none;font-weight:800;padding:13px 24px;border-radius:999px;border:0;cursor:pointer;font:inherit;text-align:center}
+.btn.acc{background:linear-gradient(135deg,var(--teal),var(--blue));box-shadow:0 10px 26px rgba(0,145,255,.24)}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid #d5dde8;box-shadow:none}
+.hero{text-align:center;padding:68px 0 34px;background:radial-gradient(720px 340px at 50% -60px,rgba(0,184,169,.16),transparent 70%)}
+.hero .mark{width:96px;height:96px;border-radius:24px;object-fit:cover;box-shadow:0 18px 44px rgba(11,18,32,.22);margin-bottom:20px}
+.eyebrow{display:inline-block;border:1px solid #bfe9e4;background:#e9faf8;color:#00796b;font-weight:800;font-size:.82rem;padding:6px 13px;border-radius:999px;margin-bottom:18px}
+.hero h1{font-size:clamp(2.35rem,5.6vw,3.8rem);line-height:1.05;letter-spacing:-1.6px}
+.hero h1 span{background:linear-gradient(90deg,var(--teal),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{max-width:680px;margin:18px auto 26px;color:var(--mut);font-size:1.13rem}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.hero .shot{width:100%;border-radius:22px;border:1px solid var(--line);box-shadow:0 24px 70px rgba(20,24,31,.14);margin-top:44px}
+section{padding:66px 0}section.soft{background:var(--soft)}
+h2{font-size:clamp(1.75rem,3.5vw,2.45rem);letter-spacing:-.9px;text-align:center}
+.sub{text-align:center;color:var(--mut);max-width:660px;margin:12px auto 38px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:16px}
+.card{border:1px solid var(--line);border-radius:20px;padding:24px;background:#fff}
+.card .tag{display:inline-block;font-size:.72rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#00796b;background:#e9faf8;border-radius:999px;padding:4px 9px}
+.card h3{margin:12px 0 6px}.card p{color:var(--mut);font-size:.95rem}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:38px;align-items:center}
+.split img{width:100%;border-radius:20px;border:1px solid var(--line);box-shadow:0 18px 50px rgba(20,24,31,.12)}
+.split h2{text-align:left}.split p{color:var(--mut);margin:14px 0}
+.split ul{list-style:none;color:#374151}.split li{padding:6px 0}.split li::before{content:"✓ ";color:var(--teal);font-weight:900}
+.dark{background:var(--dark);color:#fff}.dark .sub{color:#aeb9c8}.dark .card{background:#121c2e;border-color:#22314a}.dark .card p{color:#aeb9c8}
+.price{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px;max-width:780px;margin:0 auto}
+.plan{border:1px solid var(--line);border-radius:24px;padding:30px;background:#fff}
+.plan.pro{border:2px solid var(--teal);box-shadow:0 18px 50px rgba(0,184,169,.16)}
+.plan .amt{font-size:2.65rem;font-weight:900;letter-spacing:-1px}.plan .per{color:#6b7280}
+.badge{background:#e6f7f5;color:#00796b;font-weight:800;border-radius:999px;padding:7px 12px;text-align:center;margin:12px 0;font-size:.9rem}
+.plan ul{list-style:none;margin:18px 0 24px;color:#374151}.plan li{padding:6px 0}.plan li::before{content:"✓ ";color:var(--teal);font-weight:900}
+.plan .btn{width:100%}.plan .note{color:#6b7280;font-size:.85rem;text-align:center;margin-top:10px}
+.join{max-width:580px;margin:0 auto;text-align:center;border:1px solid var(--line);border-radius:24px;padding:32px;background:#fff}
 .join .row{display:flex;gap:10px;margin-top:18px}
-.join input{flex:1;font:inherit;font-size:1.2rem;font-weight:800;letter-spacing:3px;text-transform:uppercase;text-align:center;border:1px solid #d7dde6;border-radius:14px;padding:13px}
-footer{border-top:1px solid #e5e8ee;padding:30px 0;color:#6b7280;font-size:.9rem;text-align:center}
+.join input{flex:1;min-width:0;font:inherit;font-size:1.2rem;font-weight:800;letter-spacing:3px;text-transform:uppercase;text-align:center;border:1px solid #d5dde8;border-radius:14px;padding:13px}
+footer{border-top:1px solid var(--line);padding:34px 0;color:#6b7280;font-size:.92rem}
+.foot{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.foot img{width:34px;height:34px;border-radius:9px}.foot a{color:#00796b;font-weight:700;text-decoration:none}
+@media(max-width:840px){.split{grid-template-columns:1fr}.nav nav{display:none}.hero{padding-top:46px}}
+#langSwitch button{border:1px solid #d5dde8;background:#fff;border-radius:999px;padding:7px 11px;font-weight:800;cursor:pointer}
+#langSwitch button.on{background:#101826;color:#fff}
+table.cmp{width:100%;border-collapse:collapse;background:#fff;border-radius:18px;overflow:hidden}
+table.cmp th,table.cmp td{padding:13px 16px;border-bottom:1px solid #e4e9f0;text-align:left}
+table.cmp th{background:#0b1220;color:#fff}table.cmp td.c{text-align:center;font-weight:800}
 </style>
 </head>
 <body>
 <header><div class="wrap nav">
-  <div class="logo">Duo<span>Frame</span> Studio</div>
+  <a class="brand" href="https://duoframeapp.com/">
+    <img src="assets/logo-duoframe.webp" alt="Logo de DuoFrame Studio">
+    <span><b>Duo<span>Frame</span> Studio</b><small>duoframeapp.com</small></span>
+  </a>
   <nav>
-    <a href="#funciones">Funciones</a>
-    <a href="#podcast">Podcast</a>
-    <a href="#precio">Precio</a>
-    <a href="#entrar">Entrar a un podcast</a>
+    <a href="#grabar">Grabar</a><a href="#podcast">Podcast</a><a href="#editor">Editor</a><a href="#ia">IA local</a><a href="#precio">Precio</a><a href="#soporte">Soporte</a>
   </nav>
-  <a class="btn acc" href="./">Abrir DuoFrame</a>
+  <span id="langSwitch" style="display:flex;gap:4px"><button data-lang="es">ES</button><button data-lang="en">EN</button><button data-lang="pt">PT</button></span><a class="btn acc" href="./" data-i18n="open">Abrir DuoFrame</a>
 </div></header>
 
 <div class="wrap hero">
-  <h1>Una toma.<br><span>Dos formatos.</span></h1>
-  <p>Tu celular es la cámara. DuoFrame graba vertical para TikTok y horizontal para YouTube al mismo tiempo, en máxima calidad, y guarda todo en tu PC. Sin instalar nada.</p>
+  <img class="mark" src="assets/logo-duoframe.webp" alt="DuoFrame Studio">
+  <div><span class="eyebrow" data-i18n="eyebrow">Una toma · Dos formatos · Listo para publicar</span></div>
+  <h1 data-i18n-html="h1">Graba una vez.<br><span>Publica en vertical y horizontal.</span></h1>
+  <p>Tu celular es la cámara por QR. DuoFrame graba ambos formatos al mismo tiempo, guarda en tu PC y te lleva directo a un editor profesional con IA local. Sin subir tu video a la nube.</p>
   <div class="cta">
-    <a class="btn acc" href="./">Probar gratis</a>
-    <a class="btn ghost" href="#precio">Ver precio · US$5/mes</a>
+    <a class="btn acc" href="./" data-i18n="try">Probar DuoFrame</a>
+    <a class="btn ghost" href="#precio">Pro · US$5/mes</a>
   </div>
-  <img src="assets/principal.webp" alt="DuoFrame Studio: vista horizontal y vertical separadas">
+  <img class="shot" src="assets/principal.webp" alt="DuoFrame Studio con vista horizontal y vertical separadas">
 </div>
 
-<section id="funciones"><div class="wrap">
-  <h2>Hecho para creadores que graban diario</h2>
-  <p class="sub">Todo lo común de un editor, sin salir de la grabación.</p>
+<section id="grabar"><div class="wrap">
+  <h2>Grabar, ya con el acabado puesto</h2>
+  <p class="sub">Paneles que se corren a tu gusto, izquierda para escoger y Detalles a la derecha para ajustar. Solo GRABAR, Pausar y Espejo al frente.</p>
   <div class="grid">
-    <div class="card"><div class="ico">📱</div><h3>Celular como cámara</h3><p>Entra por QR, cámara trasera en máxima calidad. Lentes 0.5×, 1× y Tele desde la PC.</p></div>
-    <div class="card"><div class="ico">🎬</div><h3>Vertical + horizontal</h3><p>Una sola toma, dos archivos listos para publicar. Vistas separadas para encuadrar bien.</p></div>
-    <div class="card"><div class="ico">📜</div><h3>Teleprompter y subtítulos</h3><p>Pega tu guion, léelo en pantalla y los subtítulos salen solos, con tu tamaño y estilo.</p></div>
-    <div class="card"><div class="ico">🎨</div><h3>19 filtros tipo LUT</h3><p>Noir, Cine, Atardecer, Vintage… más brillo, temperatura, viñeta y nitidez en vivo.</p></div>
-    <div class="card"><div class="ico">✍️</div><h3>Títulos movibles</h3><p>Flechas para mover, fondo, contorno o limpio, 5 tipografías y tu marca @usuario.</p></div>
-    <div class="card"><div class="ico">⏸️</div><h3>Pausa sin cortar</h3><p>Ajusta o cambia de toma y sigue en el mismo video. Exporta duo o sin cambios para otro editor.</p></div>
+    <div class="card"><span class="tag">Cámara</span><h3>Celular por QR</h3><p>Cámara trasera en máxima calidad, lentes 0.5×, 1× y Tele, encuadre y zoom por formato. También cámara USB.</p></div>
+    <div class="card"><span class="tag">Color</span><h3>57 filtros con ejemplo</h3><p>Looks de detalle 4K/8K, cine, neón y retrato, con vista previa antes de aplicar. Se hornean al grabar.</p></div>
+    <div class="card"><span class="tag">Retoque</span><h3>Retoque en vivo</h3><p>Piel suave, brillo de rostro, rubor, ojos vivos y glam, con intensidad ajustable y seguimiento de rostro opcional.</p></div>
+    <div class="card"><span class="tag">Guion</span><h3>Teleprompter movible</h3><p>Arrastra el guion a donde te quede cómodo, cambia color y velocidad, y genera subtítulos con estilo.</p></div>
+    <div class="card"><span class="tag">Audio</span><h3>Audio limpio al grabar</h3><p>Quitar ruido, limpieza de voz, volumen y mezcla de celular o PC, directo en la grabación.</p></div>
+    <div class="card"><span class="tag">Mis ajustes</span><h3>Tus presets</h3><p>Guarda tu combinación de cámara, color, textos y subtítulos y vuelve a ella en un toque.</p></div>
   </div>
 </div></section>
 
-<section id="podcast" style="background:#f7f8fa"><div class="wrap split">
-  <img src="assets/switch.webp" alt="DuoFrame Switch Podcast">
+<section id="podcast" class="soft"><div class="wrap split">
+  <img src="assets/switch.webp" alt="DuoFrame Podcast Switch">
   <div>
-    <h2>Podcast switch, sin OBS</h2>
-    <p>Comparte un enlace o código y tus invitados entran desde cualquier lugar, con su nombre, sin instalar nada.</p>
+    <h2>Podcast switch, sin programas extra</h2>
+    <p>Comparte enlace o código y tus invitados entran desde cualquier lugar con su nombre, sin instalar nada.</p>
     <ul>
-      <li>Preview verde / Program rojo, CUT y AUTO</li>
-      <li>Escenas: solo, lado a lado, grande + chico</li>
-      <li>Transiciones: corte, fundido, deslizar, zoom</li>
-      <li>Se graba vertical + horizontal en tu PC</li>
-      <li>Link monitor para ver y controlar desde iPad u otra PC</li>
+      <li>Preview y Program con CUT y AUTO</li>
+      <li>Escenas solo, partida, grande + chico y retícula</li>
+      <li>Invitado principal y seguir al que habla</li>
+      <li>Grabación vertical + horizontal en tu PC</li>
+      <li>Monitor para iPad u otra PC</li>
     </ul>
   </div>
 </div></section>
 
-<section><div class="wrap split">
-  <div>
-    <h2>Ajustes finos, interfaz limpia</h2>
-    <p>Blanco, minimalista y pro. Todo en una pantalla, sin menús escondidos: color, textos y subtítulos a un toque.</p>
-    <ul>
-      <li>Calidad máxima con resolución real en pantalla</li>
-      <li>Botón rotar para Android que graba de lado</li>
-      <li>Audio del celular, de la PC o mezclado en podcast</li>
-    </ul>
+<section id="editor"><div class="wrap">
+  <h2>Editor Duo profesional</h2>
+  <p class="sub">Al detener la grabación llegas aquí, o sube un clip ya grabado y trabaja ambos formatos sincronizados.</p>
+  <div class="grid">
+    <div class="card"><span class="tag">Línea de tiempo</span><h3>Cortes reales</h3><p>Divide, borra fragmentos, recorta bordes, separa el audio y ajusta velocidad por fragmento.</p></div>
+    <div class="card"><span class="tag">Catálogos</span><h3>Todo con ejemplo visual</h3><p>Efectos, filtros y transiciones con imagen muestra; sonidos libres populares y stickers con favoritos.</p></div>
+    <div class="card"><span class="tag">Máscara</span><h3>Máscaras y fondo</h3><p>Círculo, corazón, estrella y más, con efectos dentro o fuera y eliminar fondo de persona o foto.</p></div>
+    <div class="card"><span class="tag">Animación</span><h3>Keyframes + / −</h3><p>Anima posición, tamaño, giro y opacidad de textos y capas, independiente por formato.</p></div>
+    <div class="card"><span class="tag">Plantillas</span><h3>Plantillas y proyectos</h3><p>Combos listos, tus propias plantillas y proyectos que se guardan y reabren en tu equipo.</p></div>
+    <div class="card"><span class="tag">Exportar</span><h3>Combo Creador</h3><p>Horizontal a la PC y vertical a tu celular por QR, sin prender la cámara. 720p, 1080p o 4K.</p></div>
   </div>
-  <img src="assets/ajustes.webp" alt="Ajustes de color en DuoFrame Studio">
 </div></section>
 
-<section id="precio" style="background:#f7f8fa"><div class="wrap">
-  <h2>Precio simple, para todos</h2>
-  <p class="sub">Barato a propósito: que cualquier creador pueda pagarlo.</p>
+<section id="ia" class="dark"><div class="wrap">
+  <h2>IA local: corre en tu PC</h2>
+  <p class="sub">Sin subir tu video y sin costo por uso. Los modelos se descargan una vez y quedan en tu equipo. Modo ligero disponible para equipos con pocos recursos.</p>
+  <div class="grid">
+    <div class="card"><span class="tag">Subtítulos</span><h3>Generar de video</h3><p>Transcribe un clip subido o grabado, rápido o preciso, con tiempos editables y traducción.</p></div>
+    <div class="card"><span class="tag">Voz</span><h3>Texto a voz</h3><p>Genera una voz en español como pista de audio para tu edición.</p></div>
+    <div class="card"><span class="tag">Edición</span><h3>Silencios y escenas</h3><p>Corta pausas automáticamente y detecta cambios de escena para dividir fragmentos.</p></div>
+    <div class="card"><span class="tag">Imagen</span><h3>Mejora automática</h3><p>Color, nitidez y limpieza de imagen, más eliminar fondo con IA.</p></div>
+  </div>
+</div></section>
+
+<section id="comparar"><div class="wrap">
+<h2 data-i18n="cmpT">Gratis vs Pro</h2>
+<p class="sub" data-i18n="cmpS">La app es gratis para grabar y editar. Pro desbloquea la IA avanzada y exportar sin límites.</p>
+<table class="cmp"><tr><th data-i18n="feat">Función</th><th data-i18n="free">Gratis</th><th>Pro</th></tr>
+<tr><td data-i18n="r1">Grabar duo vertical + horizontal HD</td><td class="c">✓</td><td class="c">✓</td></tr>
+<tr><td data-i18n="r2">Podcast Switch básico</td><td class="c">✓</td><td class="c">✓</td></tr>
+<tr><td data-i18n="r3">Editor: cortes, filtros, retoque, textos</td><td class="c">✓</td><td class="c">✓</td></tr>
+<tr><td data-i18n="r4">Subtítulos locales en tu PC</td><td class="c">✓</td><td class="c">✓</td></tr>
+<tr><td data-i18n="r5">Exportar 1080p</td><td class="c">✓</td><td class="c">✓</td></tr>
+<tr><td data-i18n="r6">IA avanzada: voz IA, quitar fondo pro, máscaras IA</td><td class="c">—</td><td class="c">✓</td></tr>
+<tr><td data-i18n="r7">Cortar silencios y detectar escenas</td><td class="c">—</td><td class="c">✓</td></tr>
+<tr><td data-i18n="r8">Exportar 4K / 60 FPS sin marca</td><td class="c">—</td><td class="c">✓</td></tr>
+<tr><td data-i18n="r9">Plantillas premium y Combo Creador</td><td class="c">—</td><td class="c">✓</td></tr>
+<tr><td data-i18n="r10">Programa instalable Windows/Mac</td><td class="c">—</td><td class="c">✓</td></tr>
+</table></div></section>
+<section id="precio" class="soft"><div class="wrap">
+  <h2 data-i18n="priceT">Precio simple, para creadores</h2>
+  <p class="sub">Una licencia para web y, cuando llegue, el programa instalable. Barato a propósito.</p>
   <div class="price">
     <div class="plan">
-      <h3>Gratis</h3>
-      <div class="amt">US$0</div>
-      <div class="per">para siempre</div>
-      <ul>
-        <li>1 cámara por QR</li>
-        <li>Grabación vertical + horizontal</li>
-        <li>Calidad HD con marca de agua</li>
-        <li>Teleprompter</li>
-      </ul>
-      <a class="btn ghost" href="./">Empezar gratis</a>
+      <h3>Gratis</h3><div class="amt">US$0</div><div class="per">para probar</div>
+      <ul><li>1 cámara por QR</li><li>Vertical + horizontal</li><li>Teleprompter</li><li>Calidad HD</li></ul>
+      <a class="btn ghost" href="./" data-i18n="startFree">Empezar gratis</a>
     </div>
     <div class="plan pro">
-      <h3>Pro</h3>
-      <div class="amt">US$5<span class="per">/mes</span></div>
-      <div class="per">cobrado anual: US$49 (2 meses gratis) · licencia única</div>
-      <div style="background:#e6f7f5;color:#00796b;font-weight:700;border-radius:999px;padding:6px 12px;text-align:center;margin:10px 0;font-size:.9rem">🔥 Primeros 1,000: precio congelado de por vida</div>
+      <h3>Pro</h3><div class="amt">US$5<span class="per">/mes</span></div>
+      <div class="per">o US$49/año · licencia única</div>
+      <div class="badge">Primeros 1,000 clientes: precio congelado de por vida mientras sigan suscritos</div>
       <ul>
-        <li>Sin marca de agua, calidad máxima</li>
-        <li>19 LUTs, textos y subtítulos</li>
-        <li>Podcast switch con invitados</li>
-        <li>Link monitor PC / iPad</li>
-        <li>Exportar duo o sin cambios</li>
+        <li>Calidad máxima, sin marca de agua</li>
+        <li>Grabar + Podcast + Editor Duo completo</li>
+        <li>IA local, máscaras, keyframes y plantillas</li>
+        <li>Combo Creador y envío al celular</li>
+        <li>Soporte por correo</li>
       </ul>
-      <a class="btn acc" id="buyBtn" href="https://buy.stripe.com/7sYbJ1dugg9gfa7cepaR202">Comprar Pro anual · US$49/año</a>
-      <a class="btn ghost" id="buyBtnMes" href="https://buy.stripe.com/dRm28r9e08GObXV6U5aR203" style="margin-top:10px">O mes a mes · US$5/mes</a>
-      <p style="color:#6b7280;font-size:.85rem;text-align:center;margin-top:10px">Pago seguro con Stripe. Tu licencia llega por correo.</p>
+      <a class="btn acc" href="https://buy.stripe.com/7sYbJ1dugg9gfa7cepaR202">Comprar Pro anual · US$49/año</a>
+      <a class="btn ghost" href="https://buy.stripe.com/dRm28r9e08GObXV6U5aR203" style="margin-top:10px">O mes a mes · US$5/mes</a>
+      <p class="note">Pago seguro con Stripe. Activación de licencia por correo.</p>
     </div>
   </div>
 </div></section>
 
 <section id="entrar"><div class="wrap">
   <div class="join">
-    <h2>¿Te invitaron a un podcast?</h2>
-    <p style="color:#4b5563;margin-top:10px">Escribe el código que te compartieron y entra con tu cámara desde donde estés.</p>
-    <div class="row">
-      <input id="joinCode" maxlength="6" placeholder="CÓDIGO">
-      <button class="btn acc" id="joinBtn">Entrar</button>
-    </div>
+    <h2 data-i18n="guestT">¿Te invitaron a un podcast?</h2>
+    <p style="color:var(--mut);margin-top:10px">Escribe el código que te compartieron y entra con tu cámara desde donde estés.</p>
+    <div class="row"><input id="joinCode" maxlength="6" placeholder="CÓDIGO" aria-label="Código de invitado"><button class="btn acc" id="joinBtn" data-i18n="join">Entrar</button></div>
   </div>
 </div></section>
 
-<footer><div class="wrap">DuoFrame Studio · Una toma. Dos formatos. Listo para publicar.</div></footer>
+<footer id="soporte"><div class="wrap foot">
+  <img src="assets/logo-duoframe.webp" alt="">
+  <span><b>DuoFrame Studio</b> · duoframeapp.com<br>Una toma. Dos formatos. Listo para publicar.</span>
+  <span style="margin-left:auto">Soporte: <a href="mailto:soporte@duoframeapp.com">soporte@duoframeapp.com</a></span>
+</div></footer>
 <script>
 document.getElementById("joinBtn").onclick=function(){
   var c=document.getElementById("joinCode").value.trim().toUpperCase();
   if(c.length<4){alert("Escribe el código completo.");return;}
   location.href="./?guest="+encodeURIComponent(c);
 };
+document.getElementById("joinCode").addEventListener("keydown",function(e){if(e.key==="Enter")document.getElementById("joinBtn").click();});
+</script>
+
+<script>
+var I18N={
+es:{open:"Abrir DuoFrame",eyebrow:"Una toma · Dos formatos · Listo para publicar",h1:"Graba una vez.<br><span>Publica en vertical y horizontal.</span>",try:"Probar DuoFrame",priceT:"Precio simple, para creadores",startFree:"Empezar gratis",guestT:"¿Te invitaron a un podcast?",join:"Entrar",cmpT:"Gratis vs Pro",cmpS:"La app es gratis para grabar y editar. Pro desbloquea la IA avanzada y exportar sin límites.",feat:"Función",free:"Gratis",r1:"Grabar duo vertical + horizontal HD",r2:"Podcast Switch básico",r3:"Editor: cortes, filtros, retoque, textos",r4:"Subtítulos locales en tu PC",r5:"Exportar 1080p",r6:"IA avanzada: voz IA, quitar fondo pro, máscaras IA",r7:"Cortar silencios y detectar escenas",r8:"Exportar 4K / 60 FPS sin marca",r9:"Plantillas premium y Combo Creador",r10:"Programa instalable Windows/Mac"},
+en:{open:"Open DuoFrame",eyebrow:"One take · Two formats · Ready to publish",h1:"Record once.<br><span>Publish vertical and horizontal.</span>",try:"Try DuoFrame",priceT:"Simple pricing for creators",startFree:"Start free",guestT:"Invited to a podcast?",join:"Join",cmpT:"Free vs Pro",cmpS:"The app is free to record and edit. Pro unlocks advanced AI and unlimited exports.",feat:"Feature",free:"Free",r1:"Record vertical + horizontal duo in HD",r2:"Basic Podcast Switch",r3:"Editor: cuts, filters, retouch, text",r4:"Local subtitles on your PC",r5:"Export 1080p",r6:"Advanced AI: AI voice, pro background removal, AI masks",r7:"Auto silence cut and scene detection",r8:"Export 4K / 60 FPS, no watermark",r9:"Premium templates and Creator Combo",r10:"Installable Windows/Mac app"},
+pt:{open:"Abrir DuoFrame",eyebrow:"Uma tomada · Dois formatos · Pronto para publicar",h1:"Grave uma vez.<br><span>Publique vertical e horizontal.</span>",try:"Testar DuoFrame",priceT:"Preço simples para criadores",startFree:"Começar grátis",guestT:"Foi convidado para um podcast?",join:"Entrar",cmpT:"Grátis vs Pro",cmpS:"O app é grátis para gravar e editar. O Pro libera IA avançada e exportação sem limites.",feat:"Recurso",free:"Grátis",r1:"Gravar duo vertical + horizontal em HD",r2:"Podcast Switch básico",r3:"Editor: cortes, filtros, retoque, textos",r4:"Legendas locais no seu PC",r5:"Exportar 1080p",r6:"IA avançada: voz IA, remover fundo pro, máscaras IA",r7:"Cortar silêncios e detectar cenas",r8:"Exportar 4K / 60 FPS sem marca",r9:"Modelos premium e Combo Criador",r10:"Programa instalável Windows/Mac"}};
+function setLang(lang){if(!I18N[lang])lang="es";localStorage.setItem("duoframe_lang",lang);
+ document.documentElement.lang=lang;
+ document.querySelectorAll("[data-i18n]").forEach(function(el){var k=el.getAttribute("data-i18n");if(I18N[lang][k])el.textContent=I18N[lang][k];});
+ document.querySelectorAll("[data-i18n-html]").forEach(function(el){var k=el.getAttribute("data-i18n-html");if(I18N[lang][k])el.innerHTML=I18N[lang][k];});
+ document.querySelectorAll("#langSwitch button").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-lang")===lang);});}
+document.querySelectorAll("#langSwitch button").forEach(function(b){b.onclick=function(){setLang(b.getAttribute("data-lang"));};});
+setLang(localStorage.getItem("duoframe_lang")||(navigator.language||"es").slice(0,2));
 </script>
 </body>
 </html>

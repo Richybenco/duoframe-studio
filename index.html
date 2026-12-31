@@ -856,6 +856,31 @@ body.v38Dragging iframe,body.v38Dragging video{pointer-events:none!important}
 .v39Card textarea{width:100%;box-sizing:border-box;margin-top:8px}
 
 </style>
+<style>
+/* v4.0 Gratis/Pro + licencias */
+#v40PlanPill{border:0;border-radius:999px;padding:7px 14px;font-weight:900;cursor:pointer;background:#e8f6f3;color:#067a6b;margin-left:8px}
+#v40PlanPill.pro{background:linear-gradient(90deg,#00c9b7,#7c5cff);color:#fff}
+.v40Badge{display:inline-block;background:linear-gradient(90deg,#00c9b7,#7c5cff);color:#fff;border-radius:6px;padding:1px 7px;font-size:10px;font-weight:900;vertical-align:middle;margin-left:6px}
+.v40FreeBadge{display:inline-block;background:#e8f6f3;color:#067a6b;border-radius:6px;padding:1px 7px;font-size:10px;font-weight:900;margin-left:6px}
+#v40Modal{position:fixed;inset:0;background:rgba(8,12,24,.62);z-index:30000;display:none;align-items:center;justify-content:center;padding:16px}
+#v40Modal.open{display:flex}
+.v40Card{background:#fff;color:#14202e;border-radius:18px;max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:26px;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+.v40Card h2{margin:0 0 4px;font-size:26px}.v40Card .sub{color:#5b6b7c;margin:0 0 16px}
+.v40Grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.v40Grid{grid-template-columns:1fr}}
+.v40Plan{border:1px solid #dbe5ee;border-radius:14px;padding:16px}
+.v40Plan.pro{border:2px solid #00c9b7;background:#f2fffc}
+.v40Plan h3{margin:0 0 8px}.v40Plan ul{margin:0;padding-left:18px;line-height:1.65;font-size:14px}
+.v40Price{font-size:24px;font-weight:900;margin:6px 0}
+.v40Btn{display:block;text-align:center;border:0;border-radius:10px;padding:12px;font-weight:900;cursor:pointer;text-decoration:none;margin-top:10px}
+.v40Btn.acc{background:#00c9b7;color:#04231f}.v40Btn.ghost{background:#eef3f7;color:#14202e}
+.v40Lic{margin-top:18px;border-top:1px solid #e3ebf2;padding-top:16px}
+.v40Lic input{width:100%;box-sizing:border-box;padding:12px;border:1px solid #c9d6e2;border-radius:10px;font-size:16px;letter-spacing:1px;text-transform:uppercase}
+#v40LicMsg{font-size:14px;margin-top:8px;min-height:20px}
+.v40Close{float:right;border:0;background:#eef3f7;border-radius:999px;width:34px;height:34px;font-size:17px;cursor:pointer}
+.v40Small{font-size:12px;color:#68798a;line-height:1.5}
+
+</style>
 </head>
 <body>
 <header>
@@ -8707,6 +8732,134 @@ function duo34AddSourceFragment(){
   document.querySelectorAll("*").forEach(el=>{
     if(el.children.length===0&&/v3\.8 prototipo/.test(el.textContent))
       el.textContent=el.textContent.replace("v3.8","v3.9");});
+})();
+
+</script>
+<script>
+/* DuoFrame v4.0 — Gratis/Pro, licencias, prueba 7 días.
+   Validación local de formato+checksum por ahora; el servidor
+   (licencias/ Cloudflare Worker) será la autoridad al desplegarlo. */
+(function(){
+"use strict";
+const $id=id=>document.getElementById(id);
+const LS={lic:"duoframe_license",trial:"duoframe_trial_start",wm:"duoframe_watermark"};
+const STRIPE_YEAR="https://buy.stripe.com/7sYbJ1dugg9gfa7cepaR202";
+const STRIPE_MONTH="https://buy.stripe.com/dRm28r9e08GObXV6U5aR203";
+/* Al desplegar licencias/: poner aquí la URL del Worker, ej.
+   "https://licencias.duoframeapp.com" y la app validará contra servidor. */
+window.DUOFRAME_LICENSE_API=window.DUOFRAME_LICENSE_API||"";
+const ALPH="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+function checksum(payload){let h=0x811c9dc5;const s="DUOFRAME:"+payload;
+  for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}
+  let out="";for(let i=0;i<4;i++){out+=ALPH[h%32];h=Math.floor(h/32)+i*7;}
+  return out;}
+function normalizeKey(k){return (k||"").toUpperCase().replace(/[^A-Z0-9]/g,"");}
+function validKeyFormat(k){const n=normalizeKey(k);
+  if(!/^DF[A-Z2-9]{16}$/.test(n))return false;
+  const payload=n.slice(2,14),chk=n.slice(14,18);
+  return checksum(payload)===chk;}
+function makeKey(payload12){const p=(payload12||"").toUpperCase().replace(/[^A-Z2-9]/g,"").slice(0,12).padEnd(12,"X");
+  const c=checksum(p);return "DF-"+p.slice(0,4)+"-"+p.slice(4,8)+"-"+p.slice(8,12)+"-"+c;}
+function trialLeft(){const t=+localStorage.getItem(LS.trial)||0;if(!t)return 0;
+  const left=7*24*3600*1000-(Date.now()-t);return left>0?Math.ceil(left/86400000):0;}
+function isPro(){const lic=localStorage.getItem(LS.lic)||"";
+  return validKeyFormat(lic)||trialLeft()>0;}
+window.DuoFrameLicense={validKeyFormat,makeKey,isPro,trialLeft,
+  async validateServer(key){if(!window.DUOFRAME_LICENSE_API)return{ok:validKeyFormat(key),source:"local"};
+    const r=await fetch(window.DUOFRAME_LICENSE_API+"/validate",{method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({key,machine:navigator.userAgent.slice(0,80)})});
+    return r.json();}};
+function planLabel(){if(validKeyFormat(localStorage.getItem(LS.lic)||""))return "Pro ✓";
+  const d=trialLeft();if(d>0)return "Pro · prueba "+d+"d";return "Gratis · Pasar a Pro";}
+function refreshPill(){const p=$id("v40PlanPill");if(!p)return;
+  p.textContent=planLabel();p.classList.toggle("pro",isPro());}
+function openModal(msg){const m=$id("v40Modal");if(!m)return;m.classList.add("open");
+  if(msg)$id("v40LicMsg").textContent=msg;refreshModal();}
+function closeModal(){$id("v40Modal").classList.remove("open");}
+function refreshModal(){const st=$id("v40Status");if(!st)return;
+  st.textContent=isPro()?(trialLeft()>0&&!validKeyFormat(localStorage.getItem(LS.lic)||"")
+    ?"Estás en prueba Pro: te quedan "+trialLeft()+" días."
+    :"Licencia Pro activa en este equipo. Gracias por apoyar DuoFrame.")
+    :"Estás en el plan Gratis. La app completa para grabar y editar; Pro desbloquea la IA avanzada y exportar sin límites.";
+  const tb=$id("v40Trial");if(tb)tb.style.display=(!isPro()&&!localStorage.getItem(LS.trial))?"block":"none";
+  const wm=$id("v40Watermark");if(wm)wm.checked=localStorage.getItem(LS.wm)==="1";}
+function requirePro(feature){if(isPro())return true;
+  openModal("«"+feature+"» es de DuoFrame Pro. Pruébalo gratis 7 días o activa tu licencia.");
+  return false;}
+window.DuoFrameRequirePro=requirePro;
+function build(){
+  document.querySelectorAll("*").forEach(el=>{
+    if(el.children.length===0&&/v3\.[89] prototipo/.test(el.textContent))
+      el.textContent=el.textContent.replace(/v3\.[89]/,"v4.0");});
+  const verEl=document.querySelector(".ver");
+  if(verEl)verEl.textContent="v4.0 prototipo";
+  const ver=document.querySelector(".ver");
+  const pill=document.createElement("button");pill.id="v40PlanPill";pill.type="button";
+  pill.title="Tu plan DuoFrame";pill.onclick=()=>openModal();
+  if(ver&&ver.parentNode)ver.parentNode.insertBefore(pill,ver);else document.body.appendChild(pill);
+  const modal=document.createElement("div");modal.id="v40Modal";
+  modal.innerHTML='<div class="v40Card" role="dialog" aria-label="DuoFrame Gratis y Pro">'+
+   '<button class="v40Close" id="v40Close" aria-label="Cerrar">✕</button>'+
+   '<h2>DuoFrame Gratis y Pro</h2><p class="sub" id="v40Status"></p>'+
+   '<div class="v40Grid">'+
+   '<div class="v40Plan"><h3>Gratis</h3><div class="v40Price">US$0</div><ul>'+
+   '<li>Grabar duo vertical + horizontal en HD</li><li>Podcast Switch básico con invitados</li>'+
+   '<li>Editor: cortes, textos, stickers, transiciones</li><li>57 filtros y Retoque</li>'+
+   '<li>Subtítulos locales en tu PC</li><li>Exportar 1080p</li></ul></div>'+
+   '<div class="v40Plan pro"><h3>Pro <span class="v40Badge">RECOMENDADO</span></h3>'+
+   '<div class="v40Price">US$5/mes · US$49/año</div><ul>'+
+   '<li>IA avanzada: voz IA exportable, quitar fondo pro</li>'+
+   '<li>Máscaras IA, cortar silencios y detectar escenas</li>'+
+   '<li>Exportar 4K / 60 FPS sin marca</li><li>Plantillas premium</li>'+
+   '<li>Combo Creador al celular</li><li>Programa instalable Windows/Mac</li>'+
+   '<li>Primeros 1,000: precio congelado de por vida</li></ul>'+
+   '<a class="v40Btn acc" target="_blank" rel="noopener" href="'+STRIPE_YEAR+'">Pro anual · US$49/año</a>'+
+   '<a class="v40Btn ghost" target="_blank" rel="noopener" href="'+STRIPE_MONTH+'">Pro mensual · US$5/mes</a>'+
+   '<button class="v40Btn ghost" id="v40Trial" style="width:100%">Probar Pro gratis 7 días</button></div></div>'+
+   '<div class="v40Lic"><b>¿Ya tienes licencia?</b>'+
+   '<p class="v40Small">Al pagar, tu clave llega automática a tu correo. Pégala aquí y queda guardada en este equipo. Soporte: soporte@duoframeapp.com</p>'+
+   '<input id="v40Key" placeholder="DF-XXXX-XXXX-XXXX-XXXX" autocomplete="off">'+
+   '<button class="v40Btn acc" id="v40Activate" style="width:100%">Activar licencia</button>'+
+   '<div id="v40LicMsg"></div>'+
+   '<label class="v40Small"><input type="checkbox" id="v40Watermark"> En plan Gratis, mostrar marca pequeña «DuoFrame» al exportar (opcional, ayuda a que nos conozcan)</label>'+
+   '</div></div>';
+  document.body.appendChild(modal);
+  $id("v40Close").onclick=closeModal;
+  modal.addEventListener("click",e=>{if(e.target===modal)closeModal();});
+  $id("v40Trial").onclick=()=>{localStorage.setItem(LS.trial,String(Date.now()));
+    refreshPill();refreshModal();
+    $id("v40LicMsg").textContent="Prueba Pro activada por 7 días en este equipo. A crear.";};
+  $id("v40Watermark").onchange=e=>localStorage.setItem(LS.wm,e.target.checked?"1":"0");
+  $id("v40Activate").onclick=async()=>{
+    const key=$id("v40Key").value.trim();
+    if(!validKeyFormat(key)){$id("v40LicMsg").textContent=
+      "Esa clave no tiene el formato DuoFrame (DF-XXXX-XXXX-XXXX-XXXX). Revisa el correo de tu compra o escríbenos a soporte@duoframeapp.com";return;}
+    try{const r=await window.DuoFrameLicense.validateServer(key);
+      if(!r.ok)throw new Error(r.error||"licencia no válida");
+      localStorage.setItem(LS.lic,key.toUpperCase());refreshPill();refreshModal();
+      $id("v40LicMsg").textContent="Licencia Pro activada. Bienvenido a DuoFrame Pro.";
+    }catch(e){$id("v40LicMsg").textContent="No se pudo activar: "+(e.message||e);}};
+  /* Insignias PRO en funciones avanzadas ya presentes */
+  const proIds={v39TtsGen:"Voz IA",v38Silence:"Cortar silencios IA",
+    v38Scenes:"Detectar escenas IA",v38MaskAiBg:"Quitar fondo IA",
+    v39Translate:"Traducir subtítulos IA",exCombo:"Combo Creador"};
+  Object.keys(proIds).forEach(id=>{const el=$id(id);if(!el)return;
+    if(!el.querySelector(".v40Badge")){const b=document.createElement("span");
+      b.className="v40Badge";b.textContent="PRO";el.appendChild(b);}});
+  /* Gating suave: clic en función Pro sin licencia abre el modal */
+  document.addEventListener("click",e=>{
+    const t=e.target.closest?e.target.closest("#v39TtsGen,#v38Silence,#v38Scenes,#v38MaskAiBg,#v39Translate,#exCombo"):null;
+    if(t&&!isPro()){e.preventDefault();e.stopImmediatePropagation();
+      requirePro(proIds[t.id]||"Esta función");}},true);
+  /* Export 4K/60 es Pro */
+  [["exRes","4k","Exportar 4K"],["exFps","60","Exportar 60 FPS"]].forEach(([id,val,label])=>{
+    const s=$id(id);if(!s)return;s.addEventListener("change",()=>{
+      if(s.value===val&&!isPro()){s.value=id==="exRes"?"1080":"30";requirePro(label);}});});
+  refreshPill();
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);
+else build();
 })();
 
 </script>
