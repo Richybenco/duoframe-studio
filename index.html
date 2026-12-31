@@ -691,6 +691,98 @@ body.studio:not(.podcast):not(.editorMode) .bottomBar .controls #resetBtn,
 body.studio:not(.podcast):not(.editorMode) .bottomBar .controls #fullBtn,
 body.studio:not(.podcast):not(.editorMode) .bottomBar .controls #recSafeBtn,
 body.studio:not(.podcast):not(.editorMode) .bottomBar .controls .recLight{display:none!important}
+
+/* ===== v3.7 paneles arrastrables, podcast pro, catalogos con muestra ===== */
+:root{--v37RecL:292px;--v37RecR:304px;--v37PodL:352px;--v37PodR:292px;--v37EdL:300px;--v37EdR:280px;--v37TlH:34dvh}
+body.studio:not(.podcast):not(.editorMode) #studioView{grid-template-columns:var(--v37RecL) minmax(0,1fr) 196px var(--v37RecR)}
+body.studio.podcast:not(.editorMode) #studioView{grid-template-columns:var(--v37PodL) minmax(0,1fr) 232px var(--v37PodR);grid-template-rows:auto minmax(0,1fr);align-items:stretch}
+.edMain{grid-template-columns:var(--v37EdL) minmax(0,1fr) var(--v37EdR)}
+.edMain.noLeft{grid-template-columns:minmax(0,1fr) var(--v37EdR)}
+.edMain.noRight{grid-template-columns:var(--v37EdL) minmax(0,1fr)}
+.edTimelineWrap{height:var(--v37TlH)}
+#leftPanel,#recDetailsPanel,#rightPanel,#edLeftPanel,#edRightPanel,#edTimelineWrap{position:relative}
+.v37Handle{position:absolute;top:0;bottom:0;width:10px;cursor:ew-resize;z-index:80;touch-action:none}
+.v37Handle::after{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:4px;height:44px;border-radius:99px;background:rgba(0,184,169,.55)}
+.v37Handle:hover::after,.v37Handle.drag::after{background:#00b8a9}
+.v37Handle.r{right:-5px}.v37Handle.l{left:-5px}
+.v37HandleH{position:absolute;left:0;right:0;top:-5px;height:10px;cursor:ns-resize;z-index:80;touch-action:none}
+.v37HandleH::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:4px;width:64px;border-radius:99px;background:rgba(0,184,169,.55)}
+.v37HandleH:hover::after{background:#00b8a9}
+body.v37Dragging{user-select:none;cursor:ew-resize}
+body.v37Dragging *{pointer-events:none!important}
+body.v37Dragging .v37Handle,body.v37Dragging .v37HandleH{pointer-events:auto!important}
+/* teleprompter movible, abajo por defecto */
+#prompter{pointer-events:auto;cursor:grab;top:auto;bottom:9%;left:50%;transform:translateX(-50%);touch-action:none}
+#prompter:active{cursor:grabbing}
+#prompter::before{content:"⠿ arrastra para mover";position:absolute;top:4px;right:12px;font-size:.62rem;font-weight:800;letter-spacing:.06em;opacity:.55;color:#fff}
+#prompter.v37Custom{transform:translate(-50%,-50%);bottom:auto}
+/* Grabar sin Stickers/Transicion en barra superior */
+#recToolBar [data-rec-tool="logo"],#recToolBar [data-rec-tool="transicion"]{display:none!important}
+/* Podcast: barra superior + izquierda escoger + derecha Detalles */
+#podToolBar{display:none}
+body.studio.podcast:not(.editorMode) #podToolBar{display:flex;grid-column:1/-1;gap:2px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 8px;overflow-x:auto;box-shadow:0 2px 14px rgba(20,24,31,.05)}
+#podToolBar button{background:transparent;border:0;color:#5b6472;padding:5px 13px;border-radius:8px;font-size:.76rem;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:1px;white-space:nowrap}
+#podToolBar button i{font-style:normal;font-size:1rem;line-height:1}
+#podToolBar button:hover{background:#f1f3f6;color:#14181f}
+#podToolBar button.active{color:#009e8f;background:#e6f7f5}
+body.studio.podcast:not(.editorMode) #recPanel35{display:none}
+#podChoose{display:none}
+body.studio.podcast:not(.editorMode) #podChoose{display:block}
+.podSec{display:none}.podSec.active{display:block}
+body.studio.podcast:not(.editorMode) #rightPanel{max-height:calc(100dvh - 205px);overflow-y:auto}
+body.studio.podcast:not(.editorMode) #leftPanel{max-height:calc(100dvh - 205px)}
+body.studio.podcast .bottomBar .controls #prompterBtn,body.studio.podcast .bottomBar .controls #textsBtn,
+body.studio.podcast .bottomBar .controls #rotateBtn,body.studio.podcast .bottomBar .controls #resetBtn,
+body.studio.podcast .bottomBar .controls #fullBtn,body.studio.podcast .bottomBar .controls #recSafeBtn,
+body.studio.podcast .bottomBar .controls .recLight{display:none!important}
+body.studio.podcast .bottomBar .cutRow{display:flex;gap:8px;margin:0}
+body.studio.podcast .bottomBar .cutRow button{padding:13px 26px;border-radius:999px;font-weight:900;font-size:1rem}
+#cutBtn{background:#14181f;color:#fff}#autoBtn{background:linear-gradient(135deg,#00b8a9,#00a0c8);color:#fff;border:0}
+/* catalogos con imagen muestra */
+.toolPane[data-pane="effects"] .catDemo,.toolPane[data-pane="filters"] .catDemo,
+.toolPane[data-pane="transitions"] .catDemo{background-image:url("assets/muestra-a.webp");background-size:cover;background-position:center;position:relative;overflow:hidden}
+.toolPane[data-pane="effects"] .catDemo i,.toolPane[data-pane="filters"] .catDemo i,
+.toolPane[data-pane="transitions"] .catDemo i{display:none}
+.toolPane[data-pane="transitions"] .catDemo::after{content:"";position:absolute;inset:0;background-image:url("assets/muestra-b.webp");background-size:cover;background-position:center}
+.toolPane[data-pane="transitions"] .catDemo.demo-fade::after{animation:v37TrFade 2.2s ease-in-out infinite alternate}
+.toolPane[data-pane="transitions"] .catDemo.demo-slide::after{animation:v37TrSlide 2.2s ease-in-out infinite alternate}
+.toolPane[data-pane="transitions"] .catDemo.demo-zoom::after{animation:v37TrZoom 2.2s ease-in-out infinite alternate}
+.toolPane[data-pane="transitions"] .catDemo.demo-blur::after{animation:v37TrBlur 2.2s ease-in-out infinite alternate}
+.toolPane[data-pane="transitions"] .catDemo.demo-shake::after{animation:v37TrShake 1.1s ease-in-out infinite alternate}
+.toolPane[data-pane="transitions"] .catDemo.demo-pulse::after{animation:v37TrZoom 1.6s ease-in-out infinite alternate}
+.toolPane[data-pane="transitions"] .catDemo.demo-mirror::after{animation:v37TrMirror 2.2s ease-in-out infinite alternate}
+.toolPane[data-pane="transitions"] .catDemo.demo-spin::after{animation:v37TrSpin 2.2s ease-in-out infinite alternate}
+@keyframes v37TrFade{from{opacity:0}to{opacity:1}}
+@keyframes v37TrSlide{from{transform:translateX(100%)}to{transform:translateX(0)}}
+@keyframes v37TrZoom{from{transform:scale(1.7);opacity:.3}to{transform:scale(1);opacity:1}}
+@keyframes v37TrBlur{from{filter:blur(10px);opacity:.4}to{filter:blur(0);opacity:1}}
+@keyframes v37TrShake{from{transform:translate(-4px,2px)}to{transform:translate(4px,-2px)}}
+@keyframes v37TrMirror{from{transform:scaleX(-1);opacity:.4}to{transform:scaleX(1);opacity:1}}
+@keyframes v37TrSpin{from{transform:rotate(-8deg) scale(1.25);opacity:.4}to{transform:rotate(0) scale(1);opacity:1}}
+.toolPane[data-pane="effects"] .catDemo.demo-zoom{animation:v37FxZoom 1.8s ease-in-out infinite alternate}
+.toolPane[data-pane="effects"] .catDemo.demo-shake{animation:v37TrShake .5s ease-in-out infinite alternate}
+.toolPane[data-pane="effects"] .catDemo.demo-blur{animation:v37TrBlur 1.8s ease-in-out infinite alternate}
+.toolPane[data-pane="effects"] .catDemo.demo-fade{animation:v37FxFade 1.8s ease-in-out infinite alternate}
+.toolPane[data-pane="effects"] .catDemo.demo-pulse{animation:v37TrZoom 1.2s ease-in-out infinite alternate}
+.toolPane[data-pane="effects"] .catDemo.demo-mirror{animation:v37TrMirror 1.8s ease-in-out infinite alternate}
+.toolPane[data-pane="effects"] .catDemo.demo-spin{animation:v37TrSpin 1.8s ease-in-out infinite alternate}
+.toolPane[data-pane="effects"] .catDemo.demo-slide{animation:v37FxSlide 1.8s ease-in-out infinite alternate}
+@keyframes v37FxZoom{from{background-size:100%}to{background-size:165%}}
+@keyframes v37FxFade{from{filter:brightness(1.7)}to{filter:brightness(1)}}
+@keyframes v37FxSlide{from{background-position:20% center}to{background-position:80% center}}
+/* stickers favorito estrella */
+.stkGrid button{position:relative}
+.stkFav{position:absolute!important;top:3px;right:3px;z-index:3;width:26px;height:26px;border-radius:50%!important;background:rgba(10,12,18,.72)!important;color:#fff!important;font-size:.95rem;line-height:1;padding:0!important}
+.stkFav.on{color:#ffd166!important}
+.v37Chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.v37Chips button{background:#262a32;border:1px solid #333845;color:#dfe3ea;border-radius:999px;padding:6px 11px;font-size:.78rem;font-weight:700}
+.v37Chips button:hover{border-color:#00c9b7;color:#fff}
+.v37AdjTabs{display:flex;gap:6px;margin-bottom:10px}
+.v37AdjTabs button{flex:1;padding:9px;border-radius:9px;background:#262a32;border:1px solid #333845;color:#aeb6c4;font-weight:900}
+.v37AdjTabs button.active{background:#00a693;color:#fff;border-color:#00a693}
+#d33GiphySave,#d33GiphyKey,.edShapeGrid{display:none!important}
+@media(max-width:1100px){.v37Handle,.v37HandleH{display:none}}
+
 </style>
 </head>
 <body>
@@ -701,7 +793,7 @@ body.studio:not(.podcast):not(.editorMode) .bottomBar .controls .recLight{displa
  <button id="modePodcast"> Podcast switch</button>
  <button id="modeEditor"> Editor Duo</button>
  </div>
- <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v3.6 prototipo</div>
+ <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v3.7 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -1429,7 +1521,7 @@ body.studio:not(.podcast):not(.editorMode) .bottomBar .controls .recLight{displa
  <p class="small" style="margin-top:10px">Estás controlando el switch a distancia. La grabación se guarda en la PC principal.</p>
 </div>
 
-<footer>DuoFrame Studio v3.6 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome.</footer>
+<footer>DuoFrame Studio v3.7 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
@@ -2181,7 +2273,7 @@ function promptStyleLoad(){
   }catch(e){}
 }
 function promptApply(){
-  $("prompterText").textContent=$("script").value||"Escribe tu guion en la pestaña Guion de la izquierda…";
+  $("prompterText").textContent=$("script").value||"Escribe tu guion en Detalles · Guion, a la derecha…";
   $("prompterText").style.fontSize=$("promptSize").value+"px";
   $("prompter").classList.toggle("mirror",$("promptMirror").checked);
   const color=$("promptColor").value||"#ffffff";
@@ -2870,6 +2962,7 @@ document.querySelectorAll("#leftPanel details.acc,#rightPanel details.acc").forE
   d.addEventListener("toggle",()=>{
     if(!d.open)return;
     const panel=d.closest("#leftPanel,#rightPanel");
+    if(!panel)return;
     panel.querySelectorAll("details.acc").forEach(o=>{if(o!==d)o.open=false;});
   });
 });
@@ -3256,6 +3349,7 @@ async function edRenderDuo(onProgress){
           const ds=audioCtx.createBiquadFilter();ds.type="peaking";ds.frequency.value=6500;ds.gain.value=-4;
           node.connect(ds);node=ds;}
       }catch(e){}
+      if(window.__duo37VoiceChain)node=window.__duo37VoiceChain(audioCtx,node);
       const vg=audioCtx.createGain();vg.gain.value=+$("edVoiceVol").value/100;
       node.connect(vg);vg.connect(dest);
     }
@@ -4219,6 +4313,7 @@ edRenderDuo=async function(onProgress,opts){
         const comp=audioCtx.createDynamicsCompressor();
         node.connect(hp);hp.connect(comp);node=comp;
       }
+      if(window.__duo37VoiceChain)node=window.__duo37VoiceChain(audioCtx,node);
       voiceGain=audioCtx.createGain();voiceGain.gain.value=+$("edVoiceVol").value/100;
       node.connect(voiceGain);voiceGain.connect(dest);
     }
@@ -4759,7 +4854,8 @@ async function duoRenderWav(){
       const g=off.createGain();
       const vs=edVoiceSegs.find(s=>sg.inn>=s.inn&&sg.inn<s.out);
       g.gain.value=(vs?vs.vol/100:1)*(+$("edVoiceVol").value/100);
-      node.connect(g);g.connect(off.destination);
+      const chained=window.__duo37VoiceChain?window.__duo37VoiceChain(off,node):node;
+      chained.connect(g);g.connect(off.destination);
       node.start(at,sg.inn,sg.out-sg.inn);at+=(sg.out-sg.inn)/edSpeed;
     });
   }
@@ -5431,14 +5527,14 @@ setInterval(()=>{
   const audioPane=duo33Pane("audio");
   if(audioPane){
     const old=[...audioPane.childNodes];
-    audioPane.innerHTML='<div class="edPaneHead">Audio · Biblioteca e importar</div><div id="d33AudioCat"></div>'+
+    audioPane.innerHTML='<div class="edPaneHead">Audio · Sonidos libres e importar</div><div id="d33AudioCat"></div>'+
       '<div class="edBlockBox"><div class="edPaneHead">Importar lo tuyo</div><div id="d33AudioImport"></div></div>'+
       '<p class="edSmall">Los parámetros de cada audio (volumen, fundidos, inicio) se ajustan en Detalles al seleccionarlo en la línea de tiempo.</p>';
     const imp=$("d33AudioImport");old.forEach(n=>imp.appendChild(n));
     duo33Tabs($("d33AudioCat"),[["sfx","Efectos incluidos"],["libre","Sonidos libres"],["fav","Favoritos"]],(tab,body)=>{
       if(tab==="libre"){
         body.innerHTML='<div class="catSearch"><input id="d33AudioQ" placeholder="Buscar: whoosh, aplausos, música…"><button id="d33AudioGo">Buscar</button></div>'+
-          '<p class="edSmall">Biblioteca Openverse, solo CC0 / dominio público. Se escucha y se agrega sin instalar nada; la licencia y autor quedan en Detalles.</p><div id="d33AudioRes"></div>';
+          '<p class="edSmall">Sonidos libres Openverse, solo CC0 / dominio público. Se escucha y se agrega sin instalar nada; la licencia y autor quedan en Detalles.</p><div id="d33AudioRes"></div>';
         const go=()=>duo33OpenverseAudio($("d33AudioQ").value,$("d33AudioRes"));
         $("d33AudioGo").onclick=go;$("d33AudioQ").onkeydown=e=>{if(e.key==="Enter")go();};
         return;}
@@ -5483,7 +5579,7 @@ setInterval(()=>{
   const stkPane=duo33Pane("stickers");
   if(stkPane){
     const box=document.createElement("div");
-    box.innerHTML='<div class="edPaneHead">Stickers · Biblioteca</div>'+
+    box.innerHTML='<div class="edPaneHead">Stickers</div>'+
       '<div class="catSearch"><input id="d33StkQ" placeholder="Buscar stickers…"><button id="d33StkGo">Buscar</button></div>'+
       '<div id="d33StkRes"><p class="edSmall">Busca stickers libres (Openverse) o usa las formas rápidas e importar. Tamaño, rotación y opacidad en Detalles.</p></div>'+
       '<p class="edSmall">GIPHY: aún sin llave propia (la de PlazaChat está en trámite). Si tienes tu llave, pégala aquí y se usa solo en este equipo:</p>'+
@@ -6249,7 +6345,7 @@ function duo34AddSourceFragment(){
      '<label class="edFile" style="flex:1;text-align:center">Importar plantilla<input type="file" id="d34TplImport" accept=".json,application/json" hidden></label></div>'+
      '<p class="edSmall">Comparte tu plantilla como archivo: quien la importe la aplica sobre sus propios clips.</p></div>'+
      '<div class="edBlockBox"><div class="edPaneHead">Plantillas de la comunidad</div>'+
-     '<p class="edSmall">Próximamente con cuentas: biblioteca en línea donde las plantillas y efectos de los usuarios se actualizan para todos. Hoy funciona local y por archivo, sin cuentas.</p></div>';
+     '<p class="edSmall">Próximamente con cuentas: catálogo en línea donde las plantillas y efectos de los usuarios se actualizan para todos. Hoy funciona local y por archivo, sin cuentas.</p></div>';
     duo33Tabs($("d34TplCat"),[["todas","Todas"],["fav","Favoritos"]],(tab,body)=>{
       duo33Grid(body,"template",tab==="fav"?DUO34_TEMPLATES.filter(t=>duo33Fav("template",t.id)):DUO34_TEMPLATES,
         ()=>"demo-zoom",item=>{
@@ -6886,6 +6982,581 @@ function duo34AddSourceFragment(){
   ["modeGrabar","modePodcast"].forEach(id=>{const b=$(id);
     if(b)b.addEventListener("click",()=>setTimeout(syncMode,0));});
   showTool("camara");
+})();
+
+/* ================= v3.7: paneles arrastrables en las 3 areas, teleprompter
+   movible, Podcast con barra superior, catalogos con muestra, sonidos
+   libres populares, stickers favoritos, subtitulos de video, ajuste
+   Audio|Video. Sin Rendimiento. ================= */
+(function initV37(){
+  const LS="duo37PanelSizes",store=(()=>{try{return JSON.parse(localStorage.getItem(LS)||"{}");}catch(e){return{};}})();
+  const save=()=>{try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){}};
+  const VARS={recL:["--v37RecL",292,200,520],recR:["--v37RecR",304,220,540],
+    podL:["--v37PodL",352,220,560],podR:["--v37PodR",292,220,540],
+    edL:["--v37EdL",300,200,560],edR:["--v37EdR",280,200,540],tlH:["--v37TlH",34,20,55]};
+  function applyVar(k){
+    const v=VARS[k];if(!v)return;
+    const val=store[k]!=null?store[k]:v[1];
+    document.documentElement.style.setProperty(v[0],val+(k==="tlH"?"dvh":"px"));
+  }
+  Object.keys(VARS).forEach(applyVar);
+  function makeHandle(parent,cls,key,axis,invert){
+    if(!parent||parent.querySelector(":scope > .v37Handle,:scope > .v37HandleH"))return null;
+    const h=document.createElement("div");
+    h.className=axis==="y"?"v37HandleH":"v37Handle "+cls;
+    h.title="Arrastra para cambiar el tamaño · doble clic para restablecer";
+    h.setAttribute("data-v37-handle",key);
+    parent.appendChild(h);
+    h.addEventListener("dblclick",e=>{e.preventDefault();delete store[key];applyVar(key);save();});
+    h.addEventListener("pointerdown",e=>{
+      e.preventDefault();e.stopPropagation();
+      const v=VARS[key],startVal=store[key]!=null?store[key]:v[1];
+      const sx=e.clientX,sy=e.clientY;
+      h.classList.add("drag");document.body.classList.add("v37Dragging");
+      try{h.setPointerCapture(e.pointerId);}catch(err){}
+      const move=ev=>{
+        let d=axis==="y"?(sy-ev.clientY)/window.innerHeight*100:(ev.clientX-sx)*(invert?-1:1);
+        store[key]=Math.round(Math.max(v[2],Math.min(v[3],startVal+d))*10)/10;
+        applyVar(key);
+      };
+      const up=()=>{h.classList.remove("drag");document.body.classList.remove("v37Dragging");
+        h.removeEventListener("pointermove",move);h.removeEventListener("pointerup",up);
+        h.removeEventListener("pointercancel",up);save();};
+      h.addEventListener("pointermove",move);
+      h.addEventListener("pointerup",up);h.addEventListener("pointercancel",up);
+    });
+    return h;
+  }
+  /* handles segun modo: Grabar izquierda/detalles, Podcast izquierda/detalles, Editor izq/der/timeline */
+  function refreshHandles(){
+    document.querySelectorAll(".v37Handle,.v37HandleH").forEach(h=>h.remove());
+    const pod=document.body.classList.contains("podcast"),ed=document.body.classList.contains("editorMode");
+    if(ed){
+      makeHandle($("edLeftPanel"),"r","edL","x",false);
+      makeHandle($("edRightPanel"),"l","edR","x",true);
+      makeHandle($("edTimelineWrap"),"","tlH","y",false);
+    }else if(pod){
+      makeHandle($("leftPanel"),"r","podL","x",false);
+      makeHandle($("rightPanel"),"l","podR","x",true);
+    }else{
+      makeHandle($("leftPanel"),"r","recL","x",false);
+      makeHandle($("recDetailsPanel"),"l","recR","x",true);
+    }
+  }
+  window.duo37RefreshHandles=refreshHandles;
+
+  /* ---------- Grabar: fuera Stickers/Transicion de la barra ---------- */
+  const recPane=n=>document.querySelector('[data-rec-pane="'+n+'"]');
+  const recDet=n=>document.querySelector('[data-rec-detail="'+n+'"]');
+  const logoPane=recPane("logo"),logoDet=recDet("logo"),txtPane=recPane("texto"),txtDet=recDet("texto");
+  if(logoPane&&txtPane&&!txtPane.querySelector(".v37LogoHead")){
+    const h=document.createElement("div");h.className="recSideHead v37LogoHead";h.textContent="Logo";
+    txtPane.appendChild(h);
+    Array.from(logoPane.children).forEach(ch=>{if(!ch.classList.contains("recSideHead"))txtPane.appendChild(ch);});
+  }
+  if(logoDet&&txtDet)Array.from(logoDet.children).forEach(ch=>txtDet.appendChild(ch));
+  const trPane=recPane("transicion"),trDet=recDet("transicion"),camPane=recPane("camara"),camDet=recDet("camara");
+  if(trPane&&camPane&&!camPane.querySelector(".v37FadeHead")){
+    const h=document.createElement("div");h.className="recSideHead v37FadeHead";h.textContent="Fundido al grabar";
+    camPane.appendChild(h);
+    Array.from(trPane.children).forEach(ch=>{if(!ch.classList.contains("recSideHead"))camPane.appendChild(ch);});
+  }
+  if(trDet&&camDet)Array.from(trDet.children).forEach(ch=>camDet.appendChild(ch));
+
+  /* ---------- Teleprompter movible, abajo por defecto ---------- */
+  const prompter=$("prompter"),stage=document.querySelector(".stage");
+  const PKEY="duo37PrompterPos";
+  let pPos=(()=>{try{return JSON.parse(localStorage.getItem(PKEY)||"null");}catch(e){return null;}})();
+  function applyPrompterPos(){
+    if(!prompter)return;
+    if(pPos&&pPos.custom){
+      prompter.classList.add("v37Custom");
+      prompter.style.left=pPos.x+"%";prompter.style.top=pPos.y+"%";prompter.style.bottom="auto";
+    }else{
+      prompter.classList.remove("v37Custom");
+      prompter.style.left="50%";prompter.style.top="auto";
+      prompter.style.bottom=(pPos&&pPos.preset==="arriba")?"auto":"9%";
+      if(pPos&&pPos.preset==="arriba")prompter.style.top="7%";
+      if(pPos&&pPos.preset==="centro"){prompter.style.bottom="auto";prompter.style.top="38%";}
+    }
+    const sel=$("v37PromptPos");if(sel)sel.value=pPos&&pPos.custom?"libre":(pPos&&pPos.preset)||"abajo";
+  }
+  window.duo37ApplyPrompterPos=applyPrompterPos;
+  if(prompter&&stage){
+    let drag=null;
+    prompter.addEventListener("pointerdown",e=>{
+      drag={id:e.pointerId};try{prompter.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+    });
+    prompter.addEventListener("pointermove",e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      const r=stage.getBoundingClientRect();if(!r.width)return;
+      const x=Math.max(18,Math.min(82,(e.clientX-r.left)/r.width*100));
+      const y=Math.max(12,Math.min(88,(e.clientY-r.top)/r.height*100));
+      pPos={custom:true,x:Math.round(x*10)/10,y:Math.round(y*10)/10};
+      applyPrompterPos();
+    });
+    const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;
+      try{localStorage.setItem(PKEY,JSON.stringify(pPos));}catch(err){}}};
+    prompter.addEventListener("pointerup",endDrag);
+    prompter.addEventListener("pointercancel",endDrag);
+    const det=recDet("guion");
+    if(det&&!$("v37PromptPos")){
+      const box=document.createElement("div");
+      box.innerHTML='<label>Posición del teleprompter en pantalla</label>'+
+        '<select id="v37PromptPos"><option value="abajo">Abajo (recomendado)</option>'+
+        '<option value="centro">Centro</option><option value="arriba">Arriba</option>'+
+        '<option value="libre">Libre: arrástralo sobre el video</option></select>'+
+        '<p class="recNote">También puedes arrastrar el teleprompter directamente sobre la pantalla, a donde te quede cómodo mirando a cámara. Se guarda tu posición.</p>';
+      det.appendChild(box);
+      $("v37PromptPos").onchange=e=>{
+        const v=e.target.value;
+        if(v==="libre"){pPos={custom:true,x:50,y:72};}
+        else pPos={preset:v};
+        try{localStorage.setItem(PKEY,JSON.stringify(pPos));}catch(err){}
+        applyPrompterPos();
+        if(prompter.style.display!=="block")prompter.style.display="block";
+      };
+    }
+    applyPrompterPos();
+  }
+
+  /* ---------- Podcast: barra superior, izquierda escoger, derecha Detalles ---------- */
+  const studio=$("studioView"),leftPanel=$("leftPanel"),rightPanel=$("rightPanel"),podPanel=$("podcastPanel");
+  let podIn=false;
+  if(studio&&leftPanel&&podPanel&&!$("podToolBar")){
+    const TOOLS=[["fuentes","▦","Fuentes"],["invitados","♟","Invitados"],["escenas","◧","Escenas"],["ajustes","⚙","Ajustes"]];
+    const bar=document.createElement("div");bar.id="podToolBar";
+    bar.innerHTML=TOOLS.map(t=>'<button type="button" data-pod-tool="'+t[0]+'"><i>'+t[1]+'</i>'+t[2]+'</button>').join("");
+    studio.insertBefore(bar,studio.firstChild);
+    const choose=document.createElement("div");choose.id="podChoose";
+    choose.innerHTML=TOOLS.map(t=>'<div class="podSec" data-pod-sec="'+t[0]+'">'+
+      '<div class="recSideHead">'+t[2]+'</div></div>').join("");
+    leftPanel.insertBefore(choose,leftPanel.firstChild);
+    const sec=n=>choose.querySelector('[data-pod-sec="'+n+'"]');
+    const detHead=document.createElement("div");detHead.className="recSideHead";detHead.id="podDetHead";
+    detHead.textContent="Detalles · Podcast";
+    const placeholders={};
+    function placeholder(el,key){const ph=document.createComment("v37-"+key);
+      el.parentNode.insertBefore(ph,el);placeholders[key]={ph,el};return ph;}
+    const srcGrid=$("srcGrid"),accLinks=$("acc-links"),accEscena=$("acc-escena"),cutRow=document.querySelector(".cutRow");
+    if(srcGrid)placeholder(srcGrid,"src");
+    if(accLinks)placeholder(accLinks,"links");
+    if(accEscena)placeholder(accEscena,"escena");
+    if(cutRow)placeholder(cutRow,"cut");
+    const podIntro=podPanel.querySelector("p");
+    function showPodTool(name){
+      bar.querySelectorAll("[data-pod-tool]").forEach(b=>b.classList.toggle("active",b.dataset.podTool===name));
+      choose.querySelectorAll(".podSec").forEach(s=>s.classList.toggle("active",s.dataset.podSec===name));
+      detHead.textContent="Detalles · "+(TOOLS.find(t=>t[0]===name)||[])[2];
+      if(accEscena)accEscena.open=true;
+      if(accLinks)accLinks.open=true;
+    }
+    bar.querySelectorAll("[data-pod-tool]").forEach(b=>b.onclick=()=>showPodTool(b.dataset.podTool));
+    function syncPodcast(){
+      const pod=document.body.classList.contains("podcast")&&!document.body.classList.contains("editorMode");
+      if(pod===podIn){refreshHandles();return;}
+      podIn=pod;
+      if(pod){
+        podPanel.insertBefore(detHead,podPanel.firstChild);
+        if(podIntro)sec("fuentes").appendChild(podIntro);
+        if(srcGrid)sec("fuentes").appendChild(srcGrid);
+        if(accLinks){accLinks.open=true;sec("invitados").appendChild(accLinks);}
+        if(accEscena){
+          accEscena.open=true;
+          const sceneSeg=accEscena.querySelector('[data-seg="sceneSel"]');
+          const layout=$("podLayoutV");
+          if(sceneSeg){const l=sceneSeg.previousElementSibling;
+            if(l&&l.tagName==="LABEL")sec("escenas").appendChild(l);
+            sec("escenas").appendChild(sceneSeg);
+            const note=sceneSeg.nextElementSibling;
+            if(note&&note.classList.contains("small"))sec("escenas").appendChild(note);}
+          if(layout){const l=layout.previousElementSibling;
+            if(l&&l.tagName==="LABEL")sec("escenas").appendChild(l);
+            sec("escenas").appendChild(layout);}
+          /* el resto de Escena y transicion queda en Detalles derecha */
+        }
+        const ajustesNote=document.createElement("p");ajustesNote.className="recNote";ajustesNote.id="podAjustesNote";
+        ajustesNote.textContent="Transición, duración y encuadre de la cámara en Preview se ajustan en Detalles, a la derecha. CUT manda Preview a Program al instante; AUTO con transición.";
+        sec("ajustes").appendChild(ajustesNote);
+        const controls=document.querySelector(".bottomBar .controls");
+        if(cutRow&&controls)controls.appendChild(cutRow);
+        showPodTool("fuentes");
+      }else{
+        const restore=(key)=>{const p=placeholders[key];
+          if(p&&p.ph.parentNode)p.ph.parentNode.insertBefore(p.el,p.ph.nextSibling);};
+        /* escena: regresar seg/layout dentro de acc-escena al inicio */
+        if(accEscena){
+          const sceneSeg=document.querySelector('[data-seg="sceneSel"]'),layout=$("podLayoutV");
+          [layout,sceneSeg].forEach(el=>{if(el)accEscena.insertBefore(el,accEscena.children[1]||null);});
+        }
+        restore("src");restore("links");restore("escena");restore("cut");
+        if(podIntro&&detHead.parentNode)podPanel.insertBefore(podIntro,detHead.nextSibling);
+        const note=$("podAjustesNote");if(note)note.remove();
+        if(detHead.parentNode)detHead.remove();
+      }
+      refreshHandles();
+    }
+    window.duo37SyncPodcast=syncPodcast;
+    if(window.MutationObserver)new MutationObserver(()=>setTimeout(syncPodcast,0))
+      .observe(document.body,{attributes:true,attributeFilter:["class"]});
+    ["modeGrabar","modePodcast","modeEditor"].forEach(id=>{const b=$(id);
+      if(b)b.addEventListener("click",()=>setTimeout(syncPodcast,30));});
+    syncPodcast();
+  }
+  refreshHandles();
+  if(window.MutationObserver)new MutationObserver(()=>setTimeout(refreshHandles,40))
+    .observe(document.body,{attributes:true,attributeFilter:["class"]});
+
+  /* ---------- Editor: fuera Rendimiento ---------- */
+  const perfBox=$("edPerfBox");if(perfBox)perfBox.remove();
+  document.querySelectorAll('[data-act="perf"]').forEach(b=>b.remove());
+
+  /* ---------- Audio: Sonidos libres populares ---------- */
+  const FAVKEY="duo37AudioFavs";
+  const audioFavs=(()=>{try{return JSON.parse(localStorage.getItem(FAVKEY)||"[]");}catch(e){return[];}})();
+  const saveAudioFavs=()=>{try{localStorage.setItem(FAVKEY,JSON.stringify(audioFavs));}catch(e){}};
+  const isAudioFav=url=>audioFavs.some(f=>f.url===url);
+  function sfxRow(s){
+    const row=document.createElement("div");row.className="catRow";
+    row.innerHTML='<b>'+esc(s.icon+" "+s.name)+'</b><span>'+esc(s.desc)+'</span>'+
+      '<div class="rowBtns"><button data-a="play">Escuchar</button><button data-a="add">Agregar a línea de tiempo</button>'+
+      '<button data-a="fav" title="Favorito">'+(duo33Fav("sfx",s.id)?"★":"☆")+'</button></div>';
+    row.querySelector('[data-a="play"]').onclick=()=>{
+      const buf=duo33Synth(s.id),src=duo33AudioCtx.createBufferSource();
+      src.buffer=buf;src.connect(duo33AudioCtx.destination);src.start();};
+    row.querySelector('[data-a="add"]').onclick=()=>
+      duo33AddAudioItem(s.name,duo33WavUrl(duo33Synth(s.id)),"sfx","Generado por DuoFrame");
+    row.querySelector('[data-a="fav"]').onclick=e=>{duo33ToggleFav("sfx",s.id);
+      e.target.textContent=duo33Fav("sfx",s.id)?"★":"☆";};
+    return row;
+  }
+  async function freeSounds(q,box){
+    box.innerHTML='<p class="edSmall">Buscando sonidos libres (CC0 / dominio público)…</p>';
+    try{
+      const r=await fetch("https://api.openverse.org/v1/audio/?q="+encodeURIComponent(q||"whoosh")+
+        "&page_size=12&license=cc0,pdm&filter_dead=false");
+      if(!r.ok)throw new Error(r.status===429?"Sonidos libres limitó las búsquedas sin registro por un momento. Usa los incluidos o reintenta en un minuto.":"Sonidos libres respondió "+r.status);
+      const j=await r.json(),list=(j.results||[]).filter(x=>x.url);
+      if(!list.length){box.innerHTML='<p class="edSmall">Sin resultados libres para esa búsqueda.</p>';return;}
+      box.innerHTML='<div class="catList"></div>';
+      const list2=box.querySelector(".catList");
+      list.forEach(x=>{
+        const name=x.title||"Sonido libre",lic=(x.license||"").toUpperCase()+" · "+(x.creator||"")+" · Openverse";
+        const row=document.createElement("div");row.className="catRow";
+        row.innerHTML='<b>'+esc(name)+'</b><span>'+esc(x.creator||"Autor no indicado")+
+          ' · Licencia '+esc((x.license||"").toUpperCase())+'</span>'+
+          '<div class="rowBtns"><button data-a="play">Escuchar</button><button data-a="add">Agregar a línea de tiempo</button>'+
+          '<button data-a="fav" title="Favorito">'+(isAudioFav(x.url)?"★":"☆")+'</button></div>';
+        row.querySelector('[data-a="play"]').onclick=()=>{new Audio(x.url).play().catch(()=>{});};
+        row.querySelector('[data-a="add"]').onclick=()=>duo33AddAudioItem(name,x.url,"sfx",lic);
+        row.querySelector('[data-a="fav"]').onclick=e=>{
+          const i=audioFavs.findIndex(f=>f.url===x.url);
+          if(i>=0)audioFavs.splice(i,1);else audioFavs.push({name,url:x.url,license:lic});
+          saveAudioFavs();e.target.textContent=isAudioFav(x.url)?"★":"☆";};
+        list2.appendChild(row);});
+    }catch(e){box.innerHTML='<p class="edSmall">'+esc(e.message)+'</p>';}
+  }
+  const audioCat=$("d33AudioCat");
+  if(audioCat){
+    const head=audioCat.parentElement.querySelector(".edPaneHead");
+    if(head)head.textContent="Audio · Sonidos libres e importar";
+    const CATS=[
+      ["populares","Populares",["whoosh","aplausos","notificación","pop","campana","risa"],
+        ["whoosh","pop","ding","notif","applause","coin"]],
+      ["musica","Música",["música de fondo","piano suave","guitarra acústica","lofi","electrónica","orquesta"],[]],
+      ["efectos","Efectos",["whoosh","golpe","clic","campana","moneda","riser"],
+        ["whoosh","hit","click","ding","coin","riser"]],
+      ["transiciones","Transiciones",["whoosh transición","barrido","riser","impacto","swipe","aire"],
+        ["whoosh","swoosh2","riser","hit"]],
+      ["ambiente","Ambiente",["lluvia","mar","bosque","ciudad","viento","pájaros"],[]],
+      ["fav","Favoritos",[],[]]];
+    duo33Tabs(audioCat,CATS.map(c=>[c[0],c[1]]),(tab,body)=>{
+      const cat=CATS.find(c=>c[0]===tab);
+      if(tab==="fav"){
+        body.innerHTML='<p class="edSmall">Tus sonidos favoritos con estrella.</p><div class="catList"></div>';
+        const list=body.querySelector(".catList");
+        DUO33_SFX.filter(s=>duo33Fav("sfx",s.id)).forEach(s=>list.appendChild(sfxRow(s)));
+        audioFavs.forEach(f=>{
+          const row=document.createElement("div");row.className="catRow";
+          row.innerHTML='<b>'+esc(f.name)+'</b><span>'+esc(f.license||"Sonido libre")+'</span>'+
+            '<div class="rowBtns"><button data-a="play">Escuchar</button><button data-a="add">Agregar a línea de tiempo</button>'+
+            '<button data-a="fav" title="Quitar de favoritos">★</button></div>';
+          row.querySelector('[data-a="play"]').onclick=()=>{new Audio(f.url).play().catch(()=>{});};
+          row.querySelector('[data-a="add"]').onclick=()=>duo33AddAudioItem(f.name,f.url,"sfx",f.license||"");
+          row.querySelector('[data-a="fav"]').onclick=()=>{
+            const i=audioFavs.findIndex(x=>x.url===f.url);if(i>=0)audioFavs.splice(i,1);
+            saveAudioFavs();row.remove();};
+          list.appendChild(row);});
+        if(!list.children.length)list.innerHTML='<p class="edSmall">Sin favoritos todavía. Toca la estrella de un sonido.</p>';
+        return;
+      }
+      body.innerHTML='<div class="catSearch"><input class="v37AudioQ" placeholder="Buscar en '+esc(cat[1])+'…"><button class="v37AudioGo">Buscar</button></div>'+
+        '<div class="v37Chips">'+cat[2].map(q=>'<button type="button" data-q="'+esc(q)+'">'+esc(q)+'</button>').join("")+'</div>'+
+        '<div class="v37AudioRes"></div>';
+      const res=body.querySelector(".v37AudioRes"),input=body.querySelector(".v37AudioQ");
+      const included=cat[3].map(id=>DUO33_SFX.find(s=>s.id===id)).filter(Boolean);
+      if(included.length){
+        const h=document.createElement("p");h.className="edSmall";
+        h.textContent="Incluidos en DuoFrame, sin internet:";res.appendChild(h);
+        const list=document.createElement("div");list.className="catList";
+        included.forEach(s=>list.appendChild(sfxRow(s)));res.appendChild(list);
+      }
+      const go=q=>freeSounds(q||input.value,res);
+      body.querySelector(".v37AudioGo").onclick=()=>go();
+      input.onkeydown=e=>{if(e.key==="Enter")go();};
+      body.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{input.value=b.dataset.q;go(b.dataset.q);});
+    });
+  }
+  /* fuera palabra biblioteca en todo el editor */
+  document.querySelectorAll("#editorDuo .edPaneHead,#editorDuo p").forEach(el=>{
+    if(/biblioteca/i.test(el.textContent))el.textContent=el.textContent.replace(/biblioteca/gi,"sonidos libres");
+  });
+
+  /* ---------- Stickers: estrella favorito, lista completa, sin formas ni guardar ---------- */
+  const SKEY="duo37StickerFavs";
+  const stkFavs=(()=>{try{return JSON.parse(localStorage.getItem(SKEY)||"[]");}catch(e){return[];}})();
+  const saveStkFavs=()=>{try{localStorage.setItem(SKEY,JSON.stringify(stkFavs));}catch(e){}};
+  const stkPane=document.querySelector('.toolPane[data-pane="stickers"]');
+  if(stkPane){
+    stkPane.querySelectorAll("label").forEach(l=>{if(/formas rápidas/i.test(l.textContent))l.remove();});
+    const shapes=$("edShapes");if(shapes)shapes.remove();
+    const head=stkPane.querySelector(".edPaneHead");if(head)head.textContent="Stickers";
+    stkPane.querySelectorAll("p").forEach(p=>{
+      if(/formas rápidas|llave|GIPHY/i.test(p.textContent))p.remove();});
+    const res=$("d33StkRes");
+    const tabsHost=document.createElement("div");tabsHost.id="v37StkTabs";
+    if(res)res.parentNode.insertBefore(tabsHost,res);
+    function decorateStickers(){
+      if(!res)return;
+      res.querySelectorAll(".stkGrid > button").forEach(b=>{
+        if(b.querySelector(".stkFav"))return;
+        const img=b.querySelector("img");if(!img)return;
+        const url=img.src;
+        const star=document.createElement("span");star.className="stkFav"+(stkFavs.some(f=>f.url===url)?" on":"");
+        star.textContent="★";star.title="Favorito";
+        star.onclick=e=>{e.stopPropagation();e.preventDefault();
+          const i=stkFavs.findIndex(f=>f.url===url);
+          if(i>=0)stkFavs.splice(i,1);else stkFavs.push({url,name:"Sticker"});
+          saveStkFavs();star.classList.toggle("on",i<0);};
+        b.appendChild(star);
+      });
+    }
+    if(res&&window.MutationObserver)new MutationObserver(decorateStickers).observe(res,{childList:true,subtree:true});
+    let stkLoaded=false;
+    duo33Tabs(tabsHost,[["todos","Todos"],["fav","Favoritos"]],(tab,body)=>{
+      body.remove();
+      if(tab==="fav"){
+        if(!res)return;
+        if(!stkFavs.length){res.innerHTML='<p class="edSmall">Sin favoritos todavía. Toca la estrella de un sticker.</p>';return;}
+        res.innerHTML='<div class="stkGrid"></div>';
+        const g=res.querySelector(".stkGrid");
+        stkFavs.forEach(f=>{const b=document.createElement("button");
+          b.innerHTML='<img loading="lazy" alt="" src="'+esc(f.url)+'">';
+          b.onclick=()=>{edAddLayer({type:"image",name:f.name||"Sticker",src:f.url});duo33Sel=null;edRenderInspector();};
+          g.appendChild(b);});
+        decorateStickers();
+      }else if(stkLoaded){
+        const go=$("d33StkGo");if(go)go.click();
+      }
+    });
+    const stkBtn=document.querySelector('#edToolBar [data-tool="stickers"]');
+    if(stkBtn)stkBtn.addEventListener("click",()=>{
+      if(stkLoaded)return;stkLoaded=true;
+      const q=$("d33StkQ");if(q&&!q.value)q.value="sticker";
+      const go=$("d33StkGo");if(go)setTimeout(()=>go.click(),60);
+    });
+  }
+
+  /* ---------- Subtitulos: generar de video subido (Whisper) ---------- */
+  const subPane=document.querySelector('.toolPane[data-pane="subs"]');
+  if(subPane&&!$("v37SubVideo")){
+    const list=subPane.querySelector(".catList");
+    const btn=document.createElement("button");
+    btn.className="catRow";btn.id="v37SubVideo";
+    btn.innerHTML='<b>Generar de video</b><span>Transcribe el audio del clip subido o grabado, aquí en tu PC. La primera vez descarga el modelo ligero.</span>';
+    if(list)list.insertBefore(btn,list.children[1]||null);
+    const status=document.createElement("p");status.className="edSmall";status.id="v37SubStatus";
+    if(list)list.after(status);
+    const setSubStatus=t=>{status.textContent=t;};
+    async function decodeMono16k(blob){
+      const ab=await blob.arrayBuffer();
+      const AC=window.AudioContext||window.webkitAudioContext;
+      const ctx=new AC();
+      const buf=await ctx.decodeAudioData(ab.slice(0));
+      const dur=buf.duration,off=new OfflineAudioContext(1,Math.ceil(dur*16000),16000);
+      const src=off.createBufferSource();src.buffer=buf;src.connect(off.destination);src.start();
+      const rendered=await off.startRendering();
+      try{ctx.close();}catch(e){}
+      return rendered.getChannelData(0);
+    }
+    function applyChunks(chunks){
+      const segs=(chunks||[]).map(c=>({t0:c.timestamp[0]||0,
+        t1:c.timestamp[1]!=null?c.timestamp[1]:(c.timestamp[0]||0)+2,
+        text:(c.text||"").trim()})).filter(s=>s.text);
+      if(!segs.length)throw new Error("No se detectó voz clara en el video.");
+      autoSegments=segs;
+      $("subs").value=segmentsToSrt(segs);
+      updateSubPreview();edRenderTranscript();edRenderTimeline();
+      duo33Sel={kind:"subs"};edRenderInspector();
+      return segs.length;
+    }
+    async function whisperTranscribe(){
+      const blob=editBlob||(lastBlobs&&lastBlobs.h);
+      if(!blob){setSubStatus("Primero sube o graba un clip, luego genera los subtítulos de ese video.");return;}
+      btn.disabled=true;
+      try{
+        setSubStatus("Preparando audio del video…");
+        const audio=await decodeMono16k(blob);
+        setSubStatus("Cargando modelo ligero de transcripción (solo la primera vez)…");
+        const mod=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2");
+        if(mod.env){mod.env.allowLocalModels=false;}
+        const pipe=await mod.pipeline("automatic-speech-recognition","Xenova/whisper-tiny",{
+          progress_callback:p=>{
+            if(p&&p.status==="progress"&&p.file)
+              setSubStatus("Descargando modelo: "+p.file+" "+Math.round(p.progress||0)+"%");
+          }});
+        setSubStatus("Transcribiendo tu video en esta PC… puede tardar según la duración.");
+        const out=await pipe(audio,{language:"spanish",task:"transcribe",
+          return_timestamps:true,chunk_length_s:30,stride_length_s:5});
+        const n=applyChunks(out.chunks||[{timestamp:[0,null],text:out.text}]);
+        setSubStatus("Listo: "+n+" subtítulos generados de tu video. Revísalos en Detalles y exporta.");
+        setStatus("Subtítulos generados de tu video: "+n+" líneas.","ok");
+      }catch(e){
+        setSubStatus("No se pudo transcribir en esta PC ("+(e.message||e)+"). "+
+          "Alternativa: reproduce el video en voz alta cerca del micrófono con el botón de abajo, o usa tu guion.");
+        if(!$("v37SubMic")){
+          const mic=document.createElement("button");
+          mic.id="v37SubMic";mic.className="catApply";
+          mic.textContent="Alternativa: escuchar con micrófono mientras suena";
+          status.after(mic);
+          mic.onclick=micTranscribe;
+        }
+      }finally{btn.disabled=false;}
+    }
+    function micTranscribe(){
+      const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+      if(!SR){setSubStatus("Este navegador no tiene reconocimiento de voz. Usa Chrome o tu guion.");return;}
+      const rec=new SR();rec.lang=$("subLang")?$("subLang").value:"es-MX";
+      rec.continuous=true;rec.interimResults=false;
+      const t0=Date.now(),segs=[];
+      setSubStatus("Escuchando por micrófono: reproduce el video en voz alta. Toca otra vez para detener.");
+      rec.onresult=e=>{
+        for(let i=e.resultIndex;i<e.results.length;i++){
+          if(!e.results[i].isFinal)continue;
+          const t=(Date.now()-t0)/1000,text=e.results[i][0].transcript.trim();
+          if(text)segs.push({t0:Math.max(0,t-3),t1:t,text});}
+        if(segs.length){try{applyChunks(segs.map(s=>({timestamp:[s.t0,s.t1],text:s.text})));}catch(err){}}
+      };
+      rec.onerror=ev=>setSubStatus("Micrófono: "+(ev.error||"error")+". Revisa el permiso del micrófono.");
+      let on=true;rec.start();
+      $("v37SubMic").onclick=()=>{if(on){on=false;try{rec.stop();}catch(e){}
+        setSubStatus("Transcripción por micrófono detenida: "+segs.length+" líneas.");}};
+    }
+    btn.onclick=whisperTranscribe;
+  }
+
+  /* ---------- Ajuste: pestanas Audio | Video + extras de audio ---------- */
+  window.__duo37Audio=window.__duo37Audio||{quitarVoz:false,soloVoz:false,normalizar:false,fadeIn:0,fadeOut:0};
+  window.__duo37VoiceChain=function(ctx,node){
+    const a=window.__duo37Audio;if(!a)return node;
+    let n=node;
+    try{
+      if(a.quitarVoz){
+        /* karaoke aprox: resta canales L-R (centro = voz en la mayoria de mezclas) */
+        const split=ctx.createChannelSplitter(2),merge=ctx.createChannelMerger(1);
+        const gL=ctx.createGain(),gR=ctx.createGain();gR.gain.value=-1;
+        n.connect(split);split.connect(gL,0);split.connect(gR,1);
+        gL.connect(merge,0,0);gR.connect(merge,0,0);n=merge;
+      }
+      if(a.soloVoz){
+        const hp=ctx.createBiquadFilter();hp.type="highpass";hp.frequency.value=90;
+        const pres=ctx.createBiquadFilter();pres.type="peaking";pres.frequency.value=3200;pres.gain.value=5;
+        const lp=ctx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=9000;
+        const comp=ctx.createDynamicsCompressor();
+        n.connect(hp);hp.connect(pres);pres.connect(lp);lp.connect(comp);n=comp;
+      }
+      if(a.normalizar){
+        const comp=ctx.createDynamicsCompressor();
+        comp.threshold.value=-24;comp.ratio.value=6;
+        const g=ctx.createGain();g.gain.value=1.5;
+        n.connect(comp);comp.connect(g);n=g;
+      }
+      if(a.fadeIn>0){
+        const g=ctx.createGain(),now=ctx.currentTime;
+        g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(1,now+a.fadeIn);
+        n.connect(g);n=g;
+      }
+    }catch(e){}
+    return n;
+  };
+  const _adjOrig=duo33RenderAdjust;
+  duo33RenderAdjust=function(body){
+    let tab=window.__duo37AdjTab||"audio";
+    const render=()=>{
+      body.innerHTML='<div class="v37AdjTabs">'+
+        '<button data-adj="audio" class="'+(tab==="audio"?"active":"")+'">Audio</button>'+
+        '<button data-adj="video" class="'+(tab==="video"?"active":"")+'">Video</button></div>'+
+        '<div id="v37AdjBody"></div>';
+      body.querySelectorAll("[data-adj]").forEach(b=>b.onclick=()=>{
+        tab=b.dataset.adj;window.__duo37AdjTab=tab;render();});
+      const inner=$("v37AdjBody");
+      if(tab==="video"){
+        inner.innerHTML='<div class="edPaneHead">Ajuste · Video</div><div id="v37Color"></div>'+
+          '<label>Suavizado de piel <span id="v37SkinVal">'+$("edSkin").value+'%</span></label>'+
+          '<input type="range" id="v37Skin" min="0" max="100" value="'+$("edSkin").value+'">'+
+          '<p class="edSmall">Color y suavizado salen igual en horizontal, vertical y exportación.</p>';
+        const defs=[["bright","Brillo",50,150],["contrast","Contraste",50,160],["saturate","Saturación",0,220],
+          ["temp","Temperatura",-50,50],["tint","Tinte",-40,40],["vignette","Viñeta",0,80],
+          ["shadows","Sombras",-40,40],["highlights","Luces",-40,40],["sharp","Nitidez",0,50]];
+        $("v37Color").innerHTML=defs.map(d=>'<label>'+d[1]+'</label><input type="range" data-v37mirror="'+d[0]+
+          '" min="'+d[2]+'" max="'+d[3]+'" value="'+$(d[0]).value+'">').join("");
+        inner.querySelectorAll("[data-v37mirror]").forEach(inp=>inp.addEventListener("input",()=>{
+          $(inp.dataset.v37mirror).value=inp.value;
+          if(typeof edApplyLookPreview==="function")edApplyLookPreview();}));
+        $("v37Skin").oninput=e=>{$("edSkin").value=e.target.value;
+          $("v37SkinVal").textContent=e.target.value+"%";
+          if(typeof edApplyLookPreview==="function")edApplyLookPreview();};
+      }else{
+        const a=window.__duo37Audio;
+        inner.innerHTML='<div class="edPaneHead">Ajuste · Audio</div>'+
+         '<div class="switch"><span>Quitar ruido de voz</span><input type="checkbox" id="v37Noise" '+($("edNoise").checked?"checked":"")+'></div>'+
+         '<div class="switch"><span>Limpieza de audio (paso-alto + compresor + de-esser aprox.)</span><input type="checkbox" id="v37Clean" '+(duo33Clean?"checked":"")+'></div>'+
+         '<div class="switch"><span>Solo voz (realza la voz, baja el fondo)</span><input type="checkbox" id="v37SoloVoz" '+(a.soloVoz?"checked":"")+'></div>'+
+         '<div class="switch"><span>Quitar voz (karaoke aprox., deja la música)</span><input type="checkbox" id="v37QuitarVoz" '+(a.quitarVoz?"checked":"")+'></div>'+
+         '<div class="switch"><span>Normalizar volumen</span><input type="checkbox" id="v37Norm" '+(a.normalizar?"checked":"")+'></div>'+
+         '<label>Volumen voz <span id="v37VoiceVal">'+$("edVoiceVol").value+'%</span></label><input type="range" id="v37Voice" min="0" max="150" value="'+$("edVoiceVol").value+'">'+
+         '<label>Volumen música <span id="v37MusicVal">'+$("edMusicVol").value+'%</span></label><input type="range" id="v37Music" min="0" max="100" value="'+$("edMusicVol").value+'">'+
+         '<div class="mini2"><div><label>Fundido entrada voz (s)</label><input type="number" id="v37FadeIn" min="0" max="10" step="0.5" value="'+a.fadeIn+'"></div>'+
+         '<div><label>Fundido salida voz (s)</label><input type="number" id="v37FadeOut" min="0" max="10" step="0.5" value="'+a.fadeOut+'"></div></div>'+
+         '<div class="edPaneHead" style="margin-top:10px">Ecualizador 3 bandas</div>'+
+         [["low","Graves"],["mid","Medios"],["high","Agudos"]].map(b=>
+           '<label>'+b[1]+' <span id="v37Eq'+b[0]+'Val">'+duo33Eq[b[0]]+' dB</span></label>'+
+           '<input type="range" id="v37Eq'+b[0]+'" min="-12" max="12" value="'+duo33Eq[b[0]]+'">').join("")+
+         '<p class="edSmall">Quitar voz resta el canal central: funciona mejor con música estéreo; en grabaciones mono puede bajar todo. Solo voz y normalizar se aplican al exportar.</p>';
+        $("v37Noise").onchange=e=>{$("edNoise").checked=e.target.checked;edRenderTimeline();};
+        $("v37Clean").onchange=e=>{duo33Clean=e.target.checked;if(duo33Clean)$("edNoise").checked=true;};
+        $("v37SoloVoz").onchange=e=>{a.soloVoz=e.target.checked;if(a.soloVoz)a.quitarVoz=false;render();};
+        $("v37QuitarVoz").onchange=e=>{a.quitarVoz=e.target.checked;if(a.quitarVoz)a.soloVoz=false;render();};
+        $("v37Norm").onchange=e=>a.normalizar=e.target.checked;
+        $("v37Voice").oninput=e=>{$("edVoiceVol").value=e.target.value;$("v37VoiceVal").textContent=e.target.value+"%";};
+        $("v37Music").oninput=e=>{$("edMusicVol").value=e.target.value;$("v37MusicVal").textContent=e.target.value+"%";};
+        $("v37FadeIn").onchange=e=>a.fadeIn=Math.max(0,+e.target.value||0);
+        $("v37FadeOut").onchange=e=>a.fadeOut=Math.max(0,+e.target.value||0);
+        ["low","mid","high"].forEach(b=>{$("v37Eq"+b).oninput=e=>{duo33Eq[b]=+e.target.value;
+          $("v37Eq"+b+"Val").textContent=duo33Eq[b]+" dB";};});
+      }
+    };
+    render();
+  };
+  /* persistencia ajustes audio v3.7 en proyecto */
+  if(typeof duoCollectState==="function"){
+    const _c=duoCollectState;
+    duoCollectState=function(){const st=_c();st.duo37Audio=Object.assign({},window.__duo37Audio);return st;};
+    const _a=duoApplyState;
+    duoApplyState=function(st){_a(st);
+      if(st.duo37Audio)window.__duo37Audio=Object.assign(window.__duo37Audio,st.duo37Audio);};
+  }
 })();
 
 </script>
