@@ -592,6 +592,20 @@ body.lightMode .edSubPreview{text-shadow:none!important;box-shadow:none!importan
 .kfRow{display:flex;justify-content:space-between;align-items:center;background:#22262f;border-radius:6px;padding:5px 7px;margin:4px 0;font-size:.72rem}
 .kfRow button{background:#2c3038;color:#fff;border:0;border-radius:5px;padding:3px 7px}
 
+
+/* ===== v3.4 ===== */
+.srcThumbs{display:flex;gap:4px;margin:6px 0;overflow-x:auto}
+.srcThumbs canvas{width:64px;height:36px;border-radius:5px;cursor:pointer;flex:none;background:#000}
+@keyframes subPop{0%{transform:scale(.7)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes subBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes subSlideUp{from{transform:translateY(14px);opacity:.2}to{transform:translateY(0);opacity:1}}
+@keyframes subNeon{0%,100%{filter:drop-shadow(0 0 3px #ff2d78)}50%{filter:drop-shadow(0 0 12px #ff2d78)}}
+.subAnim{display:inline-block}
+.subAnim-pop{animation:subPop .45s ease}
+.subAnim-bounce{animation:subBounce .7s ease infinite}
+.subAnim-slideup{animation:subSlideUp .4s ease}
+.subAnim-neonpulse{animation:subNeon 1s ease infinite}
+.subAnim-comic{transform:rotate(-2deg)}
 </style>
 </head>
 <body>
@@ -602,7 +616,7 @@ body.lightMode .edSubPreview{text-shadow:none!important;box-shadow:none!importan
  <button id="modePodcast"> Podcast switch</button>
  <button id="modeEditor"> Editor Duo</button>
  </div>
- <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v3.3 prototipo</div>
+ <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v3.4 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -1330,7 +1344,7 @@ body.lightMode .edSubPreview{text-shadow:none!important;box-shadow:none!importan
  <p class="small" style="margin-top:10px">Estás controlando el switch a distancia. La grabación se guarda en la PC principal.</p>
 </div>
 
-<footer>DuoFrame Studio v3.3 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome.</footer>
+<footer>DuoFrame Studio v3.4 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
@@ -3183,7 +3197,7 @@ async function edRenderDuo(onProgress){
   };
   mk(hC,"h",res==="4k"?28000000:res==="720"?7000000:14000000);mk(vC,"v",res==="4k"?22000000:res==="720"?5500000:11000000);
   const subs=parseSubs(start,end),skin=+$("edSkin").value||0;
-  vH.playbackRate=edSpeed;vV.playbackRate=edSpeed;
+  vH.playbackRate=edSpeed*(segs[0].speed||1);vV.playbackRate=edSpeed*(segs[0].speed||1);
   await vH.play().catch(()=>{});await vV.play().catch(()=>{});
   if(musicEl)musicEl.play().catch(()=>{});
   if(sfxEl)sfxEl.play().catch(()=>{});if(window.__duo33AudioPlay)window.__duo33AudioPlay();
@@ -3781,20 +3795,20 @@ function edEnsureSegs(force){
   }
   return true;
 }
-function edSegDur(segs){return segs.reduce((s,x)=>s+Math.max(0,x.out-x.inn),0);}
+function edSegDur(segs){return segs.reduce((s,x)=>s+Math.max(0,x.out-x.inn)/(x.speed||1),0);}
 function edOutDur(){edEnsureSegs();return edSegs.length?edSegDur(edSegs):edDur();}
 function edOutToSource(tOut){
   edEnsureSegs();let acc=0;
-  for(let i=0;i<edSegs.length;i++){const s=edSegs[i],d=s.out-s.inn;
-    if(tOut<=acc+d||i===edSegs.length-1)return{seg:s,index:i,source:s.inn+Math.min(d,Math.max(0,tOut-acc)),offset:acc};
+  for(let i=0;i<edSegs.length;i++){const s=edSegs[i],d=(s.out-s.inn)/(s.speed||1);
+    if(tOut<=acc+d||i===edSegs.length-1)return{seg:s,index:i,source:s.inn+Math.min(s.out-s.inn,Math.max(0,tOut-acc)*(s.speed||1)),offset:acc};
     acc+=d;}
   return null;
 }
 function edSourceToOut(t){
   let acc=0;
-  for(const s of edSegs){if(t>=s.inn&&t<=s.out)return acc+(t-s.inn);acc+=s.out-s.inn;}
+  for(const s of edSegs){if(t>=s.inn&&t<=s.out)return acc+(t-s.inn)/(s.speed||1);acc+=(s.out-s.inn)/(s.speed||1);}
   acc=0;let best=0,bd=1e9;
-  for(const s of edSegs){[s.inn,s.out].forEach(x=>{const d=Math.abs(x-t);if(d<bd){bd=d;best=acc+(x-s.inn);}});acc+=s.out-s.inn;}
+  for(const s of edSegs){[s.inn,s.out].forEach(x=>{const d=Math.abs(x-t);if(d<bd){bd=d;best=acc+(x-s.inn)/(s.speed||1);}});acc+=(s.out-s.inn)/(s.speed||1);}
   return best;
 }
 function edTc(t){t=Math.max(0,t||0);const m=Math.floor(t/60),s=Math.floor(t%60),f=Math.floor((t%1)*30);
@@ -3911,7 +3925,7 @@ edSeek=function(tOut){
   edPlayOut=Math.min(Math.max(0,tOut||0),edOutDur()||0);
   if(edSnap){
     const pts=[0,edOutDur()];let acc=0;
-    edSegs.forEach(s=>{acc+=s.out-s.inn;pts.push(acc);});
+    edSegs.forEach(s=>{acc+=(s.out-s.inn)/(s.speed||1);pts.push(acc);});
     const near=pts.find(p=>Math.abs(p-edPlayOut)<0.18);
     if(near!=null)edPlayOut=near;
   }
@@ -3991,9 +4005,9 @@ edRenderTimeline=function(){
   }
   let acc=0;
   edSegs.forEach((s,i)=>{
-    edSegBlock(lanes.video,s,"video",acc*edTlPx,(s.out-s.inn)*edTlPx,
-      (duoClipName||"Video principal")+" · fragmento "+(i+1));
-    acc+=s.out-s.inn;
+    edSegBlock(lanes.video,s,"video",acc*edTlPx,((s.out-s.inn)/(s.speed||1))*edTlPx,
+      (duoClipName||"Video principal")+" · fragmento "+(i+1)+((s.speed&&s.speed!==1)?" · "+s.speed+"x":""));
+    acc+=(s.out-s.inn)/(s.speed||1);
   });
   acc=0;
   edVoiceSegs.forEach((s,i)=>{
@@ -4170,16 +4184,17 @@ edRenderDuo=async function(onProgress,opts){
       if(nowMs-lastDraw<1000/Math.max(12,fps)){requestAnimationFrame(loop);return;}
       lastDraw=nowMs;
       if(t>=seg.out-0.03||vH.ended){
-        segIdx++;accBefore+=seg.out-seg.inn;
+        segIdx++;accBefore+=(seg.out-seg.inn)/(seg.speed||1);
         if(segIdx>=segs.length){vH.pause();vV.pause();resolve();return;}
         joinAt=performance.now();
+        vH.playbackRate=edSpeed*(segs[segIdx].speed||1);vV.playbackRate=edSpeed*(segs[segIdx].speed||1);
         vH.currentTime=segs[segIdx].inn;vV.currentTime=segs[segIdx].inn;
         requestAnimationFrame(loop);return;
       }
       if(Math.abs(vV.currentTime-t)>0.18)vV.currentTime=t;
       if(voiceGain){
         const vs=voiceSegs.find(s=>t>=s.inn&&t<s.out);
-        voiceGain.gain.value=vs?(vs.vol/100)*(+$("edVoiceVol").value/100):0;
+        voiceGain.gain.value=vs?(vs.vol/100)*(+$("edVoiceVol").value/100)*((seg.vol==null?100:seg.vol)/100):0;
       }
       const sub=subSegAt(subs,t);
       const base=frameOpts(lookOpts());
@@ -4207,7 +4222,7 @@ edRenderDuo=async function(onProgress,opts){
         edDrawLayers(ctx,canvas.width,canvas.height,fmt);
       };
       if(wantH)drawOne(hC,vH,"h");if(wantV)drawOne(vC,vV,"v");
-      const done=accBefore+Math.max(0,t-seg.inn);
+      const done=accBefore+Math.max(0,t-seg.inn)/(seg.speed||1);
       if(onProgress)onProgress(Math.min(99,Math.max(1,done/outDur*100)),{seg:segIdx+1,segs:segs.length,done:done,outDur:outDur});
       requestAnimationFrame(loop);
     })();
@@ -4879,6 +4894,19 @@ function duo33ApplyFilter(id,confirm){
  {id:a[0],name:a[1],desc:a[2],font:a[3],css:"800 1em system-ui,sans-serif",color:a[4],bg:a[5]||undefined,
   outline:a[5]?undefined:"#000000",highlight:a[0]==="karaoke2"?"#ff2d78":undefined,upper:a[0]==="impacto",scale:1});});
 
+
+/* v3.4 subtitulos animados temprano */
+[["pop","Palabra pop","Cada palabra salta","fuerte","#ffffff","pop"],
+ ["rebote","Rebote","Subtítulo que rebota","fuerte","#ffd400","bounce"],
+ ["maquina","Máquina de escribir","Letra por letra","mono","#39ff6a","typewriter"],
+ ["karaokefill","Karaoke relleno","Se pinta al hablar","fuerte","#ffffff","karaokefill"],
+ ["sube","Sube suave","Entra desde abajo","moderna","#ffffff","slideup"],
+ ["neonpulse","Neón pulsante","Brillo que late","fuerte","#ffffff","neonpulse"],
+ ["comic","Cómic","Giro y contorno grueso","divertida","#ffd400","comic"]]
+.forEach(a=>{if(!SUB_TEMPLATES.some(t=>t.id===a[0]))SUB_TEMPLATES.push(
+ {id:a[0],name:a[1],desc:a[2],font:a[3],css:"900 1em 'Arial Black',system-ui,sans-serif",color:a[4],
+  outline:"#000000",highlight:a[5]==="karaokefill"?"#00e5ff":undefined,glow:a[5]==="neonpulse"?"#ff2d78":undefined,
+  upper:true,scale:1.03,anim:a[5]});});
 /* ---------- Audio: SFX sintetizados + Openverse ---------- */
 const DUO33_SFX=[
  {id:"whoosh",name:"Whoosh",desc:"Transición de aire",icon:"≋"},
@@ -4977,6 +5005,22 @@ const DUO33_TRANS=[
  {id:"desenfoque",name:"Desenfoque",desc:"Blur al unir",icon:"◌",demo:"demo-blur"},
  {id:"barrido",name:"Barrido",desc:"Cortina lateral",icon:"▥",demo:"demo-slide"},
  {id:"circulo",name:"Círculo",desc:"Apertura circular",icon:"◉",demo:"demo-zoom"}];
+
+/* v3.4 catalogo temprano para que los paneles lo incluyan */
+[["wipe-der","Barrido derecha","Cortina a la derecha","➡"],["wipe-abajo","Barrido abajo","Cortina hacia abajo","⬇"],
+ ["iris","Iris","Apertura desde el centro","◉"],["slide-der","Deslizar derecha","Entra por la derecha","➜"],
+ ["slide-abajo","Deslizar abajo","Baja la escena","⬇"],["giro","Giro","Rota al entrar","↻"],
+ ["blurzoom","Zoom borroso","Zoom con desenfoque","◎"],["glitchcut","Corte glitch","Salto digital","▦"],
+ ["dipblanco","Fundido a blanco","Destello entre escenas","○"],["dipnegro","Fundido a negro","Negro entre escenas","●"],
+ ["pagina","Página","Voltea como hoja (aprox.)","▤"]]
+.forEach(a=>{if(!DUO33_TRANS.some(t=>t.id===a[0]))DUO33_TRANS.push({id:a[0],name:a[1],desc:a[2],icon:a[3],demo:"demo-slide"});});
+[["zoomout","Zoom out","Aleja suave","◎","demo-zoom"],["latido","Latido","Pulso de escala","♥","demo-pulse"],
+ ["inclinado","Inclinado","Giro leve","◢","demo-spin"],["brillo","Brillo pop","Luz que sube","☀","demo-fade"],
+ ["contraste","Contraste pop","Golpe de contraste","◐","demo-fade"],["sepiaflash","Sepia flash","Vintage breve","▦","demo-fade"],
+ ["invertir","Invertir color","Negativo breve","◑","demo-fade"],["poster","Póster","Colores planos","▩","demo-pulse"],
+ ["borde","Borde neón","Marco luminoso","▢","demo-pulse"],["cinebar","Barras cine","Barras negras","▬","demo-slide"],
+ ["eco","Eco visual","Estela de movimiento","≋","demo-shake"]]
+.forEach(a=>{if(!DUO33_EFFECTS.some(e=>e.id===a[0]))DUO33_EFFECTS.push({id:a[0],name:a[1],desc:a[2],icon:a[3],demo:a[4]});});
 function duo33EffectAt(outT){
   return duo33Effects.find(e=>outT>=e.start&&outT<e.start+e.dur)||null;
 }
@@ -5561,6 +5605,675 @@ setInterval(()=>{
 
 window.__duo33EqVals=function(){return duo33Eq;};
 window.__duo33CleanOn=function(){return duo33Clean;};
+/* ================= v3.4: mas catalogo, plantillas usuario, mascaras,
+   quitar fondo, ajuste por fragmento, PiP multiple, monitor fuente ================= */
+let duo34Sources=[], duo34SrcSel=null;
+const duo34UserTpls=(()=>{try{return JSON.parse(localStorage.getItem("duo34UserTpls")||"[]");}catch(e){return[];}})();
+function duo34SaveUserTpls(){try{localStorage.setItem("duo34UserTpls",JSON.stringify(duo34UserTpls));}catch(e){}}
+function duo34SelSeg(){return edSelSeg&&edSelSeg.track==="video"?edSegs.find(s=>s.id===edSelSeg.id):null;}
+function duo34CurSeg(){const t=$("edVideoH")?$("edVideoH").currentTime||0:0;
+  return edSegs.find(s=>t>=s.inn&&t<s.out)||duo34SelSeg()||edSegs[0]||null;}
+function duo34Adj(o){o.adj=o.adj||{zoom:100,panX:0,panY:0,rot:0,flipH:false,flipV:false,crop:0};return o.adj;}
+function duo34Mask(o){o.mask=o.mask||{shape:"none",feather:0,invert:false};return o.mask;}
+function duo34Chroma(o){o.chroma=o.chroma||{on:false,color:"#00ff00",tol:35,ai:false};return o.chroma;}
+
+/* ---------- 1. Mas transiciones / efectos / subtitulos animados ---------- */
+[["wipe-der","Barrido derecha","Cortina a la derecha","➡"],["wipe-abajo","Barrido abajo","Cortina hacia abajo","⬇"],
+ ["iris","Iris","Apertura desde el centro","◉"],["slide-der","Deslizar derecha","Entra por la derecha","➜"],
+ ["slide-abajo","Deslizar abajo","Baja la escena","⬇"],["giro","Giro","Rota al entrar","↻"],
+ ["blurzoom","Zoom borroso","Zoom con desenfoque","◎"],["glitchcut","Corte glitch","Salto digital","▦"],
+ ["dipblanco","Fundido a blanco","Destello entre escenas","○"],["dipnegro","Fundido a negro","Negro entre escenas","●"],
+ ["pagina","Página","Voltea como hoja (aprox.)","▤"]]
+.forEach(a=>{if(!DUO33_TRANS.some(t=>t.id===a[0]))DUO33_TRANS.push({id:a[0],name:a[1],desc:a[2],icon:a[3],demo:"demo-slide"});});
+[["zoomout","Zoom out","Aleja suave","◎","demo-zoom"],["latido","Latido","Pulso de escala","♥","demo-pulse"],
+ ["inclinado","Inclinado","Giro leve","◢","demo-spin"],["brillo","Brillo pop","Luz que sube","☀","demo-fade"],
+ ["contraste","Contraste pop","Golpe de contraste","◐","demo-fade"],["sepiaflash","Sepia flash","Vintage breve","▦","demo-fade"],
+ ["invertir","Invertir color","Negativo breve","◑","demo-fade"],["poster","Póster","Colores planos","▩","demo-pulse"],
+ ["borde","Borde neón","Marco luminoso","▢","demo-pulse"],["cinebar","Barras cine","Barras negras","▬","demo-slide"],
+ ["eco","Eco visual","Estela de movimiento","≋","demo-shake"]]
+.forEach(a=>{if(!DUO33_EFFECTS.some(e=>e.id===a[0]))DUO33_EFFECTS.push({id:a[0],name:a[1],desc:a[2],icon:a[3],demo:a[4]});});
+[["pop","Palabra pop","Cada palabra salta","fuerte","#ffffff","pop"],
+ ["rebote","Rebote","Subtítulo que rebota","fuerte","#ffd400","bounce"],
+ ["maquina","Máquina de escribir","Letra por letra","mono","#39ff6a","typewriter"],
+ ["karaokefill","Karaoke relleno","Se pinta al hablar","fuerte","#ffffff","karaokefill"],
+ ["sube","Sube suave","Entra desde abajo","moderna","#ffffff","slideup"],
+ ["neonpulse","Neón pulsante","Brillo que late","fuerte","#ffffff","neonpulse"],
+ ["comic","Cómic","Giro y contorno grueso","divertida","#ffd400","comic"]]
+.forEach(a=>{if(!SUB_TEMPLATES.some(t=>t.id===a[0]))SUB_TEMPLATES.push(
+ {id:a[0],name:a[1],desc:a[2],font:a[3],css:"900 1em 'Arial Black',system-ui,sans-serif",color:a[4],
+  outline:"#000000",highlight:a[5]==="karaokefill"?"#00e5ff":undefined,glow:a[5]==="neonpulse"?"#ff2d78":undefined,
+  upper:true,scale:1.03,anim:a[5]});});
+/* subtitulos animados: export (canvas) */
+const _duo34DrawSub=drawSubtitle;
+drawSubtitle=function(ctx,W,H,text,opts){
+  const tpl=subTemplate(opts.subTemplate||"caja"),p=opts.subProgress||0;
+  if(!tpl.anim){_duo34DrawSub(ctx,W,H,text,opts);return;}
+  let shown=text;
+  if(tpl.anim==="typewriter")shown=text.slice(0,Math.max(1,Math.ceil(text.length*Math.min(1,p*1.15))));
+  ctx.save();
+  const cx=W*(opts.subX||50)/100,cy=H*(opts.subY||82)/100;
+  ctx.translate(cx,cy);
+  if(tpl.anim==="pop"){const s=0.85+0.3*Math.sin(Math.min(1,p*3)*Math.PI/2);ctx.scale(s,s);}
+  else if(tpl.anim==="bounce")ctx.translate(0,-Math.abs(Math.sin(p*Math.PI*3))*H*0.02);
+  else if(tpl.anim==="slideup")ctx.translate(0,(1-Math.min(1,p*4))*H*0.05);
+  else if(tpl.anim==="comic")ctx.rotate(-0.03+0.02*Math.sin(p*Math.PI*4));
+  else if(tpl.anim==="neonpulse"){const s=1+0.05*Math.sin(p*Math.PI*6);ctx.scale(s,s);}
+  ctx.translate(-cx,-cy);
+  _duo34DrawSub(ctx,W,H,shown,opts);
+  ctx.restore();
+};
+/* subtitulos animados: vista previa */
+const _duo34SubHtml=subWordsHtml;
+subWordsHtml=function(text,tpl,progress){
+  let shown=text;
+  if(tpl.anim==="typewriter")shown=text.slice(0,Math.max(1,Math.ceil(text.length*Math.min(1,(progress||0)*1.15))));
+  const inner=_duo34SubHtml(shown,tpl,progress);
+  if(!tpl.anim)return inner;
+  return '<span class="subAnim subAnim-'+tpl.anim+'">'+inner+"</span>";
+};
+
+/* ---------- efectos/transiciones nuevos en export ---------- */
+const _duo34FxPost=duo33EffectPost;
+duo33EffectPost=function(ctx,W,H,eff,p){
+  _duo34FxPost(ctx,W,H,eff,p);
+  if(!eff)return;const k=eff.intensity/100;ctx.save();
+  if(eff.id==="brillo"){ctx.fillStyle="rgba(255,255,255,"+(0.45*k*Math.sin(Math.PI*p))+")";ctx.fillRect(0,0,W,H);}
+  else if(eff.id==="sepiaflash"){ctx.fillStyle="rgba(180,120,40,"+(0.4*k*Math.sin(Math.PI*p))+")";ctx.fillRect(0,0,W,H);}
+  else if(eff.id==="invertir"){ctx.globalCompositeOperation="difference";ctx.fillStyle="rgba(255,255,255,"+(0.85*k)+")";ctx.fillRect(0,0,W,H);}
+  else if(eff.id==="borde"){ctx.strokeStyle="rgba(0,229,255,"+(0.9*k)+")";ctx.lineWidth=Math.max(4,W*0.008);
+    ctx.strokeRect(ctx.lineWidth/2,ctx.lineWidth/2,W-ctx.lineWidth,H-ctx.lineWidth);}
+  else if(eff.id==="cinebar"){const b=H*0.11*k*Math.sin(Math.PI*Math.min(1,p*1.2));
+    ctx.fillStyle="#000";ctx.fillRect(0,0,W,b);ctx.fillRect(0,H-b,W,b);}
+  else if(eff.id==="eco"){ctx.globalAlpha=0.28*k;try{ctx.drawImage(ctx.canvas,W*0.012,0);ctx.drawImage(ctx.canvas,-W*0.012,0);}catch(e){}}
+  else if(eff.id==="poster"){ctx.globalCompositeOperation="overlay";ctx.fillStyle="rgba(128,128,128,"+(0.5*k)+")";ctx.fillRect(0,0,W,H);}
+  ctx.restore();
+};
+const _duo34FxCanvas=duo33ApplyEffectCanvas;
+duo33ApplyEffectCanvas=function(ctx,W,H,eff,p){
+  _duo34FxCanvas(ctx,W,H,eff,p);
+  if(!eff)return;const k=eff.intensity/100;
+  /* _duo34FxCanvas ya hizo save(); sumamos transform sobre ese estado */
+  if(eff.id==="zoomout"){const z=1+0.35*k*(1-p);ctx.translate(W/2,H/2);ctx.scale(z,z);ctx.translate(-W/2,-H/2);}
+  else if(eff.id==="latido"){const z=1+0.08*k*Math.abs(Math.sin(p*Math.PI*4));ctx.translate(W/2,H/2);ctx.scale(z,z);ctx.translate(-W/2,-H/2);}
+  else if(eff.id==="inclinado"){ctx.translate(W/2,H/2);ctx.rotate(0.06*k*Math.sin(Math.PI*p));ctx.translate(-W/2,-H/2);}
+  else if(eff.id==="contraste")ctx.filter="contrast("+(1+0.5*k*Math.sin(Math.PI*p))+") saturate("+(1+0.3*k)+")";
+};
+const _duo34DrawHook=window.__duo33Draw;
+window.__duo33Draw=function(ctx,canvas,vid,fmt,srcT,seg,joinP){
+  if(_duo34DrawHook)_duo34DrawHook(ctx,canvas,vid,fmt,srcT,seg,joinP);
+  const tr=duo33Trans.type,W=canvas.width,H=canvas.height;
+  if(joinP>=1||!seg)return;ctx.save();
+  const q=1-joinP;
+  if(tr==="wipe-der"){ctx.fillStyle="#000";ctx.fillRect(0,0,W*q,H);}
+  else if(tr==="wipe-abajo"){ctx.fillStyle="#000";ctx.fillRect(0,0,W,H*q);}
+  else if(tr==="iris"){ctx.beginPath();ctx.arc(W/2,H/2,Math.max(W,H)*0.75*joinP,0,7);
+    ctx.rect(W,0,-W,H);ctx.fillStyle="#000";ctx.fill("evenodd");}
+  else if(tr==="slide-der"){ctx.fillStyle="#000";ctx.fillRect(W*(1-q*0.6),0,W*q*0.6,H);}
+  else if(tr==="slide-abajo"){ctx.fillStyle="#000";ctx.fillRect(0,0,W,H*q*0.7);}
+  else if(tr==="giro"){ctx.translate(W/2,H/2);ctx.rotate(q*0.5);ctx.globalAlpha=joinP;
+    try{ctx.drawImage(canvas,-W/2,-H/2);}catch(e){}}
+  else if(tr==="blurzoom"){ctx.filter="blur("+(16*q)+"px)";try{ctx.drawImage(canvas,0,0);}catch(e){}}
+  else if(tr==="glitchcut"){for(let i=0;i<7;i++){const y=Math.random()*H;
+      try{ctx.drawImage(canvas,0,y,W,H*0.04,(Math.random()-.5)*W*0.08*q,y,W,H*0.04);}catch(e){}}}
+  else if(tr==="dipblanco"){ctx.fillStyle="rgba(255,255,255,"+(0.9*q)+")";ctx.fillRect(0,0,W,H);}
+  else if(tr==="dipnegro"){ctx.fillStyle="rgba(0,0,0,"+(0.92*q)+")";ctx.fillRect(0,0,W,H);}
+  else if(tr==="pagina"){const w=W*q;const g=ctx.createLinearGradient(W-w,0,W,0);
+    g.addColorStop(0,"rgba(0,0,0,.75)");g.addColorStop(1,"rgba(255,255,255,.35)");
+    ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(W-w,0);ctx.lineTo(W,H*0.12*q);ctx.lineTo(W,H);ctx.lineTo(W-w,H);
+    ctx.closePath();ctx.fill();}
+  ctx.restore();
+};
+
+/* ---------- 3+4. Mascaras, chroma, IA ---------- */
+function duo34MaskPath(ctx,W,H,mask){
+  const f=(mask.feather||0)/100;
+  ctx.beginPath();
+  if(mask.shape==="circle")ctx.ellipse(W/2,H/2,W*0.42,H*0.42,0,0,7);
+  else if(mask.shape==="rect")ctx.rect(W*0.08,H*0.08,W*0.84,H*0.84);
+  else if(mask.shape==="rounded")ctx.roundRect(W*0.06,H*0.06,W*0.88,H*0.88,Math.min(W,H)*0.12);
+  else if(mask.shape==="split")ctx.rect(0,0,W/2,H);
+  else return false;
+  if(mask.invert){ctx.rect(W,0,-W,H);}
+  return true;
+}
+function duo34ChromaCanvas(src,chroma){
+  const maxW=960,scale=Math.min(1,maxW/(src.width||maxW));
+  const w=Math.max(2,Math.round((src.width||2)*scale)),h=Math.max(2,Math.round((src.height||2)*scale));
+  const c=document.createElement("canvas");c.width=w;c.height=h;
+  const ctx=c.getContext("2d",{willReadFrequently:true});
+  try{ctx.drawImage(src,0,0,w,h);}catch(e){return src;}
+  let img;try{img=ctx.getImageData(0,0,w,h);}catch(e){return src;}
+  const hex=chroma.color||"#00ff00";
+  const kr=parseInt(hex.slice(1,3),16),kg=parseInt(hex.slice(3,5),16),kb=parseInt(hex.slice(5,7),16);
+  const tol=(chroma.tol||35)/100*441,d=img.data;
+  for(let i=0;i<d.length;i+=4){
+    const dist=Math.sqrt((d[i]-kr)**2+(d[i+1]-kg)**2+(d[i+2]-kb)**2);
+    if(dist<tol)d[i+3]=0;
+    else if(dist<tol*1.5)d[i+3]=Math.round(255*(dist-tol)/(tol*0.5));
+  }
+  ctx.putImageData(img,0,0);return c;
+}
+let duo34AiSeg=null,duo34AiMask=null,duo34AiBusy=false,duo34AiErr="";
+function duo34EnsureAI(){
+  if(window.__lightMode){duo34AiErr="Modo ligero activo: la IA de fondo está apagada para ahorrar recursos. Apaga el Modo ligero para usarla.";return false;}
+  if(duo34AiSeg)return true;
+  if(duo34AiBusy)return false;
+  duo34AiBusy=true;
+  const load=src=>new Promise((res,rej)=>{const s=document.createElement("script");
+    s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});
+  load("https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js")
+   .then(()=>{
+     if(!window.SelfieSegmentation)throw new Error("sin SelfieSegmentation");
+     duo34AiSeg=new window.SelfieSegmentation({locateFile:f=>
+       "https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/"+f});
+     duo34AiSeg.setOptions({modelSelection:1});
+     duo34AiSeg.onResults(r=>{duo34AiMask=r.segmentationMask||null;});
+     duo34AiBusy=false;
+     setStatus("IA para quitar fondo lista. Se aplica a la capa o fragmento marcado; en equipos flojos puede bajar los cuadros por segundo.","ok");
+   }).catch(()=>{duo34AiBusy=false;
+     duo34AiErr="No pude cargar la IA de fondo (MediaPipe). Revisa tu internet o usa la llave de color (chroma), que funciona sin internet.";
+     setStatus(duo34AiErr,"err");});
+  return false;
+}
+function duo34FeedAI(vid){
+  if(!duo34AiSeg||!vid||vid.readyState<2||duo34AiBusy)return;
+  duo34AiBusy=true;
+  duo34AiSeg.send({image:vid}).catch(()=>{}).finally(()=>{duo34AiBusy=false;});
+}
+function duo34Process(src,W,H,obj){
+  /* devuelve canvas W×H con mascara/chroma/IA aplicados (o src si nada) */
+  const mask=obj.mask,chroma=obj.chroma;
+  const useMask=mask&&mask.shape&&mask.shape!=="none";
+  const useChroma=chroma&&chroma.on;
+  const useAI=chroma&&chroma.ai&&duo34AiMask;
+  if(!useMask&&!useChroma&&!useAI)return src;
+  const c=document.createElement("canvas");c.width=W;c.height=H;
+  const ctx=c.getContext("2d");
+  let img=src;
+  if(useChroma)img=duo34ChromaCanvas(src,chroma);
+  ctx.drawImage(img,0,0,W,H);
+  if(useAI){
+    ctx.globalCompositeOperation="destination-in";
+    ctx.drawImage(duo34AiMask,0,0,W,H);
+    ctx.globalCompositeOperation="source-over";
+  }
+  if(useMask){
+    const m=document.createElement("canvas");m.width=W;m.height=H;
+    const mc=m.getContext("2d");
+    if(duo34MaskPath(mc,W,H,mask)){
+      mc.fillStyle="#fff";
+      if(mask.feather>0){mc.filter="blur("+(mask.feather/100*Math.min(W,H)*0.08)+"px)";}
+      mc.fill(mask.invert?"evenodd":"nonzero");
+      ctx.globalCompositeOperation="destination-in";
+      ctx.drawImage(m,0,0);
+      ctx.globalCompositeOperation="source-over";
+    }
+  }
+  return c;
+}
+function duo34ClipCss(mask){
+  if(!mask||mask.shape==="none")return "";
+  if(mask.shape==="circle")return "ellipse(42% 42% at 50% 50%)";
+  if(mask.shape==="rect")return "inset(8% 8% 8% 8%)";
+  if(mask.shape==="rounded")return "inset(6% 6% 6% 6% round 12%)";
+  if(mask.shape==="split")return mask.invert?"inset(0 0 0 50%)":"inset(0 50% 0 0)";
+  return "";
+}
+
+/* ---------- 5. Ajuste por fragmento en export (drawCover) ---------- */
+const _duo34DrawCover=drawCover;
+drawCover=function(ctx,vid,W,H,opts){
+  const seg=(W>=1000&&vid&&isFinite(vid.currentTime))?
+    edSegs.find(s=>vid.currentTime>=s.inn-0.05&&vid.currentTime<s.out+0.05):null;
+  const adj=seg?seg.adj:null;
+  const needs=seg&&( (adj&&(adj.zoom!==100||adj.panX||adj.panY||adj.rot||adj.flipH||adj.flipV||adj.crop)) ||
+    (seg.mask&&seg.mask.shape!=="none")||(seg.chroma&&(seg.chroma.on||seg.chroma.ai)) );
+  if(!needs){_duo34DrawCover(ctx,vid,W,H,opts);return;}
+  const tmp=document.createElement("canvas");tmp.width=W;tmp.height=H;
+  const bare=Object.assign({},opts,{title:"",text2:"",subtitle:"",overlay:""});
+  _duo34DrawCover(tmp.getContext("2d"),vid,W,H,bare);
+  let img=duo34Process(tmp,W,H,seg);
+  ctx.save();ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
+  ctx.translate(W/2+(adj?adj.panX/100*W:0),H/2+(adj?adj.panY/100*H:0));
+  if(adj){ctx.rotate((adj.rot||0)*Math.PI/180);
+    const z=(adj.zoom||100)/100*(1+(adj.crop||0)/100);
+    ctx.scale(z*(adj.flipH?-1:1),z*(adj.flipV?-1:1));}
+  ctx.drawImage(img,-W/2,-H/2,W,H);
+  ctx.restore();
+  if(opts.tint){ctx.save();ctx.globalCompositeOperation="overlay";ctx.fillStyle=opts.tint;ctx.fillRect(0,0,W,H);ctx.restore();}
+  if(opts.title)drawTitle(ctx,W,H,opts.title,opts);
+  if(opts.text2)drawText2(ctx,W,H,opts.text2,opts);
+  if(opts.subtitle)drawSubtitle(ctx,W,H,opts.subtitle,opts);
+  if(opts.overlay)drawOverlay(ctx,W,H,opts.overlay);
+};
+
+/* ---------- 6. Capas PiP: rango, mascara/chroma en export ---------- */
+const _duo34DrawLayers=edDrawLayers;
+edDrawLayers=function(ctx,W,H,fmt){
+  let srcT=window.__duo33ExportT!=null?window.__duo33ExportT:($("edVideoH")?$("edVideoH").currentTime||0:0);
+  let outT=srcT;try{outT=edSourceToOut(srcT);}catch(e){}
+  const special=edLayers.filter(l=>(l.mask&&l.mask.shape!=="none")||(l.chroma&&(l.chroma.on||l.chroma.ai)));
+  const outRange=edLayers.filter(l=>l.start!=null&&(outT<l.start||outT>l.start+(l.dur||9999)));
+  const hidden=[...new Set([...special,...outRange])];
+  if(!hidden.length){_duo34DrawLayers(ctx,W,H,fmt);return;}
+  const keep=edLayers.slice();
+  edLayers=keep.filter(l=>!hidden.includes(l));
+  try{_duo34DrawLayers(ctx,W,H,fmt);}finally{edLayers=keep;}
+  special.forEach(l=>{
+    if(outRange.includes(l)||!l.el)return;
+    const t=l.t[fmt],w=W*t.scale/100;
+    const ew=l.el.videoWidth||l.el.naturalWidth||16,eh=l.el.videoHeight||l.el.naturalHeight||9;
+    const h=w*eh/ew;
+    const tmp=document.createElement("canvas");
+    tmp.width=Math.max(2,Math.round(w));tmp.height=Math.max(2,Math.round(h));
+    try{tmp.getContext("2d").drawImage(l.el,0,0,tmp.width,tmp.height);}catch(e){return;}
+    const img=duo34Process(tmp,tmp.width,tmp.height,l);
+    ctx.save();ctx.globalAlpha=t.op/100;
+    ctx.translate(W*t.x/100,H*t.y/100);ctx.rotate(t.rot*Math.PI/180);
+    ctx.drawImage(img,-w/2,-h/2,w,h);
+    ctx.restore();
+  });
+};
+/* vista previa capas: clip-path + rango */
+const _duo34RenderLayers=edRenderLayers;
+edRenderLayers=function(){
+  _duo34RenderLayers();
+  document.querySelectorAll(".edLayerHost").forEach(host=>{
+    [...host.querySelectorAll(".edLayer")].forEach((d,i)=>{
+      const l=edLayers[i];if(!l)return;
+      const clip=duo34ClipCss(l.mask);
+      if(clip)d.style.clipPath=clip;
+    });
+  });
+};
+
+/* ---------- Inspector: ajuste/mascara/fondo fragmento y capa ---------- */
+function duo34MaskChromaHtml(prefix,obj){
+  const mask=duo34Mask(obj),chroma=duo34Chroma(obj);
+  return '<div class="edPaneHead" style="margin-top:10px">Máscara</div>'+
+   '<label>Forma</label><select id="'+prefix+'MaskShape">'+
+   [["none","Sin máscara"],["circle","Círculo"],["rect","Rectángulo"],["rounded","Redondeada"],["split","Mitad (split)"]]
+     .map(o=>'<option value="'+o[0]+'"'+(mask.shape===o[0]?" selected":"")+'>'+o[1]+'</option>').join("")+'</select>'+
+   '<label>Suavizado de borde <span id="'+prefix+'FeatherVal">'+mask.feather+'%</span></label>'+
+   '<input type="range" id="'+prefix+'Feather" min="0" max="100" value="'+mask.feather+'">'+
+   '<div class="switch"><span>Invertir máscara</span><input type="checkbox" id="'+prefix+'MaskInv" '+(mask.invert?"checked":"")+'></div>'+
+   '<div class="edPaneHead" style="margin-top:10px">Quitar fondo</div>'+
+   '<div class="switch"><span>Llave de color (chroma)</span><input type="checkbox" id="'+prefix+'ChromaOn" '+(chroma.on?"checked":"")+'></div>'+
+   '<label>Color a quitar</label><input type="color" id="'+prefix+'ChromaColor" value="'+chroma.color+'">'+
+   '<label>Tolerancia <span id="'+prefix+'TolVal">'+chroma.tol+'%</span></label>'+
+   '<input type="range" id="'+prefix+'Tol" min="5" max="90" value="'+chroma.tol+'">'+
+   '<div class="switch"><span>IA persona (MediaPipe)</span><input type="checkbox" id="'+prefix+'AiOn" '+(chroma.ai?"checked":"")+'></div>'+
+   '<p class="edSmall">Chroma funciona sin internet con fondo de color parejo. La IA detecta a la persona sin pantalla verde: pide internet la primera vez, consume más equipo y se apaga en Modo ligero.</p>';
+}
+function duo34BindMaskChroma(prefix,obj){
+  const mask=duo34Mask(obj),chroma=duo34Chroma(obj);
+  const on=(id,ev,fn)=>{const el=$(id);if(el)el.addEventListener(ev,fn);};
+  on(prefix+"MaskShape","change",e=>{mask.shape=e.target.value;edRenderLayers();});
+  on(prefix+"Feather","input",e=>{mask.feather=+e.target.value;$(prefix+"FeatherVal").textContent=mask.feather+"%";});
+  on(prefix+"MaskInv","change",e=>{mask.invert=e.target.checked;edRenderLayers();});
+  on(prefix+"ChromaOn","change",e=>{chroma.on=e.target.checked;
+    setStatus(chroma.on?"Llave de color activada. Ajusta el color y la tolerancia; sale en vista previa y exportación.":"Llave de color apagada.","ok");});
+  on(prefix+"ChromaColor","input",e=>chroma.color=e.target.value);
+  on(prefix+"Tol","input",e=>{chroma.tol=+e.target.value;$(prefix+"TolVal").textContent=chroma.tol+"%";});
+  on(prefix+"AiOn","change",e=>{chroma.ai=e.target.checked;
+    if(chroma.ai){if(window.__lightMode){chroma.ai=false;e.target.checked=false;
+        setStatus("Modo ligero activo: la IA de fondo está apagada para ahorrar recursos. Apaga el Modo ligero o usa la llave de color.","err");}
+      else duo34EnsureAI();}});
+}
+const _duo34Inspector=edRenderInspector;
+edRenderInspector=function(keep){
+  _duo34Inspector(keep);
+  const body=$("edInspectorBody");if(!body)return;
+  const l=edSelLayer(),seg=duo34SelSeg();
+  if(l){
+    const extra=document.createElement("div");extra.className="inspSec";
+    extra.innerHTML='<div class="edPaneHead">Capa en línea de tiempo</div>'+
+     '<div class="mini2"><div><label>Inicio (s)</label><input type="number" id="d34LayerStart" min="0" step="0.1" value="'+(l.start||0)+'"></div>'+
+     '<div><label>Duración (s)</label><input type="number" id="d34LayerDur" min="0.5" step="0.5" value="'+(l.dur||Math.round(edOutDur()||10))+'"></div></div>'+
+     duo34MaskChromaHtml("d34L",l);
+    body.appendChild(extra);
+    $("d34LayerStart").onchange=e=>{l.start=Math.max(0,+e.target.value||0);edRenderTimeline();};
+    $("d34LayerDur").onchange=e=>{l.dur=Math.max(.5,+e.target.value||5);edRenderTimeline();};
+    duo34BindMaskChroma("d34L",l);
+    return;
+  }
+  if(seg&&!(duo33Sel&&["audio","effect","transition","adjust","subs"].includes(duo33Sel.kind))){
+    const adj=duo34Adj(seg);
+    const extra=document.createElement("div");extra.className="inspSec";
+    extra.innerHTML='<div class="edPaneHead">Reajustar fragmento</div>'+
+     '<label>Zoom / recorte <span id="d34ZoomVal">'+adj.zoom+'%</span></label><input type="range" id="d34Zoom" min="50" max="300" value="'+adj.zoom+'">'+
+     '<label>Mover ↔ <span id="d34PanXVal">'+adj.panX+'%</span></label><input type="range" id="d34PanX" min="-50" max="50" value="'+adj.panX+'">'+
+     '<label>Mover ↕ <span id="d34PanYVal">'+adj.panY+'%</span></label><input type="range" id="d34PanY" min="-50" max="50" value="'+adj.panY+'">'+
+     '<label>Rotación <span id="d34RotVal">'+adj.rot+'°</span></label><input type="range" id="d34Rot" min="-45" max="45" value="'+adj.rot+'">'+
+     '<label>Recorte extra <span id="d34CropVal">'+adj.crop+'%</span></label><input type="range" id="d34Crop" min="0" max="80" value="'+adj.crop+'">'+
+     '<div class="switch"><span>Voltear horizontal</span><input type="checkbox" id="d34FlipH" '+(adj.flipH?"checked":"")+'></div>'+
+     '<div class="switch"><span>Voltear vertical</span><input type="checkbox" id="d34FlipV" '+(adj.flipV?"checked":"")+'></div>'+
+     '<label>Velocidad del fragmento</label><select id="d34SegSpeed">'+
+     [0.25,0.5,0.75,1,1.25,1.5,2,3].map(s=>'<option value="'+s+'"'+((seg.speed||1)===s?" selected":"")+'>'+s+'x</option>').join("")+'</select>'+
+     '<label>Volumen del fragmento <span id="d34SegVolVal">'+(seg.vol==null?100:seg.vol)+'%</span></label>'+
+     '<input type="range" id="d34SegVol" min="0" max="150" value="'+(seg.vol==null?100:seg.vol)+'">'+
+     duo34MaskChromaHtml("d34S",seg);
+    body.appendChild(extra);
+    const bind=(id,key,val,suf)=>{$(id).addEventListener("input",e=>{adj[key]=+e.target.value;
+      $(val).textContent=adj[key]+suf;});};
+    bind("d34Zoom","zoom","d34ZoomVal","%");bind("d34PanX","panX","d34PanXVal","%");
+    bind("d34PanY","panY","d34PanYVal","%");bind("d34Rot","rot","d34RotVal","°");
+    bind("d34Crop","crop","d34CropVal","%");
+    $("d34FlipH").onchange=e=>adj.flipH=e.target.checked;
+    $("d34FlipV").onchange=e=>adj.flipV=e.target.checked;
+    $("d34SegSpeed").onchange=e=>{seg.speed=+e.target.value;edRenderTimeline();edRenderInspector();
+      setStatus("Velocidad del fragmento: "+seg.speed+"x. La duración total ahora es "+fmtTime(edOutDur())+".","ok");};
+    $("d34SegVol").addEventListener("input",e=>{seg.vol=+e.target.value;
+      $("d34SegVolVal").textContent=seg.vol+"%";});
+    duo34BindMaskChroma("d34S",seg);
+  }
+};
+
+/* ---------- vista previa: ajuste fragmento + IA + PiP rango ---------- */
+setInterval(()=>{
+  if(!editorOpen)return;
+  const h=$("edVideoH"),v=$("edVideoV");if(!h)return;
+  const seg=duo34CurSeg();
+  if(seg){
+    const adj=seg.adj;
+    [h,v].forEach(vid=>{
+      if(adj&&(adj.zoom!==100||adj.panX||adj.panY||adj.rot||adj.flipH||adj.flipV)){
+        const z=(adj.zoom||100)/100*(1+(adj.crop||0)/100);
+        vid.style.transform="translate("+adj.panX+"%,"+adj.panY+"%) rotate("+(adj.rot||0)+"deg) scale("+
+          (z*(adj.flipH?-1:1))+","+(z*(adj.flipV?-1:1))+")";
+      }
+      const clip=duo34ClipCss(seg.mask);
+      vid.style.clipPath=clip||"";
+    });
+    if(seg.chroma&&seg.chroma.ai&&!h.paused)duo34FeedAI(h);
+    if(!h.paused)h.playbackRate=edSpeed*(seg.speed||1);
+    if(!v.paused)v.playbackRate=edSpeed*(seg.speed||1);
+  }
+  const outT=duo33OutTime();
+  edLayers.forEach(l=>{
+    if(l.chroma&&l.chroma.ai&&l.el&&l.el.tagName==="VIDEO"&&!l.el.paused)duo34FeedAI(l.el);
+  });
+  document.querySelectorAll(".edLayerHost").forEach(host=>{
+    [...host.querySelectorAll(".edLayer")].forEach((d,i)=>{
+      const l=edLayers[i];if(!l)return;
+      d.style.display=(l.start!=null&&(outT<l.start||outT>l.start+(l.dur||9999)))?"none":"";
+    });
+  });
+},220);
+
+/* ---------- timeline: bloques PiP con rango y carriles ---------- */
+const _duo34Timeline=edRenderTimeline;
+edRenderTimeline=function(){
+  _duo34Timeline();
+  const lane=$("laneOverlays");if(!lane)return;
+  const blocks=[...lane.querySelectorAll(".edBlock.overlay")];
+  edLayers.forEach((l,i)=>{
+    const b=blocks[i];if(!b)return;
+    if(l.start!=null){b.style.left=(l.start*edTlPx)+"px";
+      b.style.width=Math.max(40,(l.dur||5)*edTlPx)+"px";}
+    b.style.top=(2+(i%3)*32)+"%";b.style.height="30%";
+    b.title=(l.name||l.text||"Capa")+" · PiP "+(i+1);
+  });
+};
+
+/* ---------- 2. Plantillas: 24 + usuario + archivo ---------- */
+function duo34CaptureTemplate(name){
+  return {app:"duoframe-template",version:1,name:name||"Mi plantilla",createdAt:Date.now(),
+    filter:$("filterSel").value,transition:{...duo33Trans},subTemplate:$("subTemplate").value,
+    subSize:+$("subSize").value,subX:+$("subX").value,subY:+$("subY").value,
+    title:$("titleText").value,text2:$("text2").value,overlay:$("overlayText").value,
+    effects:JSON.parse(JSON.stringify(duo33Effects)),
+    segStyle:(()=>{const s=duo34CurSeg();return s?{adj:s.adj,mask:s.mask,chroma:s.chroma,speed:s.speed||1,vol:s.vol==null?100:s.vol}:null;})(),
+    layers:edLayers.filter(l=>l.type!=="video").map(l=>({type:l.type,text:l.text||"",name:l.name||"",
+      src:l.type==="image"&&String(l.src||"").startsWith("data:")?l.src:"",
+      t:JSON.parse(JSON.stringify(l.t)),font:l.font,fontFamily:l.fontFamily||null,color:l.color,
+      border:!!l.border,keyframes:l.keyframes||[],mask:l.mask,chroma:l.chroma,start:l.start||0,dur:l.dur||null}))};
+}
+function duo34ApplyTemplate(tpl){
+  if(!tpl)return;
+  duo33ApplyFilter(tpl.filter||"normal",false);
+  if(tpl.transition)duo33Trans=Object.assign({},duo33Trans,tpl.transition);
+  if(tpl.subTemplate)applySubTemplate(tpl.subTemplate);
+  if(tpl.subSize)$("subSize").value=tpl.subSize;
+  if(tpl.subX)$("subX").value=tpl.subX;
+  if(tpl.subY)$("subY").value=tpl.subY;
+  $("titleText").value=tpl.title||"";$("text2").value=tpl.text2||"";
+  $("overlayText").value=tpl.overlay||"";
+  duo33Effects=JSON.parse(JSON.stringify(tpl.effects||[]));
+  if(tpl.segStyle)edSegs.forEach(s=>{s.adj=JSON.parse(JSON.stringify(tpl.segStyle.adj||s.adj||{}));
+    s.mask=tpl.segStyle.mask;s.chroma=tpl.segStyle.chroma;
+    s.speed=tpl.segStyle.speed||1;s.vol=tpl.segStyle.vol==null?100:tpl.segStyle.vol;});
+  edLayers=(tpl.layers||[]).map(l=>{l.id="L"+Math.random().toString(36).slice(2,8);
+    l.el=edMakeLayerEl(l);return l;});
+  edSel=null;duo33Sel=null;
+  edRenderLayers();edRenderSubPreviews();edRenderTimeline();edRenderInspector();
+  setStatus("Plantilla «"+esc(tpl.name||"")+"» aplicada sobre tu clip actual: estilo y textos nuevos, tu material se queda.","ok");
+}
+const DUO34_TEMPLATES=[];
+(function(){
+  const bases=[
+    ["Intro creador","Pon tu título","vivo","zoom","pop"],["Serie por días","Día 1 creando","calido","fundido","caja"],
+    ["Anuncio fuerte","Nuevo video","hdrpro","deslizar","amarillo"],["Cierre cine","Gracias por ver","pelicula","fundido","minimal"],
+    ["Neón nocturno","En vivo hoy","neon","glitchcut","neonpulse"],["Pro limpio","Pon tu título","detalle8k","corte","minimal"],
+    ["Comedia","Esto salió mal","fiesta","giro","comic"],["Tutorial","Paso 1","cristal","wipe-der","caja"],
+    ["Noticia","Última hora","ultra4k","dipblanco","cajaazul"],["Deporte","Jugada del día","hdr","zoom","rebote"],
+    ["Viaje","Nuevo destino","playa","iris","sube"],["Comida","Receta fácil","calido","pagina","sol"],
+    ["Gaming","Nueva partida","cyber","glitchcut","mono2"],["Podcast","Episodio nuevo","estudio","fundido","karaokefill"],
+    ["Ventas","Oferta de hoy","vivo","slide-der","impacto"],["Reto","Día 1 del reto","fuego","blurzoom","pop"],
+    ["Historia","Mi historia","vintage","dipnegro","elegante2"],["Antes y después","Antes / Después","hdrpro","wipe-abajo","caja"],
+    ["Pregunta","¿Qué opinas?","rosa","slide-abajo","rosa"],["Cuenta regresiva","3, 2, 1","noir","zoom","maquina"],
+    ["Testimonio","Lo que dicen","suave","fundido","minimal"],["Detrás de cámaras","Así se hizo","cine","desenfoque","caja"],
+    ["Lanzamiento","Ya disponible","tealorange","iris","karaoke2"],["Resumen semanal","Lo mejor de la semana","blockbuster","barrido","verde"]];
+  bases.forEach((b,i)=>DUO34_TEMPLATES.push({id:"tpl34-"+i,name:b[0],desc:"Texto + filtro + transición + subtítulos",
+    text:b[1],filter:b[2],trans:b[3],sub:b[4]}));
+})();
+
+/* ---------- 7. Monitor fuente / importador ---------- */
+function duo34RenderSources(){
+  const list=$("d34SrcList");if(!list)return;
+  if(!duo34Sources.length){list.innerHTML='<p class="edSmall">Importa varios videos y míralos aquí antes de meterlos a la línea de tiempo.</p>';return;}
+  list.innerHTML="";
+  duo34Sources.forEach((s,i)=>{
+    const b=document.createElement("button");b.className="edMediaItem"+(duo34SrcSel===i?" active":"");
+    b.innerHTML='<span class="edMediaThumb">▶</span><span><b>'+esc(s.name)+'</b><span>'+
+      (s.dur?fmtTime(s.dur):"…")+' · clip fuente</span></span>';
+    b.onclick=()=>duo34SelectSource(i);
+    list.appendChild(b);
+  });
+}
+function duo34SelectSource(i){
+  duo34SrcSel=i;const s=duo34Sources[i];if(!s)return;
+  const v=$("d34SrcVideo");v.src=s.url;v.load();
+  $("d34SrcName").textContent=s.name;
+  v.onloadedmetadata=()=>{s.dur=isFinite(v.duration)?v.duration:s.dur;
+    $("d34SrcOut").value=Math.round((s.dur||0)*10)/10;
+    $("d34SrcIn").value=0;duo34SrcThumbs(s);duo34RenderSources();};
+  duo34RenderSources();
+}
+function duo34SrcThumbs(s){
+  const strip=$("d34SrcThumbs");if(!strip)return;strip.innerHTML="";
+  const v=document.createElement("video");v.muted=true;v.playsInline=true;v.src=s.url;
+  v.onloadedmetadata=async()=>{
+    const dur=isFinite(v.duration)?v.duration:0;if(!dur)return;
+    for(let i=0;i<6;i++){
+      const t=dur*(i+0.5)/6;
+      await new Promise(res=>{v.onseeked=res;v.currentTime=t;setTimeout(res,700);});
+      const c=document.createElement("canvas");c.width=96;c.height=54;
+      try{c.getContext("2d").drawImage(v,0,0,96,54);}catch(e){}
+      c.title=fmtTime(t);c.onclick=()=>{const pv=$("d34SrcVideo");pv.currentTime=t;};
+      strip.appendChild(c);
+    }
+  };
+}
+function duo34AddSourceFragment(){
+  const s=duo34Sources[duo34SrcSel];
+  if(!s){setStatus("Primero importa y elige un clip en el monitor fuente.","err");return;}
+  const inn=Math.max(0,+$("d34SrcIn").value||0);
+  const out=Math.max(inn+0.3,+$("d34SrcOut").value||s.dur||inn+1);
+  const isMain=editBlob&&(editBlob.name===s.name&&editBlob.size===s.blob.size);
+  if(!editBlob&&!lastBlobs){
+    duoUploadClip(s.blob);
+    setTimeout(()=>{edEnsureSegs(true);edSegs=[{id:edSegId(),inn,out}];
+      edVoiceSegs=[{id:edSegId(),inn,out,vol:100}];edSelSeg={track:"video",id:edSegs[0].id};
+      edRenderTimeline();edRenderInspector();edSeek(0);
+      setStatus("Fragmento "+fmtTime(inn)+"–"+fmtTime(out)+" en la línea de tiempo como video principal.","ok");},900);
+    return;
+  }
+  if(isMain){
+    edEnsureSegs();edPushUndo();
+    const at=edOutToSource(duo33OutTime());
+    const idx=at?at.index+1:edSegs.length;
+    edSegs.splice(idx,0,{id:edSegId(),inn,out});
+    if(edVoiceLinked)edVoiceSegs.splice(idx,0,{id:edSegId(),inn,out,vol:100});
+    edSelSeg={track:"video",id:edSegs[idx].id};
+    edRenderTimeline();edRenderInspector();
+    setStatus("Fragmento del clip principal insertado en la línea de tiempo ("+fmtTime(inn)+"–"+fmtTime(out)+").","ok");
+    return;
+  }
+  const l=edAddLayer({type:"video",name:s.name+" · fragmento",src:s.url});
+  l.start=Math.round(duo33OutTime()*10)/10;l.dur=Math.round((out-inn)*10)/10;
+  l.srcIn=inn;l.srcOut=out;
+  l.t.h={x:50,y:50,scale:100,rot:0,op:100};l.t.v={x:50,y:50,scale:100,rot:0,op:100};
+  if(l.el){l.el.currentTime=inn;}
+  edRenderLayers();edRenderTimeline();edRenderInspector();
+  setStatus("Fragmento agregado como capa de video a pantalla completa desde "+fmtTime(l.start)+
+    " (dura "+fmtTime(l.dur)+"). Achícalo en Detalles si lo quieres PiP.","ok");
+}
+
+/* ---------- construir UI v3.4 ---------- */
+(function initV34(){
+  /* plantillas */
+  const tplPane=duo33Pane("templates");
+  if(tplPane){
+    tplPane.innerHTML='<div class="edPaneHead">Plantillas</div>'+
+     '<p class="edSmall">24 combinaciones listas. Al aplicar se conserva tu clip y cambian estilo, textos, transición y subtítulos.</p>'+
+     '<div id="d34TplCat"></div>'+
+     '<div class="edBlockBox"><div class="edPaneHead">Mis plantillas</div>'+
+     '<div class="catSearch"><input id="d34TplName" placeholder="Nombre de tu plantilla">'+
+     '<button id="d34TplSave">Guardar como plantilla</button></div>'+
+     '<div id="d34UserTpls"></div>'+
+     '<div class="rowBtns" style="display:flex;gap:5px"><button id="d34TplExport" style="flex:1">Exportar plantilla (.duoframe.json)</button>'+
+     '<label class="edFile" style="flex:1;text-align:center">Importar plantilla<input type="file" id="d34TplImport" accept=".json,application/json" hidden></label></div>'+
+     '<p class="edSmall">Comparte tu plantilla como archivo: quien la importe la aplica sobre sus propios clips.</p></div>'+
+     '<div class="edBlockBox"><div class="edPaneHead">Plantillas de la comunidad</div>'+
+     '<p class="edSmall">Próximamente con cuentas: biblioteca en línea donde las plantillas y efectos de los usuarios se actualizan para todos. Hoy funciona local y por archivo, sin cuentas.</p></div>';
+    duo33Tabs($("d34TplCat"),[["todas","Todas"],["fav","Favoritos"]],(tab,body)=>{
+      duo33Grid(body,"template",tab==="fav"?DUO34_TEMPLATES.filter(t=>duo33Fav("template",t.id)):DUO34_TEMPLATES,
+        ()=>"demo-zoom",item=>{
+          duo34ApplyTemplate({name:item.name,filter:item.filter,transition:{type:item.trans},
+            subTemplate:item.sub,title:item.text,layers:[{type:"text",text:item.text,name:item.name,
+              t:{h:{x:50,y:18,scale:60,rot:0,op:100},v:{x:50,y:16,scale:80,rot:0,op:100}},
+              font:"fuerte",color:"#ffffff",border:true}],effects:[]});
+        });});
+    const renderUser=()=>{
+      const box=$("d34UserTpls");
+      if(!duo34UserTpls.length){box.innerHTML='<p class="edSmall">Aún no guardas plantillas. Arma un estilo y toca «Guardar como plantilla».</p>';return;}
+      box.innerHTML="";
+      duo34UserTpls.forEach((t,i)=>{
+        const row=document.createElement("div");row.className="catRow";
+        row.innerHTML="<b>"+esc(t.name)+"</b><span>Tu plantilla · se aplica sobre el clip actual</span>"+
+         '<div class="rowBtns"><button data-a="apply">Aplicar</button><button data-a="del">Borrar</button></div>';
+        row.querySelector('[data-a="apply"]').onclick=()=>duo34ApplyTemplate(JSON.parse(JSON.stringify(t)));
+        row.querySelector('[data-a="del"]').onclick=()=>{duo34UserTpls.splice(i,1);duo34SaveUserTpls();renderUser();};
+        box.appendChild(row);
+      });
+    };
+    renderUser();
+    $("d34TplSave").onclick=()=>{
+      const name=$("d34TplName").value.trim()||"Mi plantilla "+(duo34UserTpls.length+1);
+      duo34UserTpls.unshift(duo34CaptureTemplate(name));
+      duo34SaveUserTpls();renderUser();
+      setStatus("Plantilla «"+esc(name)+"» guardada en este equipo. Aplícala sobre cualquier clip o expórtala para compartir.","ok");
+    };
+    $("d34TplExport").onclick=()=>{
+      const tpl=duo34CaptureTemplate($("d34TplName").value.trim()||"Mi plantilla");
+      const a=document.createElement("a");
+      a.href=URL.createObjectURL(new Blob([JSON.stringify(tpl,null,2)],{type:"application/json"}));
+      a.download=tpl.name.replace(/[\\/:*?"<>|]/g,"-")+".duoframe.json";
+      document.body.appendChild(a);a.click();a.remove();
+      setStatus("Plantilla exportada como archivo .duoframe.json para compartir.","ok");
+    };
+    $("d34TplImport").onchange=e=>{
+      const f=e.target.files[0];if(!f)return;
+      f.text().then(t=>{
+        try{const tpl=JSON.parse(t);
+          if(tpl.app!=="duoframe-template")throw new Error("no es plantilla DuoFrame");
+          duo34UserTpls.unshift(tpl);duo34SaveUserTpls();renderUser();
+          duo34ApplyTemplate(JSON.parse(JSON.stringify(tpl)));
+        }catch(err){setStatus("Ese archivo no es una plantilla DuoFrame válida (.duoframe.json).","err");}
+      });
+      e.target.value="";
+    };
+  }
+  /* monitor fuente en Archivos multimedia */
+  const mediaPane=duo33Pane("media");
+  if(mediaPane){
+    const box=document.createElement("div");box.className="edBlockBox";box.id="d34SourceBox";
+    box.innerHTML='<div class="edPaneHead">Monitor fuente · importar y recortar antes</div>'+
+     '<label class="edFile">Importar videos al monitor fuente<input type="file" id="d34SrcFiles" accept="video/*" multiple hidden></label>'+
+     '<div id="d34SrcList" class="edMediaList"></div>'+
+     '<video id="d34SrcVideo" controls playsinline style="width:100%;border-radius:8px;background:#000;aspect-ratio:16/9"></video>'+
+     '<p class="edSmall" id="d34SrcName">Sin clip fuente elegido</p>'+
+     '<div id="d34SrcThumbs" class="srcThumbs"></div>'+
+     '<div class="mini2"><div><label>Punto In (s)</label><input type="number" id="d34SrcIn" min="0" step="0.1" value="0"></div>'+
+     '<div><label>Punto Out (s)</label><input type="number" id="d34SrcOut" min="0" step="0.1" value="0"></div></div>'+
+     '<div class="rowBtns" style="display:flex;gap:5px;margin:6px 0">'+
+     '<button id="d34SrcSetIn" style="flex:1">Marcar In aquí</button>'+
+     '<button id="d34SrcSetOut" style="flex:1">Marcar Out aquí</button></div>'+
+     '<button class="catApply" id="d34SrcAdd">Agregar fragmento a línea de tiempo</button>'+
+     '<p class="edSmall">Mira el clip, marca In/Out y mete solo ese fragmento. Si es otro video distinto al principal entra como capa a pantalla completa (o PiP achicándolo).</p>';
+    mediaPane.appendChild(box);
+    duo34RenderSources();
+    $("d34SrcFiles").onchange=e=>{
+      [...e.target.files].forEach(f=>{
+        duo34Sources.push({name:f.name,blob:f,url:URL.createObjectURL(f),dur:0});
+      });
+      e.target.value="";
+      if(duo34Sources.length)duo34SelectSource(duo34Sources.length-1);
+      setStatus(duo34Sources.length+" clip(s) en el monitor fuente. Marca In/Out y agrega el fragmento.","ok");
+    };
+    $("d34SrcSetIn").onclick=()=>{$("d34SrcIn").value=Math.round($("d34SrcVideo").currentTime*10)/10;};
+    $("d34SrcSetOut").onclick=()=>{$("d34SrcOut").value=Math.round($("d34SrcVideo").currentTime*10)/10;};
+    $("d34SrcAdd").onclick=duo34AddSourceFragment;
+  }
+  /* PiP multiple: importar varias capas de video */
+  const stkPane=duo33Pane("stickers");
+  if(stkPane){
+    const box=document.createElement("div");box.className="edBlockBox";
+    box.innerHTML='<div class="edPaneHead">Capas de video PiP</div>'+
+     '<label class="edFile">Agregar capas de video (varias)<input type="file" id="d34PipFiles" accept="video/*" multiple hidden></label>'+
+     '<p class="edSmall">Cada capa tiene su posición, escala, opacidad, keyframes, máscara y quitar fondo en Detalles, con inicio y duración en la línea de tiempo.</p>';
+    stkPane.appendChild(box);
+    $("d34PipFiles").onchange=e=>{
+      [...e.target.files].forEach((f,i)=>{
+        const l=edAddLayer({type:"video",name:f.name,src:URL.createObjectURL(f)});
+        l.start=Math.round(duo33OutTime()*10)/10;l.dur=5;
+        l.t.h={x:78-i*6,y:78-i*6,scale:34,rot:0,op:100};
+        l.t.v={x:72-i*6,y:80-i*6,scale:44,rot:0,op:100};
+      });
+      e.target.value="";edRenderLayers();edRenderTimeline();edRenderInspector();
+      setStatus("Capas PiP agregadas. Selecciona cada una en la línea de tiempo y ajústala en Detalles.","ok");
+    };
+  }
+  /* persistencia proyecto */
+  if(typeof duoCollectState==="function"){
+    const _c=duoCollectState;
+    duoCollectState=function(){const st=_c();
+      st.duo34={segStyles:edSegs.map(s=>({adj:s.adj,mask:s.mask,chroma:s.chroma,speed:s.speed||1,vol:s.vol==null?100:s.vol}))};
+      st.layers=(st.layers||[]).map((l,i)=>Object.assign(l,{
+        mask:edLayers[i]?edLayers[i].mask:undefined,chroma:edLayers[i]?edLayers[i].chroma:undefined,
+        start:edLayers[i]?edLayers[i].start:undefined,dur:edLayers[i]?edLayers[i].dur:undefined}));
+      return st;};
+    const _a=duoApplyState;
+    duoApplyState=function(st){_a(st);
+      if(st.duo34&&st.duo34.segStyles)st.duo34.segStyles.forEach((ss,i)=>{
+        if(edSegs[i])Object.assign(edSegs[i],ss);});
+      (st.layers||[]).forEach((l,i)=>{if(edLayers[i]){edLayers[i].mask=l.mask;
+        edLayers[i].chroma=l.chroma;edLayers[i].start=l.start;edLayers[i].dur=l.dur;}});
+      edRenderLayers();edRenderTimeline();};
+  }
+})();
+
 </script>
 </body>
 </html>
