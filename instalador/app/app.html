@@ -11649,5 +11649,381 @@ else init();
 })();
 </script>
 
+
+<style>/* DuoFrame capas extra editables (0.5.3) */
+.duo48Block{cursor:grab;user-select:none;touch-action:none}
+.duo48Block:active{cursor:grabbing}
+.duo48Block .duoXEdge{position:absolute;top:0;bottom:0;width:10px;cursor:ew-resize;z-index:3}
+.duo48Block .duoXEdge.l{left:0;border-left:3px solid rgba(255,255,255,.75);border-radius:5px 0 0 5px}
+.duo48Block .duoXEdge.r{right:0;border-right:3px solid rgba(255,255,255,.75);border-radius:0 5px 5px 0}
+.duo48Block .duoXLabel{pointer-events:none;display:block;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
+.duoXCtx{position:fixed;z-index:30000;background:#26262b;color:#fff;border:1px solid #444;border-radius:10px;padding:6px;min-width:220px;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.duoXCtx button{display:block;width:100%;text-align:left;background:transparent;color:#fff;border:0;padding:9px 10px;border-radius:7px;cursor:pointer;font-weight:700}
+.duoXCtx button:hover{background:#3a3a41}
+</style>
+<script>/* DuoFrame: capas de video extra seleccionables, divisibles, recortables y movibles.
+   Solo se corta la capa seleccionada; el video principal no se toca. */
+(function(){"use strict";
+const $=id=>document.getElementById(id);
+let dragging=false,lastSig="";
+const isExtra=l=>!!l&&(l.track===2||l.track===3||(typeof l.track==="number"&&l.track>=4)||
+  (typeof l.track==="string"&&l.track.indexOf("duo53-")===0));
+function extras(){try{return edLayers.filter(isExtra);}catch(e){return[];}}
+function sel(){try{const l=edLayers.find(x=>x.id===edSel);return isExtra(l)?l:null;}catch(e){return null;}}
+function norm(l){
+  if(l.start==null)l.start=0;
+  if(l.dur==null)l.dur=5;
+  if(l.srcIn==null)l.srcIn=0;
+  if(l.el&&l.type==="video"&&isFinite(l.el.duration)&&l.el.duration>0)l.srcDur=l.el.duration;
+  return l;
+}
+function trackLabel(t){return t===2?"Video 2":t===3?"Video 3":"Capa "+t;}
+/* ---- lógica pura de división (probable en simulación) ---- */
+function splitInArray(arr,id,t,makeId){
+  const i=arr.findIndex(l=>l.id===id);
+  if(i<0)return{ok:false,reason:"no-layer"};
+  const l=arr[i],start=l.start||0,dur=l.dur||5;
+  if(t<=start+0.12||t>=start+dur-0.12)return{ok:false,reason:"outside",layer:l};
+  const off=t-start;
+  const second=Object.assign({},l);
+  second.id=makeId?makeId():("L"+Math.random().toString(36).slice(2,8));
+  second.start=Math.round(t*100)/100;
+  second.dur=Math.round((dur-off)*100)/100;
+  second.srcIn=Math.round(((l.srcIn||0)+off)*100)/100;
+  second.t=l.t?JSON.parse(JSON.stringify(l.t)):l.t;
+  delete second.el;
+  l.dur=Math.round(off*100)/100;
+  arr.splice(i+1,0,second);
+  return{ok:true,first:l,second:second};
+}
+function refreshAll(msg){
+  lastSig="";
+  try{edRenderLayers();}catch(e){}
+  try{edRenderTimeline();}catch(e){}
+  try{edRenderInspector();}catch(e){}
+  setTimeout(()=>{renderBlocks(true);installInspector();},40);
+  if(msg&&typeof setStatus==="function")setStatus(msg,"ok");
+}
+function splitSelected(){
+  const l=sel();if(!l)return false;
+  norm(l);
+  let t=0;try{t=edPlayOut||0;}catch(e){}
+  /* pre-chequeo sin mutar, para no ensuciar el undo */
+  if(t<=(l.start||0)+0.12||t>=(l.start||0)+(l.dur||5)-0.12){
+    if(typeof setStatus==="function")setStatus(
+      "Mueve el cabezal dentro de «"+(l.name||"la capa")+"» ("+trackLabel(l.track)+
+      ") y divide ahí. Solo se corta esta capa.","err");
+    return true; /* interceptado: no cortar el principal */
+  }
+  try{edPushUndo();}catch(e){}
+  const r=splitInArray(edLayers,l.id,t);
+  if(r.ok){
+    try{r.second.el=edMakeLayerEl(r.second);}catch(e){}
+    edSel=r.second.id;try{edSelSeg=null;}catch(e){}
+    refreshAll("«"+(l.name||"Capa")+"» dividida en "+t.toFixed(1)+
+      "s. Solo se cortó "+trackLabel(l.track)+"; selecciona cada parte para moverla, recortarla o eliminarla.");
+  }
+  return true;
+}
+function deleteSelected(){
+  const l=sel();if(!l)return false;
+  try{edPushUndo();}catch(e){}
+  edLayers=edLayers.filter(x=>x.id!==l.id);edSel=null;
+  refreshAll("Fragmento de "+trackLabel(l.track)+" eliminado. El resto no se tocó.");
+  return true;
+}
+function duplicateSelected(){
+  const l=sel();if(!l)return;
+  try{edPushUndo();}catch(e){}
+  const c=Object.assign({},l,{id:"L"+Math.random().toString(36).slice(2,8),
+    start:Math.round(((l.start||0)+(l.dur||5))*100)/100,
+    t:l.t?JSON.parse(JSON.stringify(l.t)):l.t});
+  delete c.el;try{c.el=edMakeLayerEl(c);}catch(e){}
+  edLayers.splice(edLayers.indexOf(l)+1,0,c);edSel=c.id;
+  refreshAll("Fragmento duplicado en "+trackLabel(l.track)+".");
+}
+function moveToTrack(l,track){
+  try{edPushUndo();}catch(e){}
+  l.track=track;edSel=l.id;
+  refreshAll("«"+(l.name||"Capa")+"» movida a "+trackLabel(track)+".");
+}
+function newTrackNum(){
+  const nums=extras().map(l=>typeof l.track==="number"?l.track:3);
+  return Math.max(4,(nums.length?Math.max.apply(null,nums):3)+1);
+}
+/* ---- pistas y bloques ---- */
+function ensureLane(track){
+  const inner=$("edTlInner");if(!inner)return null;
+  let tr=inner.querySelector('[data-track="video'+track+'"]')||
+         inner.querySelector('[data-track="'+track+'"]');
+  if(!tr){
+    tr=document.createElement("div");tr.className="edTrack";
+    tr.dataset.track="video"+track;
+    tr.innerHTML='<span class="edTrackName duo48TrackName">'+trackLabel(track)+'</span>'+
+      '<div class="edTrackLane" id="laneVideo'+track+'"></div>';
+    const video=inner.querySelector('[data-track="video"]');
+    const v2=inner.querySelector('[data-track="video2"]');
+    inner.insertBefore(tr,v2||video||null);
+  }
+  return tr.querySelector(".edTrackLane");
+}
+function px(){return (typeof edTlPx!=="undefined"&&edTlPx)||40;}
+function renderBlocks(force){
+  if(dragging)return;
+  const list=extras().map(norm);
+  const sig=list.map(l=>[l.id,l.track,l.start,l.dur,l.srcIn,l.id===edSel].join(":")).join("|")+"@"+px();
+  const stale=list.some(l=>{
+    const lane=ensureLane(l.track);if(!lane)return false;
+    const b=lane.querySelector('[data-duoextra="'+l.id+'"]');
+    return !b;});
+  if(!force&&sig===lastSig&&!stale)return;
+  lastSig=sig;
+  const tracks=[...new Set([2,3].concat(list.map(l=>l.track)))];
+  tracks.forEach(track=>{
+    const lane=ensureLane(track);if(!lane)return;
+    lane.innerHTML="";
+    const ref=$("laneVideo");
+    if(ref&&ref.style.width){lane.style.width=ref.style.width;lane.style.flex="none";}
+    list.filter(l=>l.track===track).forEach(l=>{
+      const b=document.createElement("div");
+      b.className="duo48Block"+(l.id===edSel?" selected":"");
+      b.dataset.duoextra=l.id;
+      b.style.left=((l.start||0)*px())+"px";
+      b.style.width=Math.max(24,(l.dur||5)*px())+"px";
+      b.innerHTML='<span class="duoXEdge l" title="Recortar inicio"></span>'+
+        '<span class="duoXLabel">'+(l.mode==="full"?"▣ ":"▧ ")+
+        String(l.name||"Clip").replace(/[<>&"]/g,"")+" · "+trackLabel(track)+'</span>'+
+        '<span class="duoXEdge r" title="Recortar fin"></span>';
+      b.title=trackLabel(track)+" · "+(l.start||0).toFixed(1)+"s → "+
+        ((l.start||0)+(l.dur||5)).toFixed(1)+"s · clic selecciona, arrastra mueve, bordes recortan, click derecho opciones";
+      attachBlock(b,l);
+      lane.appendChild(b);
+    });
+  });
+}
+function select(l){
+  edSel=l.id;try{edSelSeg=null;}catch(e){}
+  lastSig="";renderBlocks(true);
+  try{edRenderLayers();edRenderInspector();}catch(e){}
+  setTimeout(installInspector,40);
+}
+function attachBlock(b,l){
+  b.addEventListener("pointerdown",e=>{
+    if(e.button===2)return;
+    e.preventDefault();e.stopPropagation();
+    select(l);
+    const edge=e.target.classList.contains("duoXEdge")?
+      (e.target.classList.contains("l")?"l":"r"):null;
+    const x0=e.clientX,y0=e.clientY;
+    const orig={start:l.start||0,dur:l.dur||5,srcIn:l.srcIn||0,track:l.track};
+    let moved=false;
+    const move=ev=>{
+      const dt=(ev.clientX-x0)/px();
+      if(Math.abs(ev.clientX-x0)+Math.abs(ev.clientY-y0)>4){moved=true;dragging=true;}
+      if(!moved)return;
+      if(edge==="l"){
+        const maxTrim=orig.dur-0.3;
+        const d=Math.max(-orig.srcIn,Math.min(maxTrim,dt));
+        l.start=Math.max(0,orig.start+d);
+        const realD=l.start-orig.start;
+        l.srcIn=Math.max(0,orig.srcIn+realD);
+        l.dur=orig.dur-realD;
+      }else if(edge==="r"){
+        let nd=Math.max(0.3,orig.dur+dt);
+        if(l.srcDur)nd=Math.min(nd,Math.max(0.3,l.srcDur-(l.srcIn||0)));
+        l.dur=nd;
+      }else{
+        l.start=Math.max(0,Math.round((orig.start+dt)*100)/100);
+        b.style.transform="translateY("+(ev.clientY-y0)+"px)";
+        b.style.zIndex="30";b.style.opacity=".8";
+      }
+      b.style.left=((l.start||0)*px())+"px";
+      b.style.width=Math.max(24,(l.dur||5)*px())+"px";
+      b.title=trackLabel(l.track)+" · "+(l.start||0).toFixed(1)+"s → "+
+        ((l.start||0)+(l.dur||5)).toFixed(1)+"s";
+    };
+    const up=ev=>{
+      removeEventListener("pointermove",move);removeEventListener("pointerup",up);
+      b.style.transform="";b.style.opacity="";b.style.zIndex="";
+      const wasDragging=dragging;dragging=false;
+      if(!moved||!wasDragging)return;
+      if(!edge){
+        /* soltar sobre otra pista = cambiar de capa */
+        const lanes=[...document.querySelectorAll("#edTlInner .edTrack")];
+        for(const tr of lanes){
+          const r=tr.getBoundingClientRect();
+          if(ev.clientY>=r.top&&ev.clientY<=r.bottom){
+            const name=tr.dataset.track||"";
+            const m=name.match(/^video(\d+)$/);
+            if(m)l.track=+m[1];
+            break;
+          }
+        }
+      }
+      try{edPushUndo();}catch(e){}
+      refreshAll(edge?"Fragmento recortado: "+(l.start||0).toFixed(1)+"s → "+
+          ((l.start||0)+(l.dur||5)).toFixed(1)+"s en "+trackLabel(l.track)+"."
+        :"«"+(l.name||"Capa")+"» en "+trackLabel(l.track)+" desde "+(l.start||0).toFixed(1)+"s.");
+    };
+    addEventListener("pointermove",move);addEventListener("pointerup",up);
+  });
+  b.addEventListener("contextmenu",e=>{
+    e.preventDefault();e.stopPropagation();select(l);
+    document.querySelectorAll(".duoXCtx").forEach(m=>m.remove());
+    const menu=document.createElement("div");menu.className="duoXCtx";
+    menu.style.left=Math.min(innerWidth-240,e.clientX)+"px";
+    menu.style.top=Math.min(innerHeight-340,e.clientY)+"px";
+    const items=[
+      ["✂ Dividir en el cabezal (solo esta capa)",()=>splitSelected()],
+      ["⧉ Duplicar fragmento",()=>duplicateSelected()],
+      ["↑ Mover a capa nueva",()=>moveToTrack(l,newTrackNum())],
+      ["Video 2",()=>moveToTrack(l,2)],
+      ["Video 3",()=>moveToTrack(l,3)],
+      ["🗑 Eliminar fragmento",()=>deleteSelected()]];
+    items.forEach(it=>{
+      const btn=document.createElement("button");btn.type="button";btn.textContent=it[0];
+      btn.onclick=()=>{menu.remove();it[1]();};menu.appendChild(btn);});
+    document.body.appendChild(menu);
+    setTimeout(()=>document.addEventListener("click",()=>menu.remove(),{once:true}),30);
+  });
+}
+/* ---- interceptar Dividir/Eliminar/teclas cuando hay capa extra seleccionada ---- */
+function installIntercept(){
+  if(document.body.dataset.duoExtra)return;document.body.dataset.duoExtra="1";
+  document.addEventListener("click",e=>{
+    const btn=e.target.closest("#edSplit,#edDelete, #duo53Split2,#duo53Del2");
+    if(!btn||!sel())return;
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    if(/Split/.test(btn.id))splitSelected();else deleteSelected();
+  },true);
+  document.addEventListener("keydown",e=>{
+    if(!sel())return;
+    const tag=(e.target&&e.target.tagName)||"";
+    if(/INPUT|TEXTAREA|SELECT/.test(tag)||e.target.isContentEditable)return;
+    if(e.key==="s"||e.key==="S"){e.preventDefault();e.stopPropagation();splitSelected();}
+    else if(e.key==="Delete"||e.key==="Backspace"){
+      e.preventDefault();e.stopPropagation();deleteSelected();}
+  },true);
+}
+/* ---- inspector de la capa extra ---- */
+function installInspector(){
+  const l=sel(),body=$("edInspectorBody");
+  if(!l||!body||$("duoXBox"))return;
+  const old=$("duo48ExtraBox");if(old)old.remove();
+  norm(l);
+  const box=document.createElement("div");box.id="duoXBox";
+  box.innerHTML='<div class="edPaneHead">'+trackLabel(l.track)+' · fragmento</div>'+
+   '<label>Modo</label><select id="duo48Mode"><option value="pip">PiP (ventana)</option>'+
+   '<option value="full">Pantalla completa</option></select>'+
+   '<label>Inicio en el video final (s)</label><input type="number" id="duoXStart" step="0.1" min="0" value="'+(l.start||0)+'">'+
+   '<label>Duración (s)</label><input type="number" id="duoXDur" step="0.1" min="0.3" value="'+(l.dur||5)+'">'+
+   '<label>Desde el segundo del clip (s)</label><input type="number" id="duoXSrcIn" step="0.1" min="0" value="'+(l.srcIn||0)+'">'+
+   '<button type="button" id="duoXSplit" style="width:100%;margin-top:8px">✂ Dividir en el cabezal</button>'+
+   '<button type="button" id="duoXDup" style="width:100%;margin-top:6px">⧉ Duplicar fragmento</button>'+
+   '<button type="button" id="duoXDel" style="width:100%;margin-top:6px">🗑 Eliminar fragmento</button>';
+  body.appendChild(box);
+  const mode=$("duo48Mode");mode.value=l.mode||"pip";
+  mode.onchange=()=>{l.mode=mode.value;
+    if(l.t){const sc=l.mode==="full"?100:38;
+      l.t.h.scale=sc;l.t.v.scale=l.mode==="full"?100:62;
+      l.t.h.x=50;l.t.h.y=50;l.t.v.x=50;l.t.v.y=50;}
+    refreshAll();};
+  $("duoXStart").onchange=e=>{l.start=Math.max(0,+e.target.value||0);refreshAll();};
+  $("duoXDur").onchange=e=>{l.dur=Math.max(0.3,+e.target.value||5);refreshAll();};
+  $("duoXSrcIn").onchange=e=>{l.srcIn=Math.max(0,+e.target.value||0);refreshAll();};
+  $("duoXSplit").onclick=()=>splitSelected();
+  $("duoXDup").onclick=()=>duplicateSelected();
+  $("duoXDel").onclick=()=>deleteSelected();
+}
+/* ---- botón capa nueva con clip ---- */
+function installAddButton(){
+  const tools=document.querySelector(".edTlTools");
+  if(!tools||$("duoXAddLayer"))return;
+  const b=document.createElement("button");b.id="duoXAddLayer";b.type="button";
+  b.textContent="+ Capa video";
+  b.title="Agregar clip en una capa nueva, editable y divisible por separado";
+  b.onclick=()=>{
+    const inp=document.createElement("input");inp.type="file";
+    inp.accept="video/*,image/*";inp.style.display="none";document.body.appendChild(inp);
+    inp.onchange=()=>{
+      const f=inp.files&&inp.files[0];inp.remove();if(!f)return;
+      const track=newTrackNum();let t=0;try{t=edPlayOut||0;}catch(e){}
+      const layer=edAddLayer({type:/^image\//.test(f.type)?"image":"video",
+        name:f.name,src:URL.createObjectURL(f),track:track,
+        start:Math.round(t*10)/10,dur:5,srcIn:0,mode:"pip"});
+      if(layer){layer.track=track;layer.start=Math.round(t*10)/10;
+        layer.dur=5;layer.srcIn=0;layer.mode="pip";
+        if(layer.el&&layer.type==="video")
+          layer.el.addEventListener("loadedmetadata",()=>{
+            if(isFinite(layer.el.duration)&&layer.el.duration>0){
+              layer.srcDur=layer.el.duration;
+              layer.dur=Math.round(layer.el.duration*10)/10;}
+            refreshAll();});
+        refreshAll(f.name+" en "+trackLabel(track)+". Selecciónala para dividirla, moverla o recortarla.");}
+    };
+    inp.click();
+  };
+  tools.appendChild(b);
+}
+/* ---- preview/export respetan rango y srcIn de cada fragmento ---- */
+function installComposite(){
+  try{
+    if(typeof edDrawLayers==="function"&&!edDrawLayers.__duoExtra){
+      const orig=edDrawLayers;
+      const fn=function(ctx,W,H,fmt){
+        const srcT=typeof window.__duo33ExportT==="number"?window.__duo33ExportT:null;
+        let outT=null;
+        if(srcT!=null){try{outT=edSourceToOut(srcT);}catch(e){}}
+        const all=edLayers;
+        const visible=all.filter(l=>{
+          if(!isExtra(l))return true;
+          if(outT==null)return true;
+          return outT>=(l.start||0)&&outT<(l.start||0)+(l.dur||5);});
+        visible.sort((a,b)=>((typeof a.track==="number"?a.track:1)-
+                             (typeof b.track==="number"?b.track:1)));
+        if(outT!=null)visible.forEach(l=>{
+          if(isExtra(l)&&l.el&&l.type==="video"){
+            const want=(l.srcIn||0)+(outT-(l.start||0));
+            if(Math.abs((l.el.currentTime||0)-want)>0.35){
+              try{l.el.currentTime=Math.max(0,want);}catch(e){}}}});
+        try{edLayers=visible;orig(ctx,W,H,fmt);}finally{edLayers=all;}
+      };
+      fn.__duoExtra=true;edDrawLayers=fn;
+    }
+  }catch(e){}
+  setInterval(()=>{
+    let t=0;try{t=edPlayOut||0;}catch(e){}
+    const list=extras().map(norm);
+    list.forEach(l=>{
+      const on=t>=(l.start||0)&&t<(l.start||0)+(l.dur||5);
+      l.__duoXon=on;
+      if(on&&l.el&&l.type==="video"){
+        const want=(l.srcIn||0)+(t-(l.start||0));
+        if(Math.abs((l.el.currentTime||0)-want)>0.6){
+          try{l.el.currentTime=Math.max(0,want);}catch(e){}}}
+    });
+    try{
+      document.querySelectorAll(".edLayerHost").forEach(host=>{
+        const kids=[...host.children];
+        edLayers.forEach((l,i)=>{
+          if(isExtra(l)&&kids[i]){
+            kids[i].style.display=l.__duoXon?"":"none";
+            const v=kids[i].querySelector("video");
+            if(v&&l.__duoXon){
+              const want=(l.srcIn||0)+(t-(l.start||0));
+              if(Math.abs((v.currentTime||0)-want)>0.6){
+                try{v.currentTime=Math.max(0,want);}catch(e){}}}}
+        });});
+    }catch(e){}
+    renderBlocks(false);installInspector();installAddButton();
+  },450);
+}
+function init(){installIntercept();installComposite();renderBlocks(true);installAddButton();}
+window.__duoExtra={isExtra,extras,sel,splitInArray,splitSelected,deleteSelected,renderBlocks};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
+else init();
+})();
+</script>
+
 </body>
 </html>
