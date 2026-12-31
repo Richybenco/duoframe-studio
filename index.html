@@ -536,6 +536,14 @@ body.lightMode .edSubPreview{text-shadow:none!important;box-shadow:none!importan
 .edLightNote{color:#ffd166;font-size:.78rem;margin-top:6px}
 .edFootNote{flex:none;background:#1b1e24;border-top:1px solid #2c3038;color:#7c8598;font-size:.72rem;padding:4px 12px;text-align:center}
 @media(max-width:1100px){body.lightMode .edStageV{height:min(34dvh,320px)}}
+
+/* ===== v3.2.2 menus visibles + Rendimiento siempre ===== */
+.edMenuBar{overflow:visible!important;z-index:900!important}
+.edMenuDrop{z-index:9999!important}
+.edMenuDrop.edMenuPortal{position:fixed!important;display:none;top:auto;left:auto;max-height:min(70dvh,520px);overflow-y:auto;pointer-events:auto}
+.edMenuDrop.edMenuPortal.open{display:block!important}
+.edMenuBtn[aria-expanded="true"]{background:#2c3038;color:#fff}
+#edPerfBody{min-height:40px}
 </style>
 </head>
 <body>
@@ -546,7 +554,7 @@ body.lightMode .edSubPreview{text-shadow:none!important;box-shadow:none!importan
  <button id="modePodcast"> Podcast switch</button>
  <button id="modeEditor"> Editor Duo</button>
  </div>
- <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v3.2.1 prototipo</div>
+ <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v3.2.2 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -1099,7 +1107,7 @@ body.lightMode .edSubPreview{text-shadow:none!important;box-shadow:none!importan
    </div>
    <div class="edPerfBox" id="edPerfBox">
     <div class="edPaneHead">Rendimiento</div>
-    <div id="edPerfBody"></div>
+    <div id="edPerfBody"><p class="edSmall">Detectando rendimiento de este equipo…</p></div>
    </div>
   </aside>
  </div>
@@ -1241,7 +1249,7 @@ body.lightMode .edSubPreview{text-shadow:none!important;box-shadow:none!importan
  <p class="small" style="margin-top:10px">Estás controlando el switch a distancia. La grabación se guarda en la PC principal.</p>
 </div>
 
-<footer>DuoFrame Studio v3.2.1 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome.</footer>
+<footer>DuoFrame Studio v3.2.2 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
@@ -4266,6 +4274,71 @@ window.__lightMode=false;
   if(autoOn)setTimeout(()=>setStatus(
     "Detecté un equipo con pocos recursos ("+(cores?cores+" núcleos":"")+(mem?", ≈"+mem+" GB":"")+
     "): activé el Modo ligero para que DuoFrame corra suave. Puedes apagarlo en la barra del Editor Duo.","ok"),600);
+})();
+
+/* ================= v3.2.2 menus en portal + Rendimiento siempre visible =================
+   Causa: desplegables dentro de #editorDuo (overflow:hidden) sin z-index propio,
+   por debajo de barra de herramientas/paneles; Rendimiento solo se pintaba desde
+   applyLightMode y quedaba vacio si ese camino no corria completo. */
+(function initV322(){
+  function closeMenus(){
+    document.querySelectorAll(".edMenuDrop.edMenuPortal.open").forEach(d=>d.classList.remove("open"));
+    document.querySelectorAll(".edMenu.open").forEach(m=>m.classList.remove("open"));
+    document.querySelectorAll(".edMenuBtn").forEach(b=>b.setAttribute("aria-expanded","false"));
+  }
+  document.querySelectorAll(".edMenu").forEach(menu=>{
+    const btn=menu.querySelector(".edMenuBtn"),drop=menu.querySelector(".edMenuDrop");
+    if(!btn||!drop)return;
+    drop.classList.add("edMenuPortal");
+    document.body.appendChild(drop);
+    btn.setAttribute("aria-haspopup","true");btn.setAttribute("aria-expanded","false");
+    btn.onclick=e=>{
+      e.preventDefault();e.stopPropagation();
+      const was=drop.classList.contains("open");
+      closeMenus();
+      if(was)return;
+      const r=btn.getBoundingClientRect();
+      drop.style.top=(r.bottom+2)+"px";
+      drop.style.left=Math.max(6,Math.min(r.left,window.innerWidth-246))+"px";
+      drop.classList.add("open");menu.classList.add("open");
+      btn.setAttribute("aria-expanded","true");
+    };
+    drop.addEventListener("click",e=>{e.stopPropagation();closeMenus();},true);
+  });
+  document.addEventListener("click",e=>{
+    if(!e.target.closest(".edMenuDrop")&&!e.target.closest(".edMenuBtn"))closeMenus();
+  });
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenus();});
+  window.addEventListener("resize",closeMenus);
+  function renderPerf322(){
+    const body=$("edPerfBody");if(!body)return;
+    const cores=navigator.hardwareConcurrency||0;
+    const mem=navigator.deviceMemory||0;
+    const light=!!window.__lightMode;
+    const rows=[
+      ["Modo ligero",light?"Activado":"Apagado"],
+      ["Núcleos detectados",cores?String(cores):"No disponible en este navegador"],
+      ["Memoria detectada",mem?("≈ "+mem+" GB"):"No disponible en este navegador"],
+      ["Vista previa",light?"Monitores reducidos · grabación en vivo a ~15 cuadros/s":"Completa"],
+      ["Grabación",light?"Full HD (tope)":"Según calidad elegida"],
+      ["Exportación",light?"1080p · 30 FPS por defecto":"Según elección"]
+    ];
+    body.innerHTML=rows.map(r=>'<div class="edDetailRow"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join("")+
+      '<p class="edSmall" style="margin-top:8px">Consejos para equipos con pocos recursos:</p><ul>'+
+      '<li>Cierra pestañas y programas que no uses.</li>'+
+      '<li>Usa Chrome o Edge actualizados.</li>'+
+      '<li>Conecta el cargador: sin él, muchos equipos bajan su potencia.</li>'+
+      '<li>Exporta en 1080p 30 FPS; 4K y 60 FPS piden mucho más.</li></ul>'+
+      '<p class="edSmall">La versión web está completa y ligera para Mac y PC; el programa llegará como app con la misma licencia.</p>';
+  }
+  window.duoRenderPerf=renderPerf322;
+  renderPerf322();
+  const _show=showEditorDuo;
+  showEditorDuo=function(){_show();renderPerf322();};
+  const lt=$("lightToggle");
+  if(lt)lt.addEventListener("change",()=>setTimeout(renderPerf322,50));
+  setInterval(()=>{const b=$("edPerfBody");
+    if(b&&(!b.textContent.trim()||b.textContent.includes("Detectando")))renderPerf322();},2000);
 })();
 </script>
 </body>
