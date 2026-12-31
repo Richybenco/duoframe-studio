@@ -518,6 +518,24 @@ body.editorMode footer{display:none}
  .edStageH{height:auto;width:100%}
  .edStageV{height:min(46dvh,420px)}
 }
+
+/* ===== v3.2.1 Modo ligero: Mac/PC con pocos recursos ===== */
+.lightSwitch{display:inline-flex;align-items:center;gap:7px;margin-left:14px;color:#c6ccd9;font-size:.8rem;font-weight:800;cursor:pointer;white-space:nowrap}
+.lightSwitch input{appearance:none;width:38px;height:21px;border-radius:999px;background:#3a3f4a;position:relative;cursor:pointer;flex:none;transition:background .15s}
+.lightSwitch input::after{content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:#fff;transition:left .15s}
+.lightSwitch input:checked{background:#00a693}
+.lightSwitch input:checked::after{left:20px}
+.edMenuDrop button .lightState{color:#00d8c3;font-weight:900}
+body.lightMode *,body.lightMode *::before,body.lightMode *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+body.lightMode .edStageH,body.lightMode .edStageV{height:min(24dvh,260px)}
+body.lightMode .edMediaItem img,body.lightMode .edMediaThumb{width:40px;height:24px}
+body.lightMode .edBlock{box-shadow:none!important}
+body.lightMode .edSubPreview{text-shadow:none!important;box-shadow:none!important}
+.edPerfBox{border-top:1px solid #2c3038;margin-top:14px;padding-top:12px}
+.edPerfBox ul{margin:6px 0;padding-left:17px;color:#9aa3b5;font-size:.8rem;line-height:1.5}
+.edLightNote{color:#ffd166;font-size:.78rem;margin-top:6px}
+.edFootNote{flex:none;background:#1b1e24;border-top:1px solid #2c3038;color:#7c8598;font-size:.72rem;padding:4px 12px;text-align:center}
+@media(max-width:1100px){body.lightMode .edStageV{height:min(34dvh,320px)}}
 </style>
 </head>
 <body>
@@ -528,7 +546,7 @@ body.editorMode footer{display:none}
  <button id="modePodcast"> Podcast switch</button>
  <button id="modeEditor"> Editor Duo</button>
  </div>
- <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v3.2 prototipo</div>
+ <button class="panelToggle" id="togglePanels">Ocultar panel</button><div class="ver">v3.2.1 prototipo</div>
 </header>
 
 <div id="status">Cargando…</div>
@@ -570,6 +588,7 @@ body.editorMode footer{display:none}
  <button data-value="pc"> PC</button>
  <button data-value="none"> Sin</button>
  </div>
+ <p class="small" id="lightQualityNote" style="display:none;color:#b7791f;font-weight:700">Modo ligero: grabación en Full HD para cuidar tu equipo. Apágalo en el Editor Duo para volver a Máxima.</p>
  <label>Carpeta donde guardar en tu PC</label>
  <button id="folderBtn" style="width:100%"> Elegir carpeta de guardado</button>
  <p class="small" id="folderInfo" style="margin-top:8px">Si no eliges carpeta, los videos se descargan a Descargas.</p>
@@ -847,6 +866,7 @@ body.editorMode footer{display:none}
     <button data-act="save">Guardar proyecto</button>
     <button data-act="import">Importar clip</button>
     <button data-act="export">Exportar</button>
+    <button data-act="lightmode">Modo ligero <span class="lightState" id="lightStateArchivo">Apagado</span></button>
    </div></div>
   <div class="edMenu"><button class="edMenuBtn" data-menu="editar">Editar</button>
    <div class="edMenuDrop" id="menu-editar">
@@ -861,11 +881,14 @@ body.editorMode footer{display:none}
     <button data-act="win-files">Archivos</button>
     <button data-act="win-details">Detalles</button>
     <button data-act="win-timeline">Línea de tiempo</button>
+    <button data-act="lightmode">Modo ligero <span class="lightState" id="lightStateVentana">Apagado</span></button>
    </div></div>
   <div class="edMenu"><button class="edMenuBtn" data-menu="ayuda">Ayuda</button>
    <div class="edMenuDrop" id="menu-ayuda">
     <button data-act="shortcuts">Atajos de teclado</button>
+    <button data-act="perf">Rendimiento de este equipo</button>
    </div></div>
+  <label class="lightSwitch" title="Reduce vista previa, grabación y exportación para equipos con pocos recursos">Modo ligero<input type="checkbox" id="lightToggle"></label>
   <span class="edProjTitle" id="edProjTitle">Proyecto sin nombre</span>
   <button id="edExportTop" class="edExportTop">Exportar</button>
  </div>
@@ -1013,6 +1036,7 @@ body.editorMode footer{display:none}
     <label>Suavizado de piel <span id="edSkinVal">0%</span></label>
     <input type="range" id="edSkin" min="0" max="100" value="0">
     <p class="edSmall">Retoque básico: mezcla una copia suavizada sobre la imagen. Úsalo con moderación.</p>
+    <p class="edLightNote" id="edSkinLightNote" style="display:none">Modo ligero: el suavizado no se muestra en la vista previa para ahorrar recursos; sí se aplica al exportar.</p>
    </div>
 
    <div class="toolPane" data-pane="templates">
@@ -1073,6 +1097,10 @@ body.editorMode footer{display:none}
    <div id="edInspectorBody">
     <p class="edSmall">Selecciona un fragmento, una capa o revisa los datos del proyecto.</p>
    </div>
+   <div class="edPerfBox" id="edPerfBox">
+    <div class="edPaneHead">Rendimiento</div>
+    <div id="edPerfBody"></div>
+   </div>
   </aside>
  </div>
 
@@ -1099,6 +1127,7 @@ body.editorMode footer{display:none}
    </div>
   </div>
  </div>
+ <div class="edFootNote">Versión web ligera para Mac y PC · El programa completo llegará como app para PC y Mac</div>
  <div id="edShortcuts" class="hide">
   <div class="edShortCard">
    <div class="exHead"><h2>Atajos de teclado</h2><button id="edShortClose" class="edMiniBtn">Cerrar</button></div>
@@ -1125,6 +1154,7 @@ body.editorMode footer{display:none}
     </div>
    </div>
   </div>
+  <p class="edLightNote" id="exLightWarn" style="display:none"></p>
   <div class="switch"><span>Incluir archivo de subtítulos (.srt)</span><input type="checkbox" id="exSrt" checked></div>
   <button id="exCombo" class="primary" style="width:100%;margin:10px 0">Combo Creador: 16:9 a la PC + 9:16 al celular</button>
   <table class="exMatrix">
@@ -1211,7 +1241,7 @@ body.editorMode footer{display:none}
  <p class="small" style="margin-top:10px">Estás controlando el switch a distancia. La grabación se guarda en la PC principal.</p>
 </div>
 
-<footer>DuoFrame Studio v3.2 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome.</footer>
+<footer>DuoFrame Studio v3.2.1 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
@@ -1243,7 +1273,7 @@ let titleX=50, titleY=6, textsBaked=false;
 let rotateDeg=0, podcastMode=false;
 let podSources=[], podProgram=null, podPreview=null, podTrans=null, monitorConn=null;
 const QUALITY={hd:{h:[1280,720],v:[720,1280],bps:[9000000,7000000]},fhd:{h:[1920,1080],v:[1080,1920],bps:[14000000,11000000]},max:{h:[2560,1440],v:[1440,2560],bps:[20000000,16000000]}};
-function quality(){return QUALITY[$('quality')?$('quality').value:'max']||QUALITY.max;}
+function quality(){let v=$('quality')?$('quality').value:'max';if(window.__lightMode&&v==='max')v='fhd';return QUALITY[v]||QUALITY.max;}
 function applyQuality(){const q=quality();$('hPrev').width=q.h[0];$('hPrev').height=q.h[1];$('vPrev').width=q.v[0];$('vPrev').height=q.v[1];}
 
 function makeCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<6;i++)s+=A[Math.floor(Math.random()*A.length)];return s;}
@@ -1544,8 +1574,11 @@ function podcastAudioStream(){
     return any?dest.stream:null;
   }catch(e){return sourceStream;}
 }
-function previewLoop(){
-  if(!isCam&&(srcVideo.readyState>=2||podcastMode&&podSources.length)){
+let __prevLastDraw=0;
+function previewLoop(ts){
+  const __skip=window.__lightMode&&ts&&__prevLastDraw&&ts-__prevLastDraw<66;
+  if(!__skip&&!isCam&&(srcVideo.readyState>=2||podcastMode&&podSources.length)){
+    __prevLastDraw=ts||performance.now();
     const live=frameOpts(lookOpts());
     if(podcastMode){
       drawPodcast($("hPrev").getContext("2d"),$("hPrev").width,$("hPrev").height,live);
@@ -1577,10 +1610,10 @@ function initStudio(){
   roomCode=makeCode();
   $("roomCode").textContent=roomCode;
   const link=location.origin+location.pathname+"?cam="+roomCode;
-  $("camLink").value=link;
-  $("guestLink").value=location.origin+location.pathname+"?guest="+roomCode;
+  $("camLink").value=link+(window.__lightMode?"&light=1":"");
+  $("guestLink").value=location.origin+location.pathname+"?guest="+roomCode+(window.__lightMode?"&light=1":"");
   $("monitorLink").value=location.origin+location.pathname+"?monitor="+roomCode;
-  try{$("qr").innerHTML="";new QRCode($("qr"),{text:link,width:140,height:140,correctLevel:QRCode.CorrectLevel.M});}
+  try{$("qr").innerHTML="";new QRCode($("qr"),{text:$("camLink").value,width:140,height:140,correctLevel:QRCode.CorrectLevel.M});}
   catch(e){$("qr").textContent="Abre el link de abajo en tu celular";}
   if(location.protocol==="file:")setStatus("⚠️ Estás abriendo el archivo local: el QR no funcionará en el celular. Abre DuoFrame desde su link de internet y escanea desde ahí.","err");
   else setStatus('<span class="dot"></span>Esperando tu celular… escanea el QR y acuesta el celular en horizontal.');
@@ -2378,17 +2411,17 @@ async function startCamera(deviceId,lens){
   lens=lens||currentLens;
   if(camStream)camStream.getTracks().forEach(t=>t.stop());
   if(deviceId){
-    camStream=await getCamStream({deviceId:{exact:deviceId},width:{ideal:3840},height:{ideal:2160},frameRate:{ideal:30}});
+    camStream=await getCamStream({deviceId:{exact:deviceId},width:{ideal:window.__lightMode?1280:3840},height:{ideal:window.__lightMode?720:2160},frameRate:{ideal:30}});
   }else{
     /* Primero una trasera cualquiera para poder leer los nombres de los lentes */
-    camStream=await getCamStream({facingMode:{ideal:facing},width:{ideal:3840},height:{ideal:2160},frameRate:{ideal:30}});
+    camStream=await getCamStream({facingMode:{ideal:facing},width:{ideal:window.__lightMode?1280:3840},height:{ideal:window.__lightMode?720:2160},frameRate:{ideal:30}});
     await listCameras();
     if(facing==="environment"){
       const dev=pickLensDevice(lens);
       const curId=camStream.getVideoTracks()[0].getSettings().deviceId;
       if(dev&&dev.deviceId&&dev.deviceId!==curId){
         camStream.getTracks().forEach(t=>t.stop());
-        camStream=await getCamStream({deviceId:{exact:dev.deviceId},width:{ideal:3840},height:{ideal:2160},frameRate:{ideal:30}});
+        camStream=await getCamStream({deviceId:{exact:dev.deviceId},width:{ideal:window.__lightMode?1280:3840},height:{ideal:window.__lightMode?720:2160},frameRate:{ideal:30}});
       }
     }
   }
@@ -4097,6 +4130,143 @@ if(typeof duoCollectState==="function"){
   edRefreshAll=function(){edEnsureSegs();_refresh();edRenderMediaList();};
 })();
 
+
+/* ================= v3.2.1 Modo ligero (Mac/PC con pocos recursos) ================= */
+window.__lightMode=false;
+(function initLightMode(){
+  const KEY="duoframeLightMode";
+  const cores=navigator.hardwareConcurrency||0;
+  const mem=navigator.deviceMemory||0; /* GB aprox, solo algunos navegadores */
+  const weak=(mem&&mem<=4)||(cores&&cores<=4);
+  let saved=null;try{saved=localStorage.getItem(KEY);}catch(e){}
+  const fromUrl=params.get("light")==="1";
+  let on=fromUrl||saved==="1"||(saved===null&&weak);
+  let autoOn=saved===null&&weak&&!fromUrl;
+
+  function perfHtml(){
+    const rows=[
+      ["Modo ligero",window.__lightMode?"Activado":"Apagado"],
+      ["Núcleos detectados",cores?String(cores):"No disponible en este navegador"],
+      ["Memoria detectada",mem?("≈ "+mem+" GB"):"No disponible en este navegador"],
+      ["Vista previa",window.__lightMode?"Monitores reducidos · grabación en vivo a ~15 cuadros/s":"Completa"],
+      ["Grabación",window.__lightMode?"Full HD (tope)":"Según calidad elegida"],
+      ["Exportación",window.__lightMode?"1080p · 30 FPS por defecto":"Según elección"]
+    ];
+    return rows.map(r=>'<div class="edDetailRow"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join("")+
+      '<p class="edSmall" style="margin-top:8px">Consejos para equipos con pocos recursos:</p><ul>'+
+      '<li>Cierra pestañas y programas que no uses.</li>'+
+      '<li>Usa Chrome o Edge actualizados.</li>'+
+      '<li>Conecta el cargador: sin él, muchos equipos bajan su potencia.</li>'+
+      '<li>Exporta en 1080p 30 FPS; 4K y 60 FPS piden mucho más.</li></ul>'+
+      '<p class="edSmall">La versión web está pensada ligera para Mac y PC; el programa completo llegará como app.</p>';
+  }
+  function renderPerf(){const b=$("edPerfBody");if(b)b.innerHTML=perfHtml();}
+
+  function refreshCamLinks(){
+    if(!roomCode)return;
+    const base=location.origin+location.pathname;
+    const suffix=window.__lightMode?"&light=1":"";
+    if($("camLink"))$("camLink").value=base+"?cam="+roomCode+suffix;
+    if($("guestLink"))$("guestLink").value=base+"?guest="+roomCode+suffix;
+    try{if($("qr")&&typeof QRCode!=="undefined"){$("qr").innerHTML="";
+      new QRCode($("qr"),{text:$("camLink").value,width:140,height:140,correctLevel:QRCode.CorrectLevel.M});}}catch(e){}
+  }
+  function exportWarn(){
+    const w=$("exLightWarn");if(!w)return;
+    const heavy=window.__lightMode&&($("exRes").value==="4k"||$("exFps").value==="60");
+    w.style.display=heavy?"block":"none";
+    if(heavy)w.textContent="Modo ligero activado: 4K o 60 FPS puede tardar mucho o fallar en este equipo. Recomendado 1080p · 30 FPS.";
+  }
+  function applyLightMode(next,announce){
+    window.__lightMode=!!next;
+    document.body.classList.toggle("lightMode",window.__lightMode);
+    try{localStorage.setItem(KEY,window.__lightMode?"1":"0");}catch(e){}
+    const t=$("lightToggle");if(t)t.checked=window.__lightMode;
+    ["lightStateArchivo","lightStateVentana"].forEach(id=>{
+      const el=$(id);if(el)el.textContent=window.__lightMode?"Activado":"Apagado";});
+    /* grabación: tope Full HD visible en el selector */
+    const note=$("lightQualityNote");if(note)note.style.display=window.__lightMode?"block":"none";
+    if(window.__lightMode&&$("quality")&&$("quality").value==="max"){
+      window.__lightForcedQuality=true;$("quality").value="fhd";
+      document.querySelectorAll('[data-seg="quality"] button').forEach(b=>
+        b.classList.toggle("active",b.dataset.value==="fhd"));
+    }
+    if(!window.__lightMode&&window.__lightForcedQuality&&$("quality")){
+      window.__lightForcedQuality=false;$("quality").value="max";
+      document.querySelectorAll('[data-seg="quality"] button').forEach(b=>
+        b.classList.toggle("active",b.dataset.value==="max"));
+    }
+    if(typeof applyQuality==="function")applyQuality();
+    /* exportación por defecto ligera */
+    if(window.__lightMode){if($("exRes"))$("exRes").value="1080";if($("exFps"))$("exFps").value="30";}
+    exportWarn();
+    const skinNote=$("edSkinLightNote");if(skinNote)skinNote.style.display=window.__lightMode?"block":"none";
+    if(typeof edApplyLookPreview==="function")edApplyLookPreview();
+    if(typeof edRenderTimeline==="function")edRenderTimeline();
+    if(typeof edRenderSubPreviews==="function")edRenderSubPreviews();
+    refreshCamLinks();renderPerf();
+    if(announce)setStatus(window.__lightMode?
+      "Modo ligero activado: vista previa reducida, grabación Full HD, exportación 1080p 30 FPS y celular en 720p al reconectar. Puedes apagarlo en la barra del Editor Duo.":
+      "Modo ligero apagado: vuelve la vista previa completa y la calidad máxima.","ok");
+  }
+  window.duoSetLightMode=applyLightMode;
+
+  const t=$("lightToggle");
+  if(t)t.addEventListener("change",()=>applyLightMode(t.checked,true));
+  ["exRes","exFps"].forEach(id=>{const el=$(id);if(el)el.addEventListener("change",exportWarn);});
+  document.querySelectorAll('.edMenuDrop button[data-act="lightmode"]').forEach(b=>{
+    b.addEventListener("click",()=>applyLightMode(!window.__lightMode,true));});
+  document.querySelectorAll('.edMenuDrop button[data-act="perf"]').forEach(b=>{
+    b.addEventListener("click",()=>{renderPerf();
+      const box=$("edPerfBox");if(box)box.scrollIntoView({behavior:window.__lightMode?"auto":"smooth",block:"nearest"});
+      setStatus("Rendimiento: "+(cores?cores+" núcleos":"núcleos no detectados")+
+        (mem?", ≈"+mem+" GB de memoria":"")+". Modo ligero "+(window.__lightMode?"activado.":"apagado."),"ok");});});
+
+  /* vista previa: sin blur de suavizado en modo ligero (sí al exportar) */
+  const _look=edApplyLookPreview;
+  edApplyLookPreview=function(){
+    if(!window.__lightMode){_look();return;}
+    const f=filterString();
+    $("edVideoH").style.filter=f;$("edVideoV").style.filter=f;
+  };
+  /* subtítulos: texto plano, solo se redibuja cuando cambia la línea */
+  const _subs=edRenderSubPreviews;let lastSubKey="__none__";
+  edRenderSubPreviews=function(){
+    if(!window.__lightMode){lastSubKey="__none__";_subs();return;}
+    const t=edTime(),dur=edDur()||60;let seg=null;
+    try{seg=subSegAt(parseSubs(0,dur),t);}catch(e){}
+    const key=seg?seg.text+"|"+$("subX").value+"|"+$("subY").value+"|"+$("subSize").value:"";
+    if(key===lastSubKey)return;lastSubKey=key;
+    document.querySelectorAll(".edSubHost").forEach(host=>{
+      host.innerHTML="";if(!seg)return;
+      const d=document.createElement("div");d.className="edSubPreview";
+      d.style.left=($("subX").value||50)+"%";d.style.top=($("subY").value||82)+"%";
+      d.style.fontSize=(0.95*((+$("subSize").value||100)/100))+"rem";
+      d.style.background="rgba(0,0,0,.72)";d.style.color="#fff";
+      d.style.padding=".12em .45em";d.style.borderRadius=".35em";
+      d.textContent=seg.text;host.appendChild(d);
+    });
+  };
+  /* línea de tiempo: regla más espaciada y tope de bloques de subtítulo */
+  const _tl=edRenderTimeline;
+  edRenderTimeline=function(){
+    _tl();
+    if(!window.__lightMode)return;
+    const ruler=$("edRuler");
+    if(ruler)[...ruler.children].forEach((tick,i)=>{if(i%2===1)tick.style.display="none";});
+    const lane=$("laneSubs");
+    if(lane&&lane.children.length>120){
+      [...lane.children].slice(120).forEach(el=>el.remove());
+      const hint=$("edTlHint");
+      if(hint)hint.textContent+=" · Modo ligero: se muestran 120 bloques de subtítulo";
+    }
+  };
+
+  applyLightMode(on,false);
+  if(autoOn)setTimeout(()=>setStatus(
+    "Detecté un equipo con pocos recursos ("+(cores?cores+" núcleos":"")+(mem?", ≈"+mem+" GB":"")+
+    "): activé el Modo ligero para que DuoFrame corra suave. Puedes apagarlo en la barra del Editor Duo.","ok"),600);
+})();
 </script>
 </body>
 </html>
