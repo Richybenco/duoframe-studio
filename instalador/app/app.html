@@ -1689,13 +1689,128 @@ button:hover,.catRow:hover,.toolBtn:hover{background:var(--duo-grey2)!important;
  <p class="small" style="margin-top:10px">Estás controlando el switch a distancia. La grabación se guarda en la PC principal.</p>
 </div>
 
-<footer>DuoFrame Studio v3.7.1 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome.</footer>
+<footer>DuoFrame Studio 0.5.2 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script id="duo052-config">
+/* DuoFrame 0.5.2 — configuración temprana: servidor de licencias + ICE.
+   DUOFRAME_LICENSE_API se puede fijar con window.DUOFRAME_CONFIG.licenseApi,
+   con localStorage "duoframe_license_api" o desde Licencias y créditos.
+   Sin servidor: STUN público por defecto y misma Wi-Fi como respaldo.
+   Con servidor: se pide TURN a GET {api}/turn (credenciales cortas, solo
+   en memoria; nunca se guardan en localStorage). */
+(function(){
+"use strict";
+window.DUOFRAME_VERSION="0.5.2";
+function cleanApi(v){
+  v=String(v||"").trim().replace(/\/+$/,"");
+  if(!v)return "";
+  try{
+    var u=new URL(v);
+    var local=(u.hostname==="localhost"||u.hostname==="127.0.0.1");
+    if(u.protocol!=="https:"&&!(local&&u.protocol==="http:"))return "";
+    if(u.username||u.password)return "";
+    return u.origin+(u.pathname==="/"?"":u.pathname.replace(/\/+$/,""));
+  }catch(e){return "";}
+}
+function storedApi(){
+  try{return cleanApi(localStorage.getItem("duoframe_license_api")||
+    localStorage.getItem("DUOFRAME_LICENSE_API")||"");}catch(e){return "";}
+}
+var api=cleanApi((window.DUOFRAME_CONFIG&&window.DUOFRAME_CONFIG.licenseApi)||
+  window.DUOFRAME_LICENSE_API||"")||storedApi();
+window.DUOFRAME_LICENSE_API=api;
+var STUN=[{urls:"stun:stun.l.google.com:19302"},
+          {urls:"stun:stun1.l.google.com:19302"}];
+var turnServers=[];
+window.__duo052Turn={status:api?"pendiente":"sin-servidor",servers:0,
+  detail:api?"Pidiendo TURN al servidor DuoFrame…":
+    "Sin servidor DuoFrame configurado: STUN + misma Wi-Fi."};
+function iceServers(){return STUN.concat(turnServers);}
+window.__duo052IceServers=iceServers;
+function normalizeTurn(data){
+  var list=[];
+  if(data&&Array.isArray(data.iceServers))list=data.iceServers;
+  else if(data&&Array.isArray(data.ice_servers))list=data.ice_servers;
+  else if(data&&Array.isArray(data.servers))list=data.servers;
+  else if(data&&data.turn)list=[data.turn];
+  else if(data&&data.urls)list=[data];
+  var out=[];
+  list.forEach(function(s){
+    if(!s)return;
+    var urls=Array.isArray(s.urls)?s.urls:[s.urls||s.url||""];
+    urls=urls.filter(function(u){return /^(stun|stuns|turn|turns):/i.test(String(u||""));});
+    if(!urls.length)return;
+    var entry={urls:urls.length===1?urls[0]:urls};
+    if(s.username)entry.username=String(s.username);
+    if(s.credential)entry.credential=String(s.credential);
+    out.push(entry);
+  });
+  return out;
+}
+async function refreshTurn(){
+  if(!window.DUOFRAME_LICENSE_API){
+    turnServers=[];
+    window.__duo052Turn={status:"sin-servidor",servers:0,
+      detail:"Sin servidor DuoFrame configurado: STUN + misma Wi-Fi."};
+    return window.__duo052Turn;
+  }
+  window.__duo052Turn={status:"cargando",servers:turnServers.length,
+    detail:"Pidiendo TURN al servidor DuoFrame…"};
+  try{
+    var ctl=("AbortController" in window)?new AbortController():null;
+    var timer=ctl?setTimeout(function(){ctl.abort();},8000):null;
+    var r=await fetch(window.DUOFRAME_LICENSE_API+"/turn",{
+      method:"GET",headers:{"Accept":"application/json"},
+      credentials:"omit",signal:ctl?ctl.signal:undefined});
+    if(timer)clearTimeout(timer);
+    if(!r.ok)throw new Error("El servidor respondió "+r.status);
+    var data=await r.json();
+    turnServers=normalizeTurn(data);
+    window.__duo052Turn={status:turnServers.length?"listo":"sin-turn",
+      servers:turnServers.length,
+      detail:turnServers.length?
+        "TURN listo ("+turnServers.length+" servidor(es)); aplica a conexiones nuevas.":
+        "El servidor no entregó TURN todavía: STUN + misma Wi-Fi."};
+  }catch(e){
+    turnServers=[];
+    window.__duo052Turn={status:"error",servers:0,
+      detail:"No pude pedir TURN ("+(e&&e.message||e)+"). Respaldo: STUN + misma Wi-Fi."};
+  }
+  try{window.dispatchEvent(new CustomEvent("duoframe:turn",
+    {detail:window.__duo052Turn}));}catch(e){}
+  return window.__duo052Turn;
+}
+window.DuoFrameConfig={
+  version:"0.5.2",
+  get licenseApi(){return window.DUOFRAME_LICENSE_API||"";},
+  setLicenseApi:function(v){
+    var clean=cleanApi(v);
+    if(String(v||"").trim()&&!clean)
+      throw new Error("Usa una URL https:// válida (http solo en localhost), sin usuario ni contraseña.");
+    window.DUOFRAME_LICENSE_API=clean;
+    try{
+      if(clean)localStorage.setItem("duoframe_license_api",clean);
+      else localStorage.removeItem("duoframe_license_api");
+    }catch(e){}
+    try{window.dispatchEvent(new CustomEvent("duoframe:license-api",
+      {detail:{api:clean}}));}catch(e){}
+    refreshTurn();
+    return clean;
+  },
+  cleanApi:cleanApi
+};
+window.DuoFrameRTC=window.DuoFrameRTC||{};
+window.DuoFrameRTC.iceServers=iceServers;
+window.DuoFrameRTC.refreshTurn=refreshTurn;
+window.DuoFrameRTC.turnStatus=function(){return window.__duo052Turn;};
+if(api)refreshTurn();
+})();
+</script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -2108,7 +2223,7 @@ function initStudio(){
 }
 function setupPeer(){
   if(typeof Peer==="undefined"){setStatus("❌ No cargó la conexión (PeerJS). Revisa tu internet y recarga.","err");return;}
-  peer=new Peer("duoframe-"+roomCode.toLowerCase(),{debug:0});
+  peer=new Peer("duoframe-"+roomCode.toLowerCase(),{debug:0,config:{iceServers:(window.__duo052IceServers?window.__duo052IceServers():[{urls:"stun:stun.l.google.com:19302"}]),iceTransportPolicy:"all"}});
   peer.on("open",()=>{peerRetryCount=0;renderRoomCodeUI();});
   peer.on("call",call=>{
     call.answer();
@@ -2987,7 +3102,7 @@ async function listCameras(){
 function connectToStudio(){
   if(typeof Peer==="undefined"){setStatus("❌ No cargó la conexión. Revisa tu internet y recarga.","err");return;}
   if(!camPeer){
-    camPeer=new Peer({debug:0});
+    camPeer=new Peer({debug:0,config:{iceServers:(window.__duo052IceServers?window.__duo052IceServers():[{urls:"stun:stun.l.google.com:19302"}]),iceTransportPolicy:"all"}});
     camPeer.on("open",()=>dialStudio());
     camPeer.on("error",e=>{
       if(e.type==="peer-unavailable")setStatus("❌ No encuentro tu PC. Revisa que DuoFrame esté abierto en la PC y vuelve a tocar Prender cámara.","err");
@@ -3088,7 +3203,7 @@ function initMonitor(){
   $("studioView").classList.add("hide");
   $("monitorView").classList.remove("hide");
   setStatus("🖥 Conectando al estudio "+monitorCode+"…");
-  const mp=new Peer({debug:0});
+  const mp=new Peer({debug:0,config:{iceServers:(window.__duo052IceServers?window.__duo052IceServers():[{urls:"stun:stun.l.google.com:19302"}]),iceTransportPolicy:"all"}});
   let conn=null;
   mp.on("open",()=>{
     conn=mp.connect("duoframe-"+monitorCode.toLowerCase(),{metadata:{role:"monitor"}});
@@ -3143,7 +3258,7 @@ function initReceive(){
     setRecv("Conectando con tu PC…",false);
     try{if(rc)rc.close();}catch(e){}
     try{if(rp)rp.destroy();}catch(e){}
-    rp=new Peer({debug:0});
+    rp=new Peer({debug:0,config:{iceServers:(window.__duo052IceServers?window.__duo052IceServers():[{urls:"stun:stun.l.google.com:19302"}]),iceTransportPolicy:"all"}});
     rp.on("open",()=>{
       rc=rp.connect("duoframe-"+receiveCode.toLowerCase(),{metadata:{role:"receiver"},reliable:true});
       rc.on("open",()=>{
@@ -5392,18 +5507,18 @@ async function duo33OpenverseAudio(q,body){
     const r=await fetch("https://api.openverse.org/v1/audio/?q="+encodeURIComponent(q||"whoosh")+
       "&page_size=12&license=cc0,pdm&filter_dead=false");
     if(!r.ok)throw new Error(r.status===429?"Openverse limitó las búsquedas sin registro por un momento. Usa los efectos incluidos o reintenta en un minuto.":"Openverse respondió "+r.status);
-    const j=await r.json(),list=(j.results||[]).filter(x=>x.url);
+    const j=await r.json(),list=(j.results||[]).filter(x=>x.url&&["cc0","pdm"].includes(String(x.license||"").toLowerCase()));
     if(!list.length){body.innerHTML='<p class="edSmall">Sin resultados libres para esa búsqueda.</p>';return;}
     body.innerHTML='<div class="catList"></div>';
     const box=body.querySelector(".catList");
     list.forEach(x=>{
       const row=document.createElement("div");row.className="catRow";
-      row.innerHTML='<b>'+esc(x.title||"Sonido libre")+'</b><span>'+esc(x.creator||"Autor no indicado")+
-        ' · Licencia '+esc((x.license||"").toUpperCase())+' · Openverse</span>'+
+      row.innerHTML='<b>'+esc(x.title||"Sonido libre")+'</b><span>Autor: '+esc(x.creator||"no indicado")+
+        ' · Licencia '+esc((x.license||"").toUpperCase()+(x.license_version?" "+x.license_version:""))+' · Openverse</span>'+
         '<div class="rowBtns"><button data-a="play">Escuchar</button><button data-a="add">Agregar a línea de tiempo</button></div>';
       row.querySelector('[data-a="play"]').onclick=()=>{new Audio(x.url).play().catch(()=>{});};
       row.querySelector('[data-a="add"]').onclick=()=>duo33AddAudioItem(x.title||"Sonido libre",x.url,"sfx",
-        (x.license||"").toUpperCase()+" · "+(x.creator||"")+" · Openverse");
+        (x.license||"").toUpperCase()+(x.license_version?" "+x.license_version:"")+" · Autor: "+(x.creator||"no indicado")+" · Openverse");
       box.appendChild(row);});
   }catch(e){body.innerHTML='<p class="edSmall">'+esc(e.message)+'</p>';}
 }
@@ -5839,20 +5954,25 @@ setInterval(()=>{
             "&q="+encodeURIComponent(q)+"&limit=18&rating=pg");
           if(!r.ok)throw new Error("GIPHY respondió "+r.status);
           const j=await r.json();
-          items=(j.data||[]).map(g=>({thumb:g.images.fixed_height.url,full:g.images.original.url,name:g.title||"Sticker GIPHY"}));
+          items=(j.data||[]).map(g=>({thumb:g.images.fixed_height.url,full:g.images.original.url,name:g.title||"Sticker GIPHY",author:(g.user&&g.user.username)||"GIPHY",license:"Powered By GIPHY",source:"GIPHY"}));
         }else{
           const r=await fetch("https://api.openverse.org/v1/images/?q="+encodeURIComponent(q+" sticker")+
             "&page_size=18&license=cc0,pdm&filter_dead=false");
           if(!r.ok)throw new Error(r.status===429?"Openverse limitó búsquedas sin registro por un momento; usa formas rápidas o reintenta en un minuto.":"Openverse respondió "+r.status);
           const j=await r.json();
-          items=(j.results||[]).filter(x=>x.url).map(x=>({thumb:x.thumbnail||x.url,full:x.url,name:x.title||"Sticker libre"}));
+          items=(j.results||[]).filter(x=>x.url&&["cc0","pdm"].includes(String(x.license||"").toLowerCase())).map(x=>({thumb:x.thumbnail||x.url,full:x.url,name:x.title||"Sticker libre",author:x.creator||"no indicado",license:(x.license||"").toUpperCase()+(x.license_version?" "+x.license_version:""),source:"Openverse"}));
         }
         if(!items.length){res.innerHTML='<p class="edSmall">Sin resultados.</p>';return;}
         res.innerHTML='<div class="stkGrid"></div>';
         const g=res.querySelector(".stkGrid");
+        if(items.length&&items[0].source==="GIPHY"){
+          const gp=document.createElement("p");gp.className="edSmall";gp.textContent="Powered By GIPHY";
+          res.prepend(gp);}
         items.forEach(it=>{const b=document.createElement("button");
-          b.innerHTML='<img loading="lazy" alt="" src="'+esc(it.thumb)+'">';
-          b.onclick=()=>{edAddLayer({type:"image",name:it.name,src:it.full});duo33Sel=null;edRenderInspector();};
+          b.title=it.name+" · Autor: "+it.author+" · "+it.license+" · "+it.source;
+          b.innerHTML='<img loading="lazy" alt="" src="'+esc(it.thumb)+'">'+
+            '<span class="duo052Cap">'+esc(it.author)+" · "+esc(it.license)+" · "+esc(it.source)+'</span>';
+          b.onclick=()=>{edAddLayer({type:"image",name:it.name,src:it.full,author:it.author,license:it.license+" · "+it.source});duo33Sel=null;edRenderInspector();};
           g.appendChild(b);});
       }catch(e){res.innerHTML='<p class="edSmall">'+esc(e.message)+'</p>';}
     };
@@ -7476,15 +7596,15 @@ function duo34AddSourceFragment(){
       const r=await fetch("https://api.openverse.org/v1/audio/?q="+encodeURIComponent(q||"whoosh")+
         "&page_size=12&license=cc0,pdm&filter_dead=false");
       if(!r.ok)throw new Error(r.status===429?"Sonidos libres limitó las búsquedas sin registro por un momento. Usa los incluidos o reintenta en un minuto.":"Sonidos libres respondió "+r.status);
-      const j=await r.json(),list=(j.results||[]).filter(x=>x.url);
+      const j=await r.json(),list=(j.results||[]).filter(x=>x.url&&["cc0","pdm"].includes(String(x.license||"").toLowerCase()));
       if(!list.length){box.innerHTML='<p class="edSmall">Sin resultados libres para esa búsqueda.</p>';return;}
       box.innerHTML='<div class="catList"></div>';
       const list2=box.querySelector(".catList");
       list.forEach(x=>{
-        const name=x.title||"Sonido libre",lic=(x.license||"").toUpperCase()+" · "+(x.creator||"")+" · Openverse";
+        const name=x.title||"Sonido libre",lic=(x.license||"").toUpperCase()+(x.license_version?" "+x.license_version:"")+" · Autor: "+(x.creator||"no indicado")+" · Openverse";
         const row=document.createElement("div");row.className="catRow";
-        row.innerHTML='<b>'+esc(name)+'</b><span>'+esc(x.creator||"Autor no indicado")+
-          ' · Licencia '+esc((x.license||"").toUpperCase())+'</span>'+
+        row.innerHTML='<b>'+esc(name)+'</b><span>Autor: '+esc(x.creator||"no indicado")+
+          ' · Licencia '+esc((x.license||"").toUpperCase()+(x.license_version?" "+x.license_version:""))+' · Openverse</span>'+
           '<div class="rowBtns"><button data-a="play">Escuchar</button><button data-a="add">Agregar a línea de tiempo</button>'+
           '<button data-a="fav" title="Favorito">'+(isAudioFav(x.url)?"★":"☆")+'</button></div>';
         row.querySelector('[data-a="play"]').onclick=()=>{new Audio(x.url).play().catch(()=>{});};
@@ -7576,7 +7696,7 @@ function duo34AddSourceFragment(){
         star.textContent="★";star.title="Favorito";
         star.onclick=e=>{e.stopPropagation();e.preventDefault();
           const i=stkFavs.findIndex(f=>f.url===url);
-          if(i>=0)stkFavs.splice(i,1);else stkFavs.push({url,name:"Sticker"});
+          if(i>=0)stkFavs.splice(i,1);else stkFavs.push({url,name:b.title||"Sticker",caption:(b.querySelector(".duo052Cap")||{}).textContent||""});
           saveStkFavs();star.classList.toggle("on",i<0);};
         b.appendChild(star);
       });
@@ -7591,8 +7711,10 @@ function duo34AddSourceFragment(){
         res.innerHTML='<div class="stkGrid"></div>';
         const g=res.querySelector(".stkGrid");
         stkFavs.forEach(f=>{const b=document.createElement("button");
-          b.innerHTML='<img loading="lazy" alt="" src="'+esc(f.url)+'">';
-          b.onclick=()=>{edAddLayer({type:"image",name:f.name||"Sticker",src:f.url});duo33Sel=null;edRenderInspector();};
+          b.title=f.name||"Sticker";
+          b.innerHTML='<img loading="lazy" alt="" src="'+esc(f.url)+'">'+
+            (f.caption?'<span class="duo052Cap">'+esc(f.caption)+'</span>':"");
+          b.onclick=()=>{edAddLayer({type:"image",name:f.name||"Sticker",src:f.url,license:f.caption||""});duo33Sel=null;edRenderInspector();};
           g.appendChild(b);});
         decorateStickers();
       }else if(stkLoaded){
@@ -8662,18 +8784,25 @@ function duo34AddSourceFragment(){
     const status=t=>{const s=$id("v39AiStatus");if(s)s.textContent=t;
       if(typeof setStatus==="function")setStatus(t,"ok");};
     root.innerHTML=
-      card("Voz IA exportable","Escribe y genera una voz en español como pista de audio real: se agrega al editor y la puedes descargar en WAV. Voz del sistema queda como vista previa rápida.",
-        "~40 MB","Xenova/mms-tts-spa",
+      card("Voz IA exportable","Kokoro (Apache-2.0) o Piper (MIT) en tu PC: pista de audio real para el editor y descarga WAV. Si el modelo no está disponible en este equipo, la voz del sistema suena solo como vista previa y te lo decimos claro, sin fingir una pista exportable.",
+        "según modelo","kokoro-piper",
         '<div id="v39TtsSlot"></div>'+
-        '<button type="button" class="v38AiBtn" id="v39TtsGen"><b>Generar voz y agregar al editor</b><small>Modelo de voz local en español. Textos cortos por frase salen mejor.</small></button>'+
+        '<label>Motor de voz local</label><select id="duo052TtsEngine">'+
+        '<option value="kokoro">Kokoro · Apache-2.0 (descarga la 1ª vez)</option>'+
+        '<option value="piper">Piper · MIT (requiere Piper configurado en este equipo)</option>'+
+        '<option value="system">Voz del sistema · solo vista previa</option></select>'+
+        '<button type="button" class="v38AiBtn" id="v39TtsGen"><b>Generar voz y agregar al editor</b><small>Textos cortos por frase salen mejor.</small></button>'+
         '<div class="v38KfRow" id="v39TtsPreviewRow"></div><div id="v39TtsDl"></div>')+
       card("Subtítulos de video","Transcribe tu clip y genera subtítulos con tiempos. En Subtítulos escoges modelo rápido o preciso, idioma y traducción al inglés.",
         "40–150 MB","Xenova/whisper-tiny",
         '<button type="button" class="v38AiBtn" id="v39GoSubs"><b>Ir a Subtítulos · Generar de video</b><small>Whisper local, sin subir tu audio.</small></button>')+
-      card("Eliminar fondo","Persona en video con MediaPipe, o foto/logo con modelo RMBG: sube una imagen y entra al editor sin fondo.",
-        "~45 MB","briaai/RMBG-1.4",
+      card("Eliminar fondo","Persona en video con MediaPipe (Apache-2.0), o foto/logo con MODNet / u2net (Apache-2.0): sube una imagen y entra al editor sin fondo. Si el modelo no carga, usa la máscara de persona o la llave de color.",
+        "según modelo","modnet-u2net-mediapipe",
         '<button type="button" class="v38AiBtn" id="v39GoMask"><b>Quitar fondo de persona / Máscara</b><small>MediaPipe en tu PC.</small></button>'+
-        '<label class="edFile">Quitar fondo a una foto (RMBG)<input type="file" id="v39RmbgFile" accept="image/*" hidden></label>')+
+        '<label>Modelo para foto</label><select id="duo052BgModel">'+
+        '<option value="Xenova/modnet">MODNet · Apache-2.0</option>'+
+        '<option value="Xenova/u2net">u2net · Apache-2.0</option></select>'+
+        '<label class="edFile">Quitar fondo a una foto<input type="file" id="v39BgFile" accept="image/*" hidden></label>')+
       card("Mejora de imagen","Nitidez y limpieza de la capa de imagen seleccionada, y mejora automática de color del video. Honesto: no inventa resolución 4K real; es mejora local, no magia.",
         "0 MB (local)","",
         '<div id="v39EnhanceSlot"></div>'+
@@ -8703,16 +8832,70 @@ function duo34AddSourceFragment(){
     $id("v39GoSubs").onclick=()=>{goPane("subs");const b=$id("v37SubVideo");if(b)b.scrollIntoView({block:"center"});};
     $id("v39GoMask").onclick=()=>goPane("mask");
     $id("v39GoAdjust").onclick=()=>goPane("adjust");
-    /* --- TTS exportable --- */
+    /* --- Voz local comercial segura: Kokoro / Piper / sistema --- */
+    let duo052Kokoro=null;
+    const duo052EngineSel=$id("duo052TtsEngine");
+    try{const saved=localStorage.getItem("duo052_tts_engine");
+      if(saved&&duo052EngineSel)duo052EngineSel.value=saved;}catch(e){}
+    if(duo052EngineSel)duo052EngineSel.onchange=()=>{
+      try{localStorage.setItem("duo052_tts_engine",duo052EngineSel.value);}catch(e){}};
+    function duo052SpeakSystem(text){
+      if(!window.speechSynthesis)return false;
+      speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance(text);
+      const sel=$id("v38TtsVoice"),v=sel&&sel._voices&&sel._voices[+sel.value];
+      if(v)u.voice=v;
+      u.lang=(v&&v.lang)||"es-MX";
+      const rate=$id("v38TtsRate"),pitch=$id("v38TtsPitch");
+      if(rate)u.rate=+rate.value/100;
+      if(pitch)u.pitch=+pitch.value/100;
+      speechSynthesis.speak(u);return true;
+    }
+    async function duo052KokoroBlob(text){
+      if(light())throw new Error("Modo ligero activo: la IA pesada está apagada. Apágalo para usar Kokoro.");
+      if(!duo052Kokoro){
+        status("Descargando Kokoro (Apache-2.0) a tu PC, solo la primera vez…");
+        const mod=await import("https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm");
+        const KokoroTTS=mod.KokoroTTS||mod.default;
+        if(!KokoroTTS||!KokoroTTS.from_pretrained)
+          throw new Error("Kokoro no está disponible en este navegador/equipo.");
+        duo052Kokoro=await KokoroTTS.from_pretrained(
+          "onnx-community/Kokoro-82M-v1.0-ONNX",{dtype:"q8",device:"wasm"});
+      }
+      status("Generando voz Kokoro en tu PC…");
+      const out=await duo052Kokoro.generate(text,{voice:"ef_dora"});
+      if(out&&typeof out.toBlob==="function")return out.toBlob();
+      if(out&&out.audio)return wavBlob(out.audio,out.sampling_rate||24000);
+      if(out instanceof Blob)return out;
+      throw new Error("Kokoro respondió en un formato que DuoFrame no reconoce.");
+    }
+    async function duo052PiperBlob(text){
+      let endpoint="";
+      try{endpoint=(localStorage.getItem("duo052_piper_url")||"").trim();}catch(e){}
+      if(!endpoint)throw new Error("Piper (MIT) no está instalado/configurado en este equipo: "+
+        "instala Piper y su voz en español (revisa la licencia de esa voz) o usa Kokoro.");
+      status("Generando voz Piper en tu equipo…");
+      const r=await fetch(endpoint,{method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({text:text,voice:"es"})});
+      if(!r.ok)throw new Error("Piper local respondió "+r.status);
+      const blob=await r.blob();
+      if(!blob||!blob.size)throw new Error("Piper local no entregó audio.");
+      return blob;
+    }
     $id("v39TtsGen").onclick=async()=>{
-      const text=($id("v38TtsText")||{}).value||"";
-      if(!text.trim()){status("Escribe primero el texto para la voz.");return;}
+      const text=(($id("v38TtsText")||{}).value||"").trim().slice(0,400);
+      if(!text){status("Escribe primero el texto para la voz.");return;}
+      const engine=duo052EngineSel?duo052EngineSel.value:"kokoro";
+      if(engine==="system"){
+        status(duo052SpeakSystem(text)?
+          "Voz del sistema en vista previa. Ojo: el sistema no entrega el archivo, así que no se agrega como pista exportable. Para pista real usa Kokoro.":
+          "Este navegador no tiene voz del sistema. Usa Chrome o Kokoro.");
+        return;
+      }
       const btn=$id("v39TtsGen");btn.disabled=true;
       try{
-        const pipe=await getPipe("text-to-speech","Xenova/mms-tts-spa",status);
-        status("Generando voz en tu PC…");
-        const out=await pipe(text.trim().slice(0,400));
-        const blob=wavBlob(out.audio,out.sampling_rate||16000);
+        const blob=engine==="piper"?await duo052PiperBlob(text):await duo052KokoroBlob(text);
         const url=URL.createObjectURL(blob);
         try{edSfx={name:"Voz IA DuoFrame",url:url,el:new Audio(url)};
           const nm=$id("edSfxName");if(nm)nm.textContent="Voz IA DuoFrame";
@@ -8720,16 +8903,29 @@ function duo34AddSourceFragment(){
           if(typeof edRenderTimeline==="function")edRenderTimeline();}catch(e){}
         $id("v39TtsDl").innerHTML='<audio controls src="'+url+'" style="width:100%"></audio>'+
           '<a class="catApply" href="'+url+'" download="voz-ia-duoframe.wav">Descargar voz WAV</a>';
-        status("Voz IA lista y agregada como pista de audio del editor. Sale en la exportación.");
-      }catch(e){status("No pude generar la voz local ("+(e.message||e)+"). Usa la voz del sistema como vista previa o revisa tu internet la primera vez.");}
+        status("Voz lista ("+(engine==="piper"?"Piper · MIT":"Kokoro · Apache-2.0")+
+          ") y agregada como pista de audio del editor. Sale en la exportación.");
+      }catch(e){
+        const heard=duo052SpeakSystem(text);
+        status("Modelo de voz no disponible en este equipo ("+(e.message||e)+"). "+
+          (heard?"Te la leo con la voz del sistema solo como vista previa; no quedó como pista exportable.":
+                 "Revisa tu internet la primera vez o usa la voz del sistema como vista previa."));
+      }
       finally{btn.disabled=false;}
     };
-    /* --- RMBG foto sin fondo --- */
-    $id("v39RmbgFile").onchange=async e=>{
+    /* --- Foto sin fondo: MODNet / u2net (Apache-2.0) --- */
+    const duo052BgSel=$id("duo052BgModel");
+    try{const savedBg=localStorage.getItem("duo052_bg_model");
+      if(savedBg&&duo052BgSel)duo052BgSel.value=savedBg;}catch(e){}
+    if(duo052BgSel)duo052BgSel.onchange=()=>{
+      try{localStorage.setItem("duo052_bg_model",duo052BgSel.value);}catch(e){}};
+    $id("v39BgFile").onchange=async e=>{
       const f=e.target.files&&e.target.files[0];if(!f)return;
+      const model=(duo052BgSel&&duo052BgSel.value)||"Xenova/modnet";
+      const modelName=model.includes("u2net")?"u2net":"MODNet";
       try{
-        const pipe=await getPipe("image-segmentation","briaai/RMBG-1.4",status);
-        status("Quitando fondo de tu foto en tu PC…");
+        const pipe=await getPipe("image-segmentation",model,status);
+        status("Quitando fondo de tu foto con "+modelName+" (Apache-2.0) en tu PC…");
         const url=URL.createObjectURL(f);
         const out=await pipe(url);
         const mask=Array.isArray(out)?out[0]:out;
@@ -8739,14 +8935,16 @@ function duo34AddSourceFragment(){
         const data=x.getImageData(0,0,c.width,c.height);
         const m=mask.mask||mask;
         const mw=m.width,mh=m.height,md=m.data;
+        if(!mw||!mh||!md)throw new Error(modelName+" no entregó una máscara válida.");
         for(let py=0;py<c.height;py++)for(let px=0;px<c.width;px++){
           const mi=Math.min(mh-1,Math.floor(py/c.height*mh))*mw+Math.min(mw-1,Math.floor(px/c.width*mw));
           data.data[(py*c.width+px)*4+3]=md[mi];}
         x.putImageData(data,0,0);
         const src=c.toDataURL("image/png");
-        if(typeof edAddLayer==="function")edAddLayer({type:"image",name:f.name.replace(/\.[^.]+$/,"")+" sin fondo",src:src});
-        status("Foto sin fondo agregada como capa. Muévela y escálala en Detalles.");
-      }catch(err){status("No pude quitar el fondo ("+(err.message||err)+"). Prueba con otra foto o la máscara.");}
+        if(typeof edAddLayer==="function")edAddLayer({type:"image",name:f.name.replace(/\.[^.]+$/,"")+" sin fondo",src:src,license:modelName+" · Apache-2.0"});
+        status("Foto sin fondo agregada como capa ("+modelName+"). Muévela y escálala en Detalles.");
+      }catch(err){status("No pude quitar el fondo con "+modelName+" ("+(err.message||err)+
+        "). Prueba el otro modelo, la máscara de persona MediaPipe o la llave de color (chroma).");}
       e.target.value="";
     };
     /* --- nitidez capa imagen --- */
@@ -8875,8 +9073,9 @@ const $id=id=>document.getElementById(id);
 const LS={lic:"duoframe_license",trial:"duoframe_trial_start",wm:"duoframe_watermark"};
 const STRIPE_YEAR="https://buy.stripe.com/7sYbJ1dugg9gfa7cepaR202";
 const STRIPE_MONTH="https://buy.stripe.com/dRm28r9e08GObXV6U5aR203";
-/* Al desplegar licencias/: poner aquí la URL del Worker, ej.
-   "https://licencias.duoframeapp.com" y la app validará contra servidor. */
+/* Servidor configurable: window.DUOFRAME_CONFIG.licenseApi o
+   localStorage "duoframe_license_api" (ver capa 0.5.2 / Licencias).
+   Vacío = validación local; con servidor, /validate, /register y /turn. */
 window.DUOFRAME_LICENSE_API=window.DUOFRAME_LICENSE_API||"";
 const ALPH="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 function checksum(payload){let h=0x811c9dc5;const s="DUOFRAME:"+payload;
@@ -10222,10 +10421,10 @@ function installTrial(){
     try{history.replaceState(null,"",location.pathname);}catch(e){}}
 }
 function init(){
-  const ver=document.querySelector(".ver");if(ver)ver.textContent="0.5.1";
+  const ver=document.querySelector(".ver");if(ver)ver.textContent="0.5.2";
   document.querySelectorAll("body *").forEach(el=>{
     if(el.children.length===0&&/v4\.7/.test(el.textContent||""))
-      el.textContent=el.textContent.replace(/v4\.7/g,"0.5.1");});
+      el.textContent=el.textContent.replace(/v4\.7/g,"0.5.2");});
   /* editor de subtitulos en el panel Subtitulos */
   const subPane=document.querySelector('.toolPane[data-pane="subs"]');
   if(subPane&&!$("duo48SubEditor")){
@@ -10247,7 +10446,7 @@ window.__duo48={remapCues,outCues,extraSubs:()=>extraSubs,addExtraTrack,activate
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
 </script>
-<style>/* DuoFrame 0.5.1 cuentas */
+<style>/* DuoFrame 0.5.2 cuentas */
 #duo48AcctBtn{background:#0f766e;color:#fff;border:0;border-radius:999px;padding:7px 14px;font-weight:900;cursor:pointer;margin-right:8px}
 #duo48AcctModal{position:fixed;inset:0;background:rgba(2,6,23,.72);z-index:30000;display:none;align-items:center;justify-content:center;padding:16px}
 #duo48AcctModal.open{display:flex}
@@ -10262,13 +10461,13 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 .duo48Small{font-size:13px;color:#94a3b8;line-height:1.45}.duo48Msg{min-height:20px;font-size:14px;margin:8px 0}
 </style>
 <script>
-/* DuoFrame 0.5.1 — cuentas locales + clave de licencia.
+/* DuoFrame 0.5.2 — cuentas locales + clave de licencia.
    Base de datos local (localStorage) por ahora; la sincronización con
    servidor (licencias/ Worker) viene después y será la autoridad.
    Cuenta dueña pre-sembrada: Pro permanente. */
 (function(){
 "use strict";
-var VERSION="0.5.1",OWNER="blksheeptam@gmail.com";
+var VERSION="0.5.2",OWNER="blksheeptam@gmail.com";
 var DB="duoframe_accounts_v1",SES="duoframe_session";
 function $(id){return document.getElementById(id);}
 function db(){try{return JSON.parse(localStorage.getItem(DB)||"{}");}catch(e){return {};}}
@@ -10313,7 +10512,7 @@ async function register(name,email,pass){
     key:isOwner(email)?ownerKey():newKey(),
     plan:isOwner(email)?"pro_permanente":"gratis",
     created:new Date().toISOString()};
-  d[email]=a;saveDb(d);localStorage.setItem(SES,email);applyPlan();return a;}
+  d[email]=a;saveDb(d);localStorage.setItem(SES,email);applyPlan();try{if(window.DuoFrameSyncRegister)window.DuoFrameSyncRegister(a);}catch(e){}return a;}
 async function login(email,pass){
   email=(email||"").trim().toLowerCase();var d=db(),a=d[email];
   if(!a)throw new Error("No hay cuenta con ese correo en este equipo. Crea tu cuenta primero.");
@@ -10343,7 +10542,7 @@ function render(msg){
      (planOf(a)==="Gratis"?'<button class="duo48Btn" id="duo48Trial2">Probar programa completo gratis 7 días</button>':"")+
      '<button class="duo48Btn ghost" id="duo48Out">Cerrar sesión</button>';
   }else{
-    body='<h2>Tu cuenta DuoFrame</h2><p class="duo48Small">Crea tu cuenta y generamos tu clave de licencia al instante. Por ahora la cuenta se guarda en este equipo; la sincronización con servidor viene pronto y tu clave seguirá siendo la misma.</p>'+
+    body='<h2>Tu cuenta DuoFrame</h2><p class="duo48Small">Crea tu cuenta y generamos tu clave de licencia al instante. La cuenta se guarda en este equipo y, si el servidor DuoFrame está configurado en Licencias, el registro se sincroniza sin tu contraseña. Tu clave seguirá siendo la misma.</p>'+
      '<div class="duo48Tabs"><button id="duo48TabR" class="'+(tab==="register"?"on":"")+'">Crear cuenta</button>'+
      '<button id="duo48TabL" class="'+(tab==="login"?"on":"")+'">Iniciar sesión</button></div>'+
      (tab==="register"?'<label>Nombre</label><input id="duo48Name" autocomplete="name" placeholder="Tu nombre">':"")+
@@ -10353,7 +10552,7 @@ function render(msg){
   }
   m.innerHTML='<div class="duo48Card" role="dialog" aria-label="Cuenta DuoFrame">'+body+
    '<div class="duo48Msg" id="duo48Msg">'+esc(msg||"")+'</div>'+
-   '<p class="duo48Small">DuoFrame '+VERSION+' · Cuenta local en este equipo por ahora; sincronización con servidor próximamente. Nunca te pediremos tu contraseña por correo ni chat. Soporte: soporte@duoframeapp.com</p>'+
+   '<p class="duo48Small">DuoFrame '+VERSION+' · Cuenta local en este equipo; sincronización solo si configuras el servidor en Licencias. Nunca te pediremos tu contraseña por correo ni chat. Soporte: soporte@duoframeapp.com</p>'+
    '<button class="duo48Btn ghost" id="duo48Close">Cerrar</button></div>';
   $("duo48Close").onclick=function(){m.classList.remove("open");};
   m.onclick=function(e){if(e.target===m)m.classList.remove("open");};
@@ -10399,9 +10598,9 @@ setInterval(install,2000);
 })();
 </script>
 <script>
-/* DuoFrame 0.5.1 — actualización automática al iniciar (web).
+/* DuoFrame 0.5.2 — actualización automática al iniciar (web).
    Cada cambio: subir versión aquí + version.json. */
-(function(){var CUR="0.5.1";
+(function(){var CUR="0.5.2";
 function cmp(a,b){var x=a.split("."),y=b.split(".");for(var i=0;i<3;i++){var d=(+x[i]||0)-(+y[i]||0);if(d)return d;}return 0;}
 try{
  if(sessionStorage.getItem("duo_upd")==CUR)return;
@@ -10443,6 +10642,400 @@ $('duo051Res').oninput=e=>ex.value=['720','1080','4k'][e.target.value]; const fp
 // Phone ack/resume protocol wrapper note + state
 window.__duo051Phone={chunk:16384,ackEvery:8,resume:true,fallback:'Misma red Wi-Fi: abre el QR/enlace de recibir; si falla, relay TURN en servidor DuoFrame (siguiente fase)'};
 const pc=$('edPhoneCode'); if(pc&&!$('duo051PhoneInfo')){const s=document.createElement('span');s.id='duo051PhoneInfo';s.className='duo051Info';s.textContent='i';s.title=window.__duo051Phone.fallback;pc.after(s)}
+})();
+</script>
+<style>
+/* DuoFrame 0.5.2 */
+#duo052CreditsBtn{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:999px;padding:7px 12px;font-weight:800;cursor:pointer;margin-right:8px}
+#duo052Modal{position:fixed;inset:0;background:rgba(2,6,23,.72);z-index:30001;display:none;align-items:center;justify-content:center;padding:16px}
+#duo052Modal.open{display:flex}
+.duo052Card{background:#0b1220;color:#e2e8f0;border:1px solid #1e293b;border-radius:18px;max-width:560px;width:100%;padding:22px;max-height:92vh;overflow:auto;font-family:system-ui,sans-serif}
+.duo052Card h2{margin:0 0 8px}.duo052Card li{margin:6px 0;line-height:1.45}
+.duo052Card input{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;margin:5px 0 10px}
+.duo052Btn{width:100%;padding:12px;border:0;border-radius:12px;background:#16a34a;color:#fff;font-weight:900;cursor:pointer;margin:6px 0}
+.duo052Btn.ghost{background:#1e293b}.duo052Small{font-size:13px;color:#94a3b8;line-height:1.5}
+.duo052Note{border:1px solid #2b3a52;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13px;line-height:1.5;color:#cbd5e1}
+.stkGrid .duo052Cap{display:block;font-size:.62rem;line-height:1.25;color:#9aa3b5;margin-top:3px;word-break:break-word}
+#duo052Fallback{width:100%;margin-top:8px;background:#b45309;color:#fff;border:0;border-radius:10px;padding:11px;font-weight:900;cursor:pointer}
+</style>
+<script id="duo052">
+/* DuoFrame 0.5.2 — capa de licencias, exportación y conexión.
+   - IA comercial segura y créditos visibles (ver tarjetas IA + este panel).
+   - Exportación: watchdog, fragmento/ETA, cancelar y reintento 720p.
+   - Registro: POST /register solo si hay servidor configurado; sin
+     contraseña ni hash. Si falla, queda en cola local y se reintenta.
+   - WebRTC: STUN por defecto, TURN desde {api}/turn, misma Wi-Fi como
+     respaldo, reconexión al volver internet/visibilidad y aviso de envío
+     interrumpido (no se promete reanudar a mitad de archivo). */
+(function(){
+"use strict";
+var VERSION="0.5.2";
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s||"").replace(/[&<>\"]/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function api(){return (window.DuoFrameConfig&&window.DuoFrameConfig.licenseApi)||
+  window.DUOFRAME_LICENSE_API||"";}
+
+/* ---------- versión / badge ---------- */
+function stampVersion(){
+  var ver=document.querySelector(".ver");
+  if(ver&&ver.textContent!==VERSION)ver.textContent=VERSION;
+  document.title=document.title.replace(/v?0\.5\.1|v4\.8/g,VERSION);
+  document.querySelectorAll("footer").forEach(function(f){
+    f.textContent=f.textContent.replace(/v3\.7\.1|0\.5\.1/g,VERSION);});
+  window.DuoFrameVersion=VERSION;
+}
+
+/* ---------- créditos y configuración ---------- */
+function turnText(){
+  var t=window.__duo052Turn||{};
+  return t.detail||"STUN + misma Wi-Fi.";
+}
+function buildCredits(){
+  if($("duo052Modal"))return;
+  var m=document.createElement("div");m.id="duo052Modal";
+  m.innerHTML='<div class="duo052Card" role="dialog" aria-label="Licencias y créditos DuoFrame">'+
+   '<h2>Licencias y créditos · DuoFrame '+VERSION+'</h2>'+
+   '<p class="duo052Small">Modelos y catálogos que DuoFrame puede usar en tu PC. '+
+   'Cada resultado de catálogo muestra autor y licencia antes de agregarlo.</p><ul>'+
+   '<li><b>Voz local:</b> Kokoro (Apache-2.0) o Piper (MIT; revisa también la licencia de la voz/dataset que instales). '+
+   'Si el modelo no está disponible, se usa la voz del sistema solo como vista previa, sin fingir que es pista exportable.</li>'+
+   '<li><b>Quitar fondo:</b> MODNet (Apache-2.0), u2net (Apache-2.0) o MediaPipe Selfie Segmentation (Apache-2.0). '+
+   'MediaPipe FaceMesh (Apache-2.0) para retoque que sigue el rostro.</li>'+
+   '<li><b>Subtítulos/traducción local:</b> Whisper y modelos de traducción se descargan a tu PC la primera vez; '+
+   'revisa la ficha del modelo elegido en su tarjeta.</li>'+
+   '<li><b>Catálogos:</b> solo Openverse CC0 / dominio público (PDM), con autor y licencia en cada resultado. '+
+   'Efectos, filtros, textos y plantillas incluidos son generados por DuoFrame.</li>'+
+   '<li><b>GIPHY:</b> solo si configuras tu propia llave. Powered By GIPHY.</li>'+
+   '<li><b>Conexión celular-PC:</b> PeerJS (MIT) + WebRTC. STUN público por defecto; '+
+   'TURN solo desde el servidor DuoFrame configurado. Respaldo: misma Wi-Fi.</li></ul>'+
+   '<p class="duo052Small" id="duo052TurnState"></p>'+
+   '<label style="font-size:13px;font-weight:700">Servidor de licencias DuoFrame (opcional)</label>'+
+   '<input id="duo052Api" placeholder="https://licencias.tu-dominio.com" autocomplete="off">'+
+   '<p class="duo052Small">Vacío = cuenta y licencia locales en este equipo. Con servidor: el registro se sincroniza '+
+   'con POST /register (nombre, correo, clave y plan; nunca tu contraseña) y TURN se pide a /turn.</p>'+
+   '<div class="duo052Small" id="duo052ApiMsg"></div>'+
+   '<button class="duo052Btn" id="duo052ApiSave">Guardar servidor</button>'+
+   '<button class="duo052Btn ghost" id="duo052Close">Cerrar</button></div>';
+  document.body.appendChild(m);
+  $("duo052Close").onclick=function(){m.classList.remove("open");};
+  m.onclick=function(e){if(e.target===m)m.classList.remove("open");};
+  $("duo052ApiSave").onclick=function(){
+    try{
+      var clean=window.DuoFrameConfig.setLicenseApi($("duo052Api").value);
+      $("duo052Api").value=clean;
+      $("duo052ApiMsg").textContent=clean?
+        "Servidor guardado. Sincronizando registro en cola y pidiendo TURN…":
+        "Servidor borrado: DuoFrame queda en modo local (STUN + misma Wi-Fi).";
+      flushRegisterQueue();
+      setTimeout(refreshCredits,900);
+    }catch(e){$("duo052ApiMsg").textContent=e.message||String(e);}
+  };
+}
+function refreshCredits(){
+  var input=$("duo052Api");if(input&&document.activeElement!==input)input.value=api();
+  var t=$("duo052TurnState");
+  if(t)t.textContent="Conexión: "+turnText()+
+    (api()?" Servidor: "+api():" Sin servidor configurado.");
+}
+function installCreditsBtn(){
+  buildCredits();refreshCredits();
+  if($("duo052CreditsBtn"))return;
+  var pill=$("v40PlanPill"),ver=document.querySelector(".ver");
+  var b=document.createElement("button");b.id="duo052CreditsBtn";b.type="button";
+  b.textContent="Licencias";b.title="Licencias, créditos y servidor DuoFrame";
+  b.onclick=function(){refreshCredits();$("duo052Modal").classList.add("open");};
+  if(pill&&pill.parentNode)pill.parentNode.insertBefore(b,pill);
+  else if(ver&&ver.parentNode)ver.parentNode.insertBefore(b,ver);
+  else document.body.appendChild(b);
+}
+
+/* ---------- catálogos: fuera ejemplos sin autor/licencia ---------- */
+function cleanCatalogs(){
+  /* La capa anterior metía filas de ejemplo sin autor/licencia y botones que
+     no agregaban nada real. Fuera: solo Openverse CC0/PDM o lo generado
+     por DuoFrame, siempre con autor/licencia visibles. */
+  ["d33AudioCat","d33StkRes"].forEach(function(id){
+    var host=$(id);if(!host)return;
+    host.querySelectorAll(".duo051Panel").forEach(function(p){p.remove();});
+  });
+  var audioCat=$("d33AudioCat");
+  if(audioCat&&!$("duo052AudioNote")){
+    var n=document.createElement("p");n.id="duo052AudioNote";n.className="edSmall";
+    n.textContent="Catálogo libre: solo Openverse CC0 / dominio público, con autor y licencia en cada sonido. Los efectos incluidos son generados por DuoFrame.";
+    audioCat.appendChild(n);
+  }
+  var stkPane=document.querySelector('.toolPane[data-pane="stickers"]');
+  if(stkPane&&!$("duo052StkNote")){
+    var s=document.createElement("p");s.id="duo052StkNote";s.className="edSmall";
+    s.textContent="Stickers libres: solo Openverse CC0 / dominio público, con autor y licencia bajo cada imagen. Si configuras tu llave GIPHY: Powered By GIPHY.";
+    stkPane.appendChild(s);
+  }
+  var aiRoot=$("v39AiRoot");
+  if(aiRoot&&!$("duo052AiNote")){
+    var a=document.createElement("p");a.id="duo052AiNote";a.className="edSmall";
+    a.textContent="IA comercial segura en tu PC: Kokoro/Piper para voz y MODNet/u2net/MediaPipe para fondo. Detalle y licencias en el botón Licencias.";
+    aiRoot.appendChild(a);
+  }
+}
+
+/* ---------- registro: sincronización opcional ---------- */
+var QUEUE_KEY="duoframe_register_queue_v1";
+function queue(){try{return JSON.parse(localStorage.getItem(QUEUE_KEY)||"[]");}catch(e){return[];}}
+function saveQueue(q){try{localStorage.setItem(QUEUE_KEY,JSON.stringify(q.slice(-20)));}catch(e){}}
+function queuePayload(p){
+  var q=queue().filter(function(x){return x.email!==p.email;});
+  q.push(p);saveQueue(q);
+}
+async function postRegister(p){
+  var base=api();if(!base)return {ok:false,reason:"sin-servidor",queued:true};
+  var ctl=("AbortController" in window)?new AbortController():null;
+  var timer=ctl?setTimeout(function(){ctl.abort();},8000):null;
+  try{
+    var r=await fetch(base+"/register",{method:"POST",
+      headers:{"Content-Type":"application/json","Accept":"application/json"},
+      credentials:"omit",signal:ctl?ctl.signal:undefined,
+      body:JSON.stringify(p)});
+    if(!r.ok)throw new Error("El servidor respondió "+r.status);
+    var data=null;try{data=await r.json();}catch(e){}
+    saveQueue(queue().filter(function(x){return x.email!==p.email;}));
+    return {ok:true,source:"servidor",data:data};
+  }finally{if(timer)clearTimeout(timer);}
+}
+async function syncRegister(account){
+  if(!account||!account.email)return {ok:false,reason:"sin-cuenta"};
+  var p={name:account.name||"",email:String(account.email).toLowerCase(),
+    key:account.key||"",plan:account.plan||"gratis",
+    created:account.created||new Date().toISOString(),
+    version:VERSION,source:"duoframe-app"};
+  /* Nunca contraseña ni hash: la cuenta local sigue siendo la que entra. */
+  if(!api()){queuePayload(p);return {ok:false,reason:"sin-servidor",queued:true};}
+  try{return await postRegister(p);}
+  catch(e){queuePayload(p);return {ok:false,reason:String(e&&e.message||e),queued:true};}
+}
+async function flushRegisterQueue(){
+  if(!api())return {ok:false,reason:"sin-servidor",queued:queue().length};
+  var pending=queue(),done=0;
+  for(var i=0;i<pending.length;i++){
+    try{await postRegister(pending[i]);done++;}
+    catch(e){break;}
+  }
+  return {ok:done===pending.length,synced:done,queued:queue().length};
+}
+window.DuoFrameSyncRegister=syncRegister;
+window.DuoFrameFlushRegisterQueue=flushRegisterQueue;
+
+/* ---------- exportación: watchdog / ETA / cancelar / respaldo ---------- */
+var ex={active:false,lastPct:0,lastText:"",lastMove:0,started:0,cancelAt:0,timer:null};
+function friendlyExport(text){
+  var t=String(text||"");
+  if(/cannot read propert|is not defined|undefined is not|null is not/i.test(t))
+    return "Algo de la interfaz no cargó completo. Recarga DuoFrame (Ctrl+F5) y exporta otra vez; tu proyecto sigue guardado.";
+  if(/mediarecorder|mime|codec|notsupported/i.test(t))
+    return "Tu navegador no aceptó el formato de video. Prueba Chrome o Edge actualizado, o reintenta en 720p · 30 FPS.";
+  if(/quota|storage|disk|no space/i.test(t))
+    return "No hay espacio suficiente para guardar el video. Libera espacio o elige otra carpeta y reintenta.";
+  if(/notallowed|permission|denied/i.test(t))
+    return "El navegador bloqueó el guardado o un permiso. Acepta el permiso, elige carpeta de destino y reintenta.";
+  if(/failed to fetch|network|load failed/i.test(t))
+    return "Se cortó la red durante la exportación/envío. Revisa el Wi-Fi, deja abierta la página del celular y reintenta.";
+  return t;
+}
+function ensureFallbackBtn(){
+  var b=$("duo052Fallback");
+  if(!b){
+    b=document.createElement("button");b.id="duo052Fallback";b.type="button";
+    b.textContent="Reintentar en 720p · 30 FPS (más ligero)";
+    b.className="hide";
+    var cancel=$("exCancel"),start=$("exStart");
+    if(cancel&&cancel.parentNode)cancel.parentNode.insertBefore(b,cancel.nextSibling);
+    else if(start&&start.parentNode)start.parentNode.appendChild(b);
+    else document.body.appendChild(b);
+    b.onclick=function(){
+      var res=$("exRes"),fps=$("exFps");
+      if(res)res.value="720";if(fps)fps.value="30";
+      b.classList.add("hide");
+      var tries=0;
+      var go=function(){var s=$("exStart");
+        if(s&&!s.disabled){s.click();return;}
+        if(++tries<20)setTimeout(go,400);};
+      if(ex.active||window.__exCancel){
+        window.__exCancel=true;
+        setTimeout(go,900);
+      }else go();
+    };
+  }
+  return b;
+}
+function showFallback(show){
+  var b=ensureFallbackBtn();
+  b.classList.toggle("hide",!show);
+}
+function stopWatchdog(){
+  ex.active=false;
+  if(ex.timer){clearInterval(ex.timer);ex.timer=null;}
+}
+function wrapExport(){
+  if(typeof exProgress!=="function"||exProgress.__duo052)return;
+  var raw=exProgress;
+  var wrapped=function(pct,text){
+    var p=Math.max(0,Math.min(100,+pct||0));
+    var msg=friendlyExport(text);
+    var isError=p===0&&/no se pudo|no está conectado|elige al menos|cancelada|no hay|bloqueó|se cortó|no aceptó|no cargó/i.test(msg);
+    if(p>0&&p<100){
+      if(!ex.active){ex.active=true;ex.started=Date.now();}
+      if(Math.abs(p-ex.lastPct)>=0.3||msg!==ex.lastText)ex.lastMove=Date.now();
+      if(/renderizando/i.test(msg)&&ex.started&&p>3){
+        var elapsed=(Date.now()-ex.started)/1000;
+        var eta=Math.max(0,Math.round(elapsed*(100-p)/p));
+        if(eta>2&&!/queda ~/.test(msg))msg+=" · queda ~"+eta+" s";
+      }
+      showFallback(false);
+    }
+    ex.lastPct=p;ex.lastText=msg;
+    if(p>=100){stopWatchdog();showFallback(false);}
+    if(isError){
+      stopWatchdog();
+      showFallback(!/cancelada/i.test(msg));
+    }
+    return raw(p,msg);
+  };
+  wrapped.__duo052=true;
+  exProgress=wrapped;
+  /* watchdog independiente: avisa sin fingir avance */
+  if(typeof edRenderDuo==="function"&&!edRenderDuo.__duo052){
+    var origRender=edRenderDuo;
+    var renderWrapped=async function(onProgress,opts){
+      ex.active=true;ex.started=Date.now();ex.lastMove=Date.now();
+      ex.lastPct=0;ex.cancelAt=0;showFallback(false);
+      if(ex.timer)clearInterval(ex.timer);
+      ex.timer=setInterval(function(){
+        if(!ex.active)return;
+        var idle=Math.round((Date.now()-ex.lastMove)/1000);
+        if(window.__exCancel&&ex.cancelAt&&Date.now()-ex.cancelAt>10000){
+          raw(Math.max(0,ex.lastPct),
+            "La cancelación tarda en detenerse. Espera unos segundos; si no para, recarga DuoFrame: tu proyecto sigue guardado.");
+          ex.cancelAt=Date.now();
+          return;
+        }
+        if(idle>=15&&!window.__exCancel){
+          raw(Math.max(0,ex.lastPct),
+            "Sigue exportando… sin avance hace "+idle+" s ("+Math.round(ex.lastPct)+
+            "%). En equipos con pocos recursos puede tardar; si pasa de 60 s, cancela y reintenta en 720p · 30 FPS.");
+          if(idle>=60)showFallback(true);
+        }
+      },5000);
+      try{
+        var out=await origRender(onProgress,opts);
+        return out;
+      }catch(err){
+        var m=friendlyExport(err&&err.message||err);
+        if(!/cancelada/i.test(m))showFallback(true);
+        throw new Error(m);
+      }finally{
+        if(ex.timer){clearInterval(ex.timer);ex.timer=null;}
+        ex.active=false;
+      }
+    };
+    renderWrapped.__duo052=true;
+    edRenderDuo=renderWrapped;
+  }
+  ["exCancel","v44Cancel"].forEach(function(id){
+    var b=$(id);if(!b||b.__duo052)return;b.__duo052=true;
+    b.addEventListener("click",function(){
+      window.__exCancel=true;ex.cancelAt=Date.now();
+      raw(Math.max(0,ex.lastPct),
+        "Cancelando exportación… espera a que se detenga el fragmento actual. Tu proyecto queda intacto.");
+    });
+  });
+  ensureFallbackBtn();
+}
+
+/* ---------- WebRTC: reconexión, misma Wi-Fi, envío interrumpido ---------- */
+function rtcNote(){
+  var box=$("exRoomBox");
+  if(box&&!$("duo052RtcNote")){
+    var n=document.createElement("p");n.id="duo052RtcNote";n.className="edSmall";
+    box.appendChild(n);
+  }
+  var note=$("duo052RtcNote");
+  if(note)note.textContent="Si el celular no conecta: misma Wi-Fi en PC y celular, apaga VPN/datos móviles, "+
+    "deja abierta la página del QR y vuelve a escanear el mismo código. "+turnText();
+  var hint=$("receiveHint");
+  if(hint&&!/misma Wi-Fi/i.test(hint.textContent))
+    hint.textContent+=" Si no conecta, usa la misma Wi-Fi que la PC y deja esta página abierta.";
+  try{
+    var resume=JSON.parse(localStorage.getItem("duo051_resume")||"null");
+    if(resume&&resume.name&&box&&!$("duo052ResumeNote")){
+      var r=document.createElement("p");r.id="duo052ResumeNote";r.className="edSmall";
+      r.textContent="Envío anterior interrumpido: "+resume.name+
+        ". Vuelve a exportar/enviar con el celular conectado en la misma Wi-Fi; "+
+        "DuoFrame no reanuda a mitad de archivo sin confirmación del celular.";
+      box.appendChild(r);
+    }
+  }catch(e){}
+}
+function tryReconnect(reason){
+  var acted=false;
+  try{
+    if(typeof peer!=="undefined"&&peer&&!peer.destroyed&&peer.disconnected){
+      peer.reconnect();acted=true;
+    }
+  }catch(e){}
+  try{
+    if(typeof camPeer!=="undefined"&&camPeer&&!camPeer.destroyed&&camPeer.disconnected){
+      camPeer.reconnect();acted=true;
+    }
+  }catch(e){}
+  var retry=$("receiveRetry");
+  if(retry&&!retry.classList.contains("hide")&&reason!=="visible"){
+    retry.click();acted=true;
+  }
+  if(window.DuoFrameRTC&&window.DuoFrameRTC.refreshTurn)
+    window.DuoFrameRTC.refreshTurn().then(refreshCredits).catch(function(){});
+  try{window.dispatchEvent(new CustomEvent("duoframe:rtc-resume",
+    {detail:{reason:reason||"manual",acted:acted,turn:window.__duo052Turn}}));}catch(e){}
+  rtcNote();
+  return acted;
+}
+function wrapSendResume(){
+  if(typeof edSendToPhone!=="function"||edSendToPhone.__duo052)return;
+  var orig=edSendToPhone;
+  var wrapped=async function(blob,name,onProgress){
+    var out=await orig(blob,name,onProgress);
+    try{localStorage.removeItem("duo051_resume");}catch(e){}
+    var note=$("duo052ResumeNote");if(note)note.remove();
+    return out;
+  };
+  wrapped.__duo052=true;
+  edSendToPhone=wrapped;
+}
+window.DuoFrameRTC=window.DuoFrameRTC||{};
+window.DuoFrameRTC.reconnect=tryReconnect;
+window.DuoFrameRTC.resumeInfo=function(){
+  try{return JSON.parse(localStorage.getItem("duo051_resume")||"null");}
+  catch(e){return null;}
+};
+window.DuoFrameRTC.sameWifiFallback="Misma Wi-Fi en PC y celular, sin VPN, página del QR abierta y mismo código.";
+
+function init(){
+  stampVersion();installCreditsBtn();cleanCatalogs();
+  wrapExport();wrapSendResume();rtcNote();
+  flushRegisterQueue();
+}
+window.addEventListener("online",function(){tryReconnect("online");flushRegisterQueue();});
+window.addEventListener("offline",function(){rtcNote();});
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="visible")tryReconnect("visible");
+});
+window.addEventListener("duoframe:license-api",function(){
+  refreshCredits();flushRegisterQueue();rtcNote();
+});
+window.addEventListener("duoframe:turn",function(){refreshCredits();rtcNote();});
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
+else init();
+/* paneles que se reconstruyen tarde (cuenta, IA, catálogos) */
+setInterval(function(){stampVersion();installCreditsBtn();cleanCatalogs();rtcNote();},2500);
 })();
 </script>
 </body>
