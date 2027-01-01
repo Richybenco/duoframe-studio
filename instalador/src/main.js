@@ -1,4 +1,4 @@
-/* DuoFrame Studio EXE 0.10.1: app empaquetada local (offline). Solo el celular usa duoframeapp.com para QR/WebRTC. Auto-update electron-updater GitHub Releases. */
+/* DuoFrame Studio EXE 0.10.2: app empaquetada local (offline). Solo el celular usa duoframeapp.com para QR/WebRTC. Auto-update electron-updater GitHub Releases. */
 const { app, BrowserWindow, shell, session, dialog, Menu, ipcMain } = require("electron");
 const path = require("path");
 const fs = require("fs");
@@ -67,7 +67,7 @@ function setupAutoUpdate(win) {
   if (!app.isPackaged) return;
   try {
     const { autoUpdater } = require("electron-updater");
-    // 0.10.1: freno anti-ciclo. La app se abria y se cerraba sola porque
+    // 0.10.2: freno anti-ciclo. La app se abria y se cerraba sola porque
     // quitAndInstall podia repetirse en cada arranque. Ahora: solo se
     // instala una version MAYOR que la actual, una sola vez por arranque,
     // y si ya se intento esa version y seguimos en la vieja, no se
