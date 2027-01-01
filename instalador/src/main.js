@@ -1,7 +1,10 @@
-/* DuoFrame Studio EXE 0.10.15: app empaquetada local (offline). Solo el celular usa duoframeapp.com para QR/WebRTC. Auto-update electron-updater GitHub Releases. */
+/* DuoFrame Studio EXE 0.10.17: app empaquetada local (offline). Solo el celular usa duoframeapp.com para QR/WebRTC. Auto-update electron-updater GitHub Releases. */
 const { app, BrowserWindow, shell, session, dialog, Menu, ipcMain, safeStorage } = require("electron");
 const path = require("path");
 const fs = require("fs");
+const http = require("http");
+const net = require("net");
+const { spawn } = require("child_process");
 
 const APP_FILE = path.join(__dirname, "..", "app", "app.html"); // bundled local, offline
 const VERSION = app.getVersion();
@@ -67,7 +70,7 @@ function setupAutoUpdate(win) {
   if (!app.isPackaged) return;
   try {
     const { autoUpdater } = require("electron-updater");
-    // 0.10.15: freno anti-ciclo. La app se abria y se cerraba sola porque
+    // 0.10.17: freno anti-ciclo. La app se abria y se cerraba sola porque
     // quitAndInstall podia repetirse en cada arranque. Ahora: solo se
     // instala una version MAYOR que la actual, una sola vez por arranque,
     // y si ya se intento esa version y seguimos en la vieja, no se
@@ -120,7 +123,7 @@ function setupAutoUpdate(win) {
 }
 
 
-/* 0.10.15 IA Pro sin pantalla de llave: no hay forma de agregar una
+/* 0.10.17 IA Pro sin pantalla de llave: no hay forma de agregar una
    desde el programa. Las llamadas salen desde aqui con la llave ya
    guardada cifrada en la PC del dueno; para clientes vivira en el
    servidor. Sin voz IA de pago: solo texto e imagen. */
@@ -154,7 +157,7 @@ function setupAiBridge() {
     if (kind === "image") {
       let r;
       if (payload.image && payload.image.base64) {
-        // 0.10.15: trabajar sobre la foto adjunta (edicion, no desde cero)
+        // 0.10.17: trabajar sobre la foto adjunta (edicion, no desde cero)
         const mime = /^image\/(png|jpeg|webp)$/.test(payload.image.mime || "")
           ? payload.image.mime : "image/png";
         const b64 = String(payload.image.base64);
@@ -185,11 +188,118 @@ function setupAiBridge() {
   });
 }
 
+
+/* 0.10.17 Editor nuevo (fork OpenCut MIT) dentro del EXE: va como
+   extraResources en resources/editor, fuera del asar. Al tocar Editor
+   se levanta su servidor local solo en 127.0.0.1 (nada sale a internet)
+   y se abre en su ventana. Primero exportar el crudo en Grabar. */
+let editorProc = null, editorPort = 0, editorWin = null, editorStarting = null;
+function editorDir() {
+  return app.isPackaged
+    ? path.join(process.resourcesPath, "editor")
+    : path.join(__dirname, "..", "editor");
+}
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.once("error", reject);
+    srv.listen(0, "127.0.0.1", () => {
+      const port = srv.address().port;
+      srv.close(() => resolve(port));
+    });
+  });
+}
+function waitEditorReady(port, timeoutMs) {
+  const t0 = Date.now();
+  return new Promise((resolve, reject) => {
+    const tick = () => {
+      if (!editorProc || editorProc.exitCode !== null)
+        return reject(new Error("El editor se cerro al arrancar."));
+      const req = http.get({ host: "127.0.0.1", port, path: "/projects", timeout: 2000 }, (res) => {
+        res.resume();
+        if (res.statusCode && res.statusCode < 500) return resolve();
+        retry();
+      });
+      req.on("error", retry);
+      req.on("timeout", () => { req.destroy(); retry(); });
+    };
+    const retry = () => {
+      if (Date.now() - t0 > timeoutMs)
+        return reject(new Error("El editor tardo demasiado en abrir. Cierra DuoFrame, abrelo de nuevo y toca Editor otra vez."));
+      setTimeout(tick, 350);
+    };
+    tick();
+  });
+}
+async function startEditorServer() {
+  if (editorProc && editorProc.exitCode === null && editorPort) return editorPort;
+  if (editorStarting) return editorStarting;
+  editorStarting = (async () => {
+    const webDir = path.join(editorDir(), "apps", "web");
+    const serverJs = path.join(webDir, "server.js");
+    if (!fs.existsSync(serverJs))
+      throw new Error("Esta instalacion no trae el editor nuevo. Descarga de nuevo DuoFrame desde duoframeapp.com/descargar.html.");
+    editorPort = await freePort();
+    let errTail = "";
+    editorProc = spawn(process.execPath, [serverJs], {
+      cwd: webDir,
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: "1",
+             PORT: String(editorPort), HOSTNAME: "127.0.0.1", NODE_ENV: "production" },
+      stdio: ["ignore", "pipe", "pipe"],
+      windowsHide: true,
+    });
+    editorProc.stdout.on("data", () => {});
+    editorProc.stderr.on("data", (d) => { errTail = (errTail + d).slice(-800); });
+    editorProc.on("exit", () => { editorProc = null; editorPort = 0; });
+    try { await waitEditorReady(editorPort, 45000); }
+    catch (e) {
+      try { if (editorProc) editorProc.kill(); } catch (_) {}
+      editorProc = null; editorPort = 0;
+      throw new Error(e.message + (errTail ? " (" + errTail.trim().split("\n").pop() + ")" : ""));
+    }
+    return editorPort;
+  })();
+  try { return await editorStarting; }
+  finally { editorStarting = null; }
+}
+function setupEditorBridge() {
+  ipcMain.handle("duoframe:open-editor", async () => {
+    const port = await startEditorServer();
+    const url = "http://127.0.0.1:" + port + "/projects";
+    if (editorWin && !editorWin.isDestroyed()) {
+      if (editorWin.isMinimized()) editorWin.restore();
+      editorWin.focus();
+      return { ok: true, url };
+    }
+    editorWin = new BrowserWindow({
+      width: 1440, height: 900, minWidth: 1024, minHeight: 640,
+      backgroundColor: "#101015",
+      title: "DuoFrame Studio — Editor " + VERSION,
+      autoHideMenuBar: true,
+      icon: path.join(__dirname, "..", "build", "icon.png"),
+      webPreferences: { contextIsolation: true, nodeIntegration: false },
+    });
+    editorWin.on("closed", () => { editorWin = null; });
+    editorWin.webContents.setWindowOpenHandler(({ url: u }) => {
+      if (u.startsWith("http://127.0.0.1:" + port)) return { action: "allow" };
+      if (/^https?:/.test(u)) shell.openExternal(u);
+      return { action: "deny" };
+    });
+    await editorWin.loadURL(url);
+    return { ok: true, url };
+  });
+  app.on("before-quit", () => {
+    try { if (editorProc) editorProc.kill(); } catch (e) {}
+    editorProc = null;
+  });
+}
+
 app.whenReady().then(() => {
   if (!gotLock) return;
   Menu.setApplicationMenu(null); // menus DuoFrame en espanol dentro de la app, sin File/Edit duplicado
   appDataDir();
   setupAiBridge();
+  setupEditorBridge();
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => {
     cb(["media", "mediaKeySystem", "fullscreen", "clipboard-sanitized-write"].includes(permission));
   });
