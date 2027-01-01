@@ -1,4 +1,4 @@
-/* DuoFrame Studio EXE 0.7.7: app empaquetada local (offline). Solo el celular usa duoframeapp.com para QR/WebRTC. Auto-update electron-updater GitHub Releases. */
+/* DuoFrame Studio EXE 0.9.8: app empaquetada local (offline). Solo el celular usa duoframeapp.com para QR/WebRTC. Auto-update electron-updater GitHub Releases. */
 const { app, BrowserWindow, shell, session, dialog, Menu, ipcMain } = require("electron");
 const path = require("path");
 const fs = require("fs");
@@ -45,6 +45,11 @@ function createWindow() {
       detail: desc || "", buttons: ["Reintentar", "Cerrar"],
     }).then((r) => (r.response === 0 ? win.loadFile(APP_FILE) : app.quit()));
   });
+  let reloads = 0;
+  win.webContents.on("render-process-gone", (_e, details) => {
+    if (details && details.reason === "clean-exit") return;
+    if (reloads < 2 && !win.isDestroyed()) { reloads++; win.loadFile(APP_FILE, { query: { v: VERSION } }); }
+  });
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\/duoframeapp\.com\//.test(url)) return { action: "allow" };
     if (/^https?:/.test(url)) shell.openExternal(url);
@@ -53,29 +58,44 @@ function createWindow() {
   return win;
 }
 
+function cmpVer(a, b) {
+  const x = String(a).split("."), y = String(b).split(".");
+  for (let i = 0; i < 3; i++) { const d = (+x[i] || 0) - (+y[i] || 0); if (d) return d; }
+  return 0;
+}
 function setupAutoUpdate(win) {
   if (!app.isPackaged) return;
   try {
     const { autoUpdater } = require("electron-updater");
-    // 0.9.7: todo en segundo plano, sin dialogos. Descarga sola y, cuando
-    // el renderer confirma que guardo proyecto+estado (y no esta grabando
-    // ni exportando), instala en silencio y reabre: solo parpadea la pantalla.
+    // 0.9.8: freno anti-ciclo. La app se abria y se cerraba sola porque
+    // quitAndInstall podia repetirse en cada arranque. Ahora: solo se
+    // instala una version MAYOR que la actual, una sola vez por arranque,
+    // y si ya se intento esa version y seguimos en la vieja, no se
+    // reintenta sola (queda para instalar a mano desde descargar).
     autoUpdater.autoDownload = true;
-    autoUpdater.autoInstallOnAppQuit = true;
-    let pendingVersion = null, ackTimer = null, retryTimer = null;
+    autoUpdater.autoInstallOnAppQuit = false; // nada de doble instalacion al salir
+    const attemptFile = path.join(app.getPath("userData"), "update-attempt.json");
+    let lastAttempt = null;
+    try { lastAttempt = JSON.parse(fs.readFileSync(attemptFile, "utf8")).version; } catch (e) {}
+    let pendingVersion = null, ackTimer = null, retryTimer = null, installing = false;
     const send = (ch, data) => { if (!win.isDestroyed()) win.webContents.send(ch, data); };
     function install() {
+      if (installing || !pendingVersion) return;
+      if (cmpVer(pendingVersion, VERSION) <= 0) return;
+      if (lastAttempt && cmpVer(lastAttempt, pendingVersion) >= 0) return;
+      installing = true;
       clearTimeout(ackTimer); clearTimeout(retryTimer);
-      autoUpdater.quitAndInstall(true, true); // silencioso + reabrir sola
+      try { fs.writeFileSync(attemptFile, JSON.stringify({ version: pendingVersion, at: Date.now() })); } catch (e) {}
+      autoUpdater.quitAndInstall(true, true); // silencioso + reabrir sola, una vez
     }
     function askRendererToSave() {
-      if (!pendingVersion) return;
+      if (!pendingVersion || installing) return;
       send("duoframe:before-update", pendingVersion);
       clearTimeout(ackTimer);
       ackTimer = setTimeout(install, 4000); // el autosave continuo ya guardo
     }
     ipcMain.on("duoframe:update-ack", (_e, res) => {
-      if (!pendingVersion) return;
+      if (!pendingVersion || installing) return;
       if (res && res.ok) install();
       else { // grabando/exportando: esperar y reintentar, nunca cortar
         clearTimeout(ackTimer); clearTimeout(retryTimer);
@@ -84,13 +104,18 @@ function setupAutoUpdate(win) {
     });
     autoUpdater.on("update-available", () => send("duoframe:update-status", "downloading"));
     autoUpdater.on("update-downloaded", (info) => {
+      if (!info || cmpVer(info.version, VERSION) <= 0) return; // misma version: no cerrar
+      if (lastAttempt && cmpVer(lastAttempt, info.version) >= 0) return; // ya se intento
       pendingVersion = info.version;
       send("duoframe:update-status", "downloaded");
       askRendererToSave();
     });
     autoUpdater.on("error", (e) => console.error("update", e && e.message));
-    autoUpdater.checkForUpdates().catch(() => {}); // al iniciar, en silencio
-    setInterval(() => autoUpdater.checkForUpdates().catch(() => {}), 60 * 60 * 1000);
+    // Revisar recien cuando la ventana ya cargo y esta estable, no al abrir.
+    win.webContents.once("did-finish-load", () => {
+      setTimeout(() => autoUpdater.checkForUpdates().catch(() => {}), 20000);
+    });
+    setInterval(() => { if (!installing) autoUpdater.checkForUpdates().catch(() => {}); }, 60 * 60 * 1000);
   } catch (e) {}
 }
 
