@@ -1,4 +1,4 @@
-/* DuoFrame Studio EXE 0.10.17: app empaquetada local (offline). Solo el celular usa duoframeapp.com para QR/WebRTC. Auto-update electron-updater GitHub Releases. */
+/* DuoFrame Studio EXE 0.10.18: app empaquetada local (offline). Solo el celular usa duoframeapp.com para QR/WebRTC. Auto-update electron-updater GitHub Releases. */
 const { app, BrowserWindow, shell, session, dialog, Menu, ipcMain, safeStorage } = require("electron");
 const path = require("path");
 const fs = require("fs");
@@ -70,7 +70,7 @@ function setupAutoUpdate(win) {
   if (!app.isPackaged) return;
   try {
     const { autoUpdater } = require("electron-updater");
-    // 0.10.17: freno anti-ciclo. La app se abria y se cerraba sola porque
+    // 0.10.18: freno anti-ciclo. La app se abria y se cerraba sola porque
     // quitAndInstall podia repetirse en cada arranque. Ahora: solo se
     // instala una version MAYOR que la actual, una sola vez por arranque,
     // y si ya se intento esa version y seguimos en la vieja, no se
@@ -123,7 +123,7 @@ function setupAutoUpdate(win) {
 }
 
 
-/* 0.10.17 IA Pro sin pantalla de llave: no hay forma de agregar una
+/* 0.10.18 IA Pro sin pantalla de llave: no hay forma de agregar una
    desde el programa. Las llamadas salen desde aqui con la llave ya
    guardada cifrada en la PC del dueno; para clientes vivira en el
    servidor. Sin voz IA de pago: solo texto e imagen. */
@@ -134,6 +134,58 @@ function aiReadKey() {
     if (!safeStorage.isEncryptionAvailable()) return "";
     return safeStorage.decryptString(buf);
   } catch (e) { return ""; }
+}
+/* 0.10.18: gpt-image-1 fue retirado por OpenAI (23-oct-2026) y
+   gpt-image-1.5 / gpt-image-1-mini el 1-dic-2026: pedirlos da
+   "The model ... does not exist". Modelo vigente de detalle para
+   editar la foto: gpt-image-2.6-sunburst. Respaldos en orden, solo
+   si el proveedor dice que el modelo no existe; cualquier otro
+   error (saldo, moderación, red) no reintenta ni gasta de más. */
+const IMAGE_MODELS = ["gpt-image-2.6-sunburst", "gpt-image-2.6-flare",
+  "gpt-image-2.5-sunburst", "gpt-image-2.5-flare", "gpt-image-2"];
+const RETIRED_IMAGE_MODELS = ["gpt-image-1", "gpt-image-1.5",
+  "gpt-image-1-mini", "chatgpt-image-latest", "dall-e-2", "dall-e-3"];
+function imageModelsFor(cfg, base) {
+  const saved = String((cfg && cfg.imageModel) || "").trim();
+  const isOpenAI = /api\.openai\.com/i.test(String(base || ""));
+  if (saved && !RETIRED_IMAGE_MODELS.includes(saved) &&
+      (!isOpenAI || IMAGE_MODELS.includes(saved)))
+    return [saved, ...IMAGE_MODELS.filter((m) => m !== saved)];
+  return IMAGE_MODELS.slice();
+}
+function isModelMissing(status, j) {
+  const err = (j && j.error) || {};
+  const msg = String(err.message || "");
+  return (status === 400 || status === 404) &&
+    (err.code === "model_not_found" || err.type === "model_not_found" ||
+     /model[^.]*?(does not exist|not found|unknown|unsupported|unavailable)/i.test(msg) ||
+     /does not exist/i.test(msg));
+}
+function friendlyAiError(e, kind) {
+  const msg = String((e && e.message) || e || "").trim();
+  if (/model[^.]*?(does not exist|not found)|model_not_found/i.test(msg))
+    return "La IA de imagen cambió de modelo y no respondió en este momento. " +
+      "No se descontaron créditos. Actualiza DuoFrame y prueba de nuevo; " +
+      "mientras, puedes usar Miniatura local gratis.";
+  if (/insufficient_quota|quota|billing|balance|saldo|payment/i.test(msg))
+    return "La IA Pro no tiene saldo o llegó a su límite de gasto. " +
+      "No se descontaron créditos. La IA local sigue gratis en tu PC.";
+  if (/rate limit|too many requests|429/i.test(msg))
+    return "La IA Pro está recibiendo muchas peticiones. Espera un minuto y " +
+      "prueba de nuevo. No se descontaron créditos.";
+  if (/moderation|safety|content policy|blocked|rejected/i.test(msg))
+    return "La IA no aceptó esa descripción o foto. Prueba con otras palabras " +
+      "o otra imagen. No se descontaron créditos.";
+  if (/invalid api key|unauthorized|authentication|401/i.test(msg))
+    return "La IA Pro todavía no está activada en este equipo. " +
+      "No se descontaron créditos. La IA local sigue gratis en tu PC.";
+  if (/fetch|network|ECONN|ENOTFOUND|timed out|timeout/i.test(msg))
+    return "No pude conectar con la IA Pro. Revisa tu internet y prueba de " +
+      "nuevo. No se descontaron créditos.";
+  if (kind === "image")
+    return "No pude crear la miniatura con IA Pro en este momento. " +
+      "No se descontaron créditos. Prueba de nuevo o usa Miniatura local gratis.";
+  return msg || "La IA Pro no respondió. No se descontaron créditos.";
 }
 function setupAiBridge() {
   ipcMain.handle("duoframe:ai-request", async (_e, req) => {
@@ -151,45 +203,63 @@ function setupAiBridge() {
           max_tokens: Math.max(800, Math.min(8000, payload.maxTokens || 3000)),
           response_format: { type: "json_object" } }) });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error((j.error && j.error.message) || ("Proveedor respondio " + r.status));
+      if (!r.ok) throw new Error(friendlyAiError(
+        new Error((j.error && j.error.message) || ("Proveedor respondio " + r.status)), kind));
       return { text: (j.choices && j.choices[0] && j.choices[0].message.content) || "" };
     }
     if (kind === "image") {
-      let r;
-      if (payload.image && payload.image.base64) {
-        // 0.10.17: trabajar sobre la foto adjunta (edicion, no desde cero)
-        const mime = /^image\/(png|jpeg|webp)$/.test(payload.image.mime || "")
-          ? payload.image.mime : "image/png";
-        const b64 = String(payload.image.base64);
-        if (b64.length > 16000000) throw new Error("La foto adjunta es demasiado grande. Adjunta una mas ligera.");
-        const ext = mime === "image/jpeg" ? "jpg" : mime.split("/")[1];
-        const fd = new FormData();
-        fd.append("model", cfg.imageModel || "gpt-image-1");
-        fd.append("prompt", String(payload.prompt || "").slice(0, 2000));
-        fd.append("size", payload.size || "1536x1024");
-        fd.append("quality", "medium"); fd.append("n", "1");
-        fd.append("image", new Blob([Buffer.from(b64, "base64")], { type: mime }), "foto." + ext);
-        r = await fetch(base + "/images/edits", { method: "POST",
-          headers: { Authorization: headers.Authorization }, body: fd });
-      } else {
-        r = await fetch(base + "/images/generations", { method: "POST", headers,
-          body: JSON.stringify({ model: cfg.imageModel || "gpt-image-1",
-            prompt: String(payload.prompt || "").slice(0, 2000),
-            size: payload.size || "1536x1024", quality: "medium", n: 1 }) });
+      const models = imageModelsFor(cfg, base);
+      let lastErr = null;
+      for (let mi = 0; mi < models.length; mi++) {
+        const model = models[mi];
+        let r;
+        try {
+          if (payload.image && payload.image.base64) {
+            // Trabajar sobre la foto adjunta (edición, no desde cero)
+            const mime = /^image\/(png|jpeg|webp)$/.test(payload.image.mime || "")
+              ? payload.image.mime : "image/png";
+            const b64 = String(payload.image.base64);
+            if (b64.length > 16000000)
+              throw new Error("La foto adjunta es demasiado grande. Adjunta una mas ligera. No se descontaron créditos.");
+            const ext = mime === "image/jpeg" ? "jpg" : mime.split("/")[1];
+            const fd = new FormData();
+            fd.append("model", model);
+            fd.append("prompt", String(payload.prompt || "").slice(0, 2000));
+            fd.append("size", payload.size || "1536x1024");
+            fd.append("quality", "medium"); fd.append("n", "1");
+            fd.append("image", new Blob([Buffer.from(b64, "base64")], { type: mime }), "foto." + ext);
+            r = await fetch(base + "/images/edits", { method: "POST",
+              headers: { Authorization: headers.Authorization }, body: fd });
+          } else {
+            r = await fetch(base + "/images/generations", { method: "POST", headers,
+              body: JSON.stringify({ model,
+                prompt: String(payload.prompt || "").slice(0, 2000),
+                size: payload.size || "1536x1024", quality: "medium", n: 1 }) });
+          }
+        } catch (e) {
+          if (/demasiado grande/.test(e.message)) throw e;
+          throw new Error(friendlyAiError(e, kind));
+        }
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          lastErr = new Error((j.error && j.error.message) ||
+            ("Proveedor respondio " + r.status));
+          if (isModelMissing(r.status, j) && mi < models.length - 1) continue;
+          throw new Error(friendlyAiError(lastErr, kind));
+        }
+        const item = (j.data && j.data[0]) || {};
+        if (item.b64_json) return { base64: item.b64_json, mime: "image/png", model };
+        if (item.url) return { url: item.url, model };
+        throw new Error("La IA no entregó imagen. No se descontaron créditos.");
       }
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error((j.error && j.error.message) || ("Proveedor respondio " + r.status));
-      const item = (j.data && j.data[0]) || {};
-      if (item.b64_json) return { base64: item.b64_json, mime: "image/png" };
-      if (item.url) return { url: item.url };
-      throw new Error("El proveedor no entrego imagen.");
+      throw new Error(friendlyAiError(lastErr, kind));
     }
     throw new Error("Tipo de IA no valido.");
   });
 }
 
 
-/* 0.10.17 Editor nuevo (fork OpenCut MIT) dentro del EXE: va como
+/* 0.10.18 Editor nuevo (fork OpenCut MIT) dentro del EXE: va como
    extraResources en resources/editor, fuera del asar. Al tocar Editor
    se levanta su servidor local solo en 127.0.0.1 (nada sale a internet)
    y se abre en su ventana. Primero exportar el crudo en Grabar. */
