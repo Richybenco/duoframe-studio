@@ -1,7 +1,7 @@
 {
   "name": "duoframe-studio",
-  "version": "0.7.6",
-  "description": "DuoFrame Studio \u2014 Una toma. Dos formatos. Listo para publicar.",
+  "version": "0.7.7",
+  "description": "DuoFrame Studio — Una toma. Dos formatos. Listo para publicar.",
   "author": "DuoFrame Studio",
   "license": "UNLICENSED",
   "main": "src/main.js",
@@ -53,11 +53,16 @@
     "nsis": {
       "oneClick": false,
       "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
+      "allowToChangeInstallationDirectory": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "DuoFrame Studio",
-      "artifactName": "DuoFrame-Studio-Setup-${version}.exe"
+      "artifactName": "DuoFrame-Studio-Setup-${version}.exe",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "include": "build/installer.nsh",
+      "uninstallDisplayName": "DuoFrame Studio ${version}",
+      "menuCategory": true
     },
     "mac": {
       "target": [
