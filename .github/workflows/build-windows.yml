@@ -12,7 +12,7 @@ on:
         description: "Etiqueta de la versión"
         required: true
         type: string
-        default: "v0.7.6"
+        default: "v0.7.7"
   push:
     tags:
       - "v*"
@@ -38,18 +38,17 @@ jobs:
         working-directory: instalador
         run: npm install
 
-      - name: Crear instalador DuoFrame-Studio-Setup-0.7.6.exe
+      - name: Crear instalador DuoFrame-Studio-Setup-0.7.7.exe
         working-directory: instalador
-        run: npm run dist -- --publish never
+        run: npm run dist
         env:
           # Sin certificado de firma por ahora: no buscar firma en CI.
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Verificar instalador generado
         shell: pwsh
         run: |
-          $exe = "instalador/dist/DuoFrame-Studio-Setup-0.7.6.exe"
+          $exe = "instalador/dist/DuoFrame-Studio-Setup-0.7.7.exe"
           if (-not (Test-Path $exe)) {
             Write-Host "Archivos generados:"
             Get-ChildItem -Recurse instalador/dist | Select-Object FullName
@@ -60,9 +59,9 @@ jobs:
       - name: Subir instalador como artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DuoFrame-Studio-Windows-0.7.6
+          name: DuoFrame-Studio-Windows-0.7.7
           path: |
-            instalador/dist/DuoFrame-Studio-Setup-0.7.6.exe
+            instalador/dist/DuoFrame-Studio-Setup-0.7.7.exe
             instalador/dist/latest.yml
             instalador/dist/*.blockmap
           if-no-files-found: error
@@ -76,13 +75,13 @@ jobs:
           body: |
             ## DuoFrame Studio para Windows
 
-            Descarga **DuoFrame-Studio-Setup-0.7.6.exe**, ábrelo y sigue el asistente de instalación, como cualquier programa.
+            Descarga **DuoFrame-Studio-Setup-0.7.7.exe**, ábrelo y sigue el asistente de instalación, como cualquier programa.
 
             Se instala en su carpeta, crea acceso directo en el escritorio y en el menú Inicio, y se actualiza automáticamente al iniciar. No necesitas desinstalar para actualizar.
 
             > Windows puede mostrar “Windows protegió tu PC” porque el instalador aún no tiene firma digital. Pulsa **Más información → Ejecutar de todas formas**.
           files: |
-            instalador/dist/DuoFrame-Studio-Setup-0.7.6.exe
+            instalador/dist/DuoFrame-Studio-Setup-0.7.7.exe
             instalador/dist/latest.yml
             instalador/dist/*.blockmap
           fail_on_unmatched_files: true
