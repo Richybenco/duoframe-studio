@@ -63,21 +63,53 @@ function rmrf(p) {
  * Por eso NO se usa cpSync: se copia a mano con lstat/realpath, cada
  * junction/symlink se resuelve a su destino real y se copian archivos
  * reales. Al borrar nunca se sigue un enlace (rmSync recursive sobre una
- * junction puede tocar el destino). Rutas largas con prefijo \\?\ y
- * reintentos ante EPERM/EBUSY transitorios (antivirus/índice de Windows).
+ * junction puede tocar el destino). El prefijo \\?\ solo va en rutas
+ * >=240 y nunca a realpathSync: con prefijo Node hace lstat 'D:' y da
+ * EISDIR (run 55). Reintentos ante EPERM/EBUSY transitorios (antivirus/índice de Windows).
  * Los archivos copiados quedan escribibles: el caché de Bun puede traer
  * solo-lectura y eso rompe sobrescrituras y limpiezas posteriores. */
-function winLong(p) {
-  if (process.platform !== "win32") return p;
-  const abs = path.resolve(p);
-  if (abs.startsWith("\\\\?\\")) return abs;
-  if (abs.startsWith("\\\\")) return "\\\\?\\UNC\\" + abs.slice(2);
-  return "\\\\?\\" + abs;
-}
 function stripWinLong(p) {
   if (p.startsWith("\\\\?\\UNC\\")) return "\\\\" + p.slice(8);
   if (p.startsWith("\\\\?\\")) return p.slice(4);
   return p;
+}
+/* Prefijo \\?\ SOLO para rutas que de verdad pasan el límite clásico de
+ * Windows (~260). Node/libuv ya maneja rutas normales y largas moderadas
+ * sin prefijo, y hay APIs de Node que se rompen con él: realpathSync
+ * parte la ruta por separadores y termina en lstat 'D:' con EISDIR
+ * (run 55). Por eso el prefijo nunca va a realpath/lstat si se puede
+ * evitar, y toda ruta que entra se normaliza quitándoselo. */
+function winLong(p, platform = process.platform) {
+  if (platform !== "win32") return p;
+  const abs = path.win32.resolve(stripWinLong(p));
+  if (abs.length < 240) return abs;
+  if (abs.startsWith("\\\\")) return "\\\\?\\UNC\\" + abs.slice(2);
+  return "\\\\?\\" + abs;
+}
+/* realpath sin prefijo \\?\ jamás: con prefijo, Node hace lstat 'D:' y
+ * lanza EISDIR (run 55). Si la ruta es tan larga que realpath plano
+ * falla, se resuelve el enlace a mano con readlink y, para carpetas
+ * reales, la ruta absoluta normalizada basta como identidad. */
+function realpathSafe(p) {
+  const plain = stripWinLong(p);
+  try { return stripWinLong(fs.realpathSync(plain)); }
+  catch (e) {
+    const st = lstatOrNull(plain);
+    if (st && st.isSymbolicLink()) {
+      const target = stripWinLong(fs.readlinkSync(winLong(plain)));
+      return realpathSafe(path.resolve(path.dirname(plain), target));
+    }
+    if (e.code === "ENAMETOOLONG" && st) return path.resolve(plain);
+    throw e;
+  }
+}
+function readdirSafe(p) {
+  const plain = stripWinLong(p);
+  try { return fs.readdirSync(plain); }
+  catch (e) {
+    if (e.code === "ENAMETOOLONG") return fs.readdirSync(winLong(plain));
+    throw e;
+  }
 }
 function sleepSync(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
@@ -94,8 +126,16 @@ function withRetry(label, fn) {
   throw new Error(`${label}: ${last.code || ""} ${last.message}`);
 }
 function lstatOrNull(p) {
-  try { return fs.lstatSync(winLong(p)); }
-  catch (e) { if (e.code === "ENOENT") return null; throw e; }
+  const plain = stripWinLong(p);
+  try { return fs.lstatSync(plain); }
+  catch (e) {
+    if (e.code === "ENOENT") return null;
+    if (e.code === "ENAMETOOLONG") {
+      try { return fs.lstatSync(winLong(plain)); }
+      catch (e2) { if (e2.code === "ENOENT") return null; throw e2; }
+    }
+    throw e;
+  }
 }
 function removePath(p) {
   const st = lstatOrNull(p);
@@ -112,7 +152,7 @@ function removePath(p) {
     });
     return;
   }
-  for (const name of fs.readdirSync(winLong(p)))
+  for (const name of readdirSafe(p))
     removePath(path.join(p, name));
   withRetry(`quitar carpeta ${p}`, () => {
     try { fs.rmdirSync(winLong(p)); }
@@ -131,7 +171,7 @@ function robustCopy(src, dest, opts = {}) {
     if (!st) throw new Error(`No existe para copiar: ${srcPath}`);
     if (st.isSymbolicLink()) {
       let target;
-      try { target = stripWinLong(fs.realpathSync(winLong(srcPath))); }
+      try { target = realpathSafe(srcPath); }
       catch (e) {
         throw new Error(`Enlace roto sin destino real: ${srcPath} (${e.code || e.message})`);
       }
@@ -139,12 +179,12 @@ function robustCopy(src, dest, opts = {}) {
       return;
     }
     if (st.isDirectory()) {
-      const real = stripWinLong(fs.realpathSync(winLong(srcPath)));
+      const real = realpathSafe(srcPath);
       withRetry(`crear ${destPath}`,
         () => fs.mkdirSync(winLong(destPath), { recursive: true }));
       if (ancestors.has(real)) return; // ciclo de junctions: carpeta vacía
       const next = new Set(ancestors); next.add(real);
-      for (const name of fs.readdirSync(winLong(srcPath)))
+      for (const name of readdirSafe(srcPath))
         copy(path.join(srcPath, name), path.join(destPath, name), next);
       return;
     }
@@ -165,14 +205,14 @@ function robustCopy(src, dest, opts = {}) {
  * un EPERM de stat sin contexto. */
 function materializeSymlinks(dir) {
   let found = 0;
-  for (const name of fs.readdirSync(winLong(dir))) {
+  for (const name of readdirSafe(dir)) {
     const p = path.join(dir, name);
     const st = lstatOrNull(p);
     if (!st) continue;
     if (st.isSymbolicLink()) {
       found++;
       let target;
-      try { target = stripWinLong(fs.realpathSync(winLong(p))); }
+      try { target = realpathSafe(p); }
       catch (e) {
         throw new Error(`Enlace roto en el editor armado: ${p} (${e.code || e.message})`);
       }
@@ -198,16 +238,16 @@ function hoistBunStore(bunStore, outNodeModules) {
     robustCopy(src, dest);
     hoisted++;
   };
-  for (const entryName of fs.readdirSync(winLong(bunStore))) {
+  for (const entryName of readdirSafe(bunStore)) {
     const inner = path.join(bunStore, entryName, "node_modules");
     const innerSt = lstatOrNull(inner);
     if (!innerSt || (!innerSt.isDirectory() && !innerSt.isSymbolicLink())) continue;
-    for (const pkgName of fs.readdirSync(winLong(inner))) {
+    for (const pkgName of readdirSafe(inner)) {
       const src = path.join(inner, pkgName);
       if (pkgName.startsWith("@")) {
         const scopeSt = lstatOrNull(src);
         if (!scopeSt || (!scopeSt.isDirectory() && !scopeSt.isSymbolicLink())) continue;
-        for (const subName of fs.readdirSync(winLong(src)))
+        for (const subName of readdirSafe(src))
           copyPkg(path.join(src, subName), path.join(outNodeModules, pkgName, subName));
       } else {
         copyPkg(src, path.join(outNodeModules, pkgName));
@@ -218,7 +258,7 @@ function hoistBunStore(bunStore, outNodeModules) {
 }
 function countSymlinks(dir) {
   let n = 0;
-  for (const name of fs.readdirSync(winLong(dir))) {
+  for (const name of readdirSafe(dir)) {
     const p = path.join(dir, name);
     const st = lstatOrNull(p);
     if (!st) continue;
@@ -229,7 +269,7 @@ function countSymlinks(dir) {
 }
 function countFiles(dir) {
   let n = 0, bytes = 0;
-  for (const name of fs.readdirSync(winLong(dir))) {
+  for (const name of readdirSafe(dir)) {
     const p = path.join(dir, name);
     const st = lstatOrNull(p); // lstat: nunca stat sobre junction
     if (!st || st.isSymbolicLink()) continue;
@@ -272,7 +312,24 @@ function selfTest() {
     const links = materializeSymlinks(out);
     const left = countSymlinks(out);
     const read = (p) => fs.readFileSync(path.join(out, p), "utf8");
-    const checks = [
+    // Rutas Windows (run 55): el prefijo \\?\ en realpathSync hacía que
+    // Node partiera la ruta y lanzara EISDIR lstat 'D:'. Estas pruebas
+    // corren en cualquier plataforma: winLong acepta plataforma simulada
+    // y realpathSafe/lstatOrNull deben quitar el prefijo antes de Node.
+    const longWin = "D:\\a\\duoframe-studio\\duoframe-studio\\editor-opencut\\.ci-build\\apps\\web\\.next\\standalone\\node_modules\\.bun\\next@16.1.3+21ccd8898788a04d\\node_modules\\react\\dist\\compiled\\next-server\\app-page-turbo.runtime.prod.js" + "\\" + "x".repeat(60);
+    const longUnc = "\\\\servidor\\compartido\\" + "carpeta\\".repeat(30) + "archivo.js";
+    const winChecks = [
+      ["winLong ruta corta sin prefijo", winLong("D:\\a\\b", "win32") === "D:\\a\\b"],
+      ["winLong quita prefijo en ruta corta", winLong("\\\\?\\D:\\a\\b", "win32") === "D:\\a\\b"],
+      ["winLong ruta larga con prefijo", winLong(longWin, "win32") === "\\\\?\\" + longWin],
+      ["winLong UNC larga con prefijo UNC", winLong(longUnc, "win32") === "\\\\?\\UNC\\servidor\\compartido\\" + "carpeta\\".repeat(30) + "archivo.js"],
+      ["stripWinLong disco", stripWinLong("\\\\?\\D:\\a\\b") === "D:\\a\\b"],
+      ["stripWinLong UNC", stripWinLong("\\\\?\\UNC\\servidor\\share\\x") === "\\\\servidor\\share\\x"],
+      ["realpathSafe quita prefijo (sin EISDIR D:)", realpathSafe("\\\\?\\" + reactDir) === stripWinLong(fs.realpathSync(reactDir))],
+      ["lstatOrNull quita prefijo", !!lstatOrNull("\\\\?\\" + standalone)],
+      ["readdirSafe quita prefijo", readdirSafe("\\\\?\\" + standalone).includes("node_modules")],
+    ];
+    const checks = [...winChecks,
       ["react materializado real", read("node_modules/react/index.js").includes("react")],
       ["next materializado real", read("node_modules/next/dist/server.js").includes("next")],
       ["styled-jsx subido por hoist", read("node_modules/styled-jsx/index.js").includes("styled")],
