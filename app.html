@@ -21320,5 +21320,144 @@ window.__duo96={locked:true,code:code,version:VERSION,lock:lock,
 })();
 </script>
 
+<style id="duo97css">
+/* DuoFrame 0.9.7 — restaura los menús bonitos de arriba y Grabar limpio.
+   La 0.9.3 quitó el botón Menú y ocultó sus menús; en la captura de Richy
+   (0.9.4) además no se veía la barra superior y Grabar salió con cajas
+   blancas y el fundido de vuelta. Aquí se restaura todo sin perder los
+   arreglos 0.9.1–0.9.6. */
+/* Barra superior siempre visible en el estudio (no en celular/invitado/OBS) */
+body:not(.duo72Phone):not(.duo96GuestLocked) #duo55Bar{
+ display:flex!important;visibility:visible!important;opacity:1!important;
+ position:sticky!important;top:0!important;z-index:12000!important;
+ align-items:center!important;gap:6px!important;padding:6px 12px!important;
+ background:#0d0d14!important;border-bottom:1px solid #262637!important;
+ color:#f2f0fa!important;min-height:44px;box-sizing:border-box}
+#duo55Bar .brand{font-size:16px!important;font-weight:900!important;white-space:nowrap;margin-right:4px}
+#duo55Bar .brand span{color:#2ee6a8!important}
+#duo55Bar .brand small{color:#9a94b8!important;font-size:11px!important}
+#duo55Bar button{background:#171722!important;border:1px solid #262637!important;
+ color:#d8d8e6!important;border-radius:9px!important;padding:7px 12px!important;
+ font:700 13px system-ui!important;cursor:pointer;white-space:nowrap}
+#duo55Bar button:hover{background:#1f1f30!important;color:#fff!important}
+#duo55Bar .tabs{display:flex!important;gap:3px;margin:0 6px;background:#101018;
+ border:1px solid #262637;border-radius:11px;padding:3px}
+#duo55Bar .tabs button{border-color:transparent!important;background:transparent!important}
+#duo55Bar button.on,#duo55Bar .tabs button.on{background:#2a2145!important;color:#fff!important;
+ border-color:#9272ff!important;box-shadow:inset 0 -2px 0 #9272ff}
+#duo55Bar .sp{flex:1}
+#duo55Bar .save,#duo55Save{background:#2ee6a8!important;color:#052015!important;
+ font-weight:900!important;border-color:#2ee6a8!important}
+#d71WifiBtn{background:#a990ff!important;color:#1d1440!important;font-weight:800!important;border:0!important}
+/* Menú de vuelta (la 0.9.3 lo borró y lo ocultó con CSS) */
+#duo59MenuBtn{display:block!important}
+.duo59Menu{display:block!important;background:#171722!important;border:1px solid #33334a!important;
+ border-radius:12px!important;box-shadow:0 18px 44px #000a!important;color:#f2f0fa!important}
+.duo59Menu button{color:#e9e4fb!important}
+.duo59Menu button:hover{background:#2a2145!important}
+/* Grabar: nada de cajas blancas — todo oscuro como el resto */
+[data-rec-pane] button,[data-rec-pane] select,[data-rec-pane] input[type=text],
+.recDetails button,.recDetails select,#studioView .acc button{
+ background:#171722!important;color:#e9e4fb!important;border:1px solid #33334a!important;
+ border-radius:10px!important}
+[data-rec-pane] button:hover,.recDetails button:hover{background:#1f1f30!important;color:#fff!important}
+[data-rec-pane] button.on,[data-rec-pane] button.active,.recDetails button.on{
+ background:#2a2145!important;color:#fff!important;border-color:#9272ff!important}
+[data-rec-pane] .lensBtn{background:#171722!important;color:#e9e4fb!important}
+/* Fundido al grabar: fuera otra vez, con sus cajas */
+[data-rec-fade],.v37FadeHead{display:none!important}
+/* QR y cámaras primero en el panel Cámara */
+[data-rec-pane="camara"] #acc-conecta,[data-rec-pane="camara"] #acc-camara{
+ display:block!important;visibility:visible!important;opacity:1!important}
+[data-rec-pane="camara"] #qr{display:flex!important;visibility:visible!important;opacity:1!important;
+ justify-content:center;background:#fff;border-radius:14px;padding:10px;margin:8px auto;width:max-content}
+</style>
+<script>
+/* DuoFrame 0.9.7 — menús de arriba restaurados + Grabar limpio.
+   - Barra superior bonita siempre: DuoFrame 0.9.7 · ⌂ Inicio · Menú ⌄ ·
+     Grabar/Podcast/Editor · Guardar video · WiFi/QR · OBS.
+   - El botón Menú vuelve y abre los menús de siempre (Archivo, Editar,
+     Diseño, Más, Ayuda, Cuenta, Configuración, Atajos, Inicio, Salir);
+     la 0.9.3 lo borraba en cada tick, por eso aquí se repone si falta.
+   - Grabar: QR primero, cámaras/lentes enseguida, sin fundido y sin
+     cajas blancas. Se conservan micrófono IA, códigos por rol e
+     invitado bloqueado de las versiones anteriores. */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const VERSION="0.9.7";
+const p=new URLSearchParams(location.search);
+const special=["cam","guest","receive","recibir","monitor","obs"].some(k=>!!p.get(k));
+
+function setText(el,t){if(el&&el.textContent!==t)el.textContent=t;}
+function fixVersion(){
+ if(document.title!=="DuoFrame Studio "+VERSION)
+  document.title="DuoFrame Studio "+VERSION;
+ document.querySelectorAll(".ver,#duo55Bar .brand small").forEach(e=>setText(e,VERSION));
+ document.querySelectorAll(".duo60Ver").forEach(e=>setText(e,"Studio · "+VERSION));
+ document.querySelectorAll(".d71Account small").forEach(e=>setText(e,"DuoFrame Studio "+VERSION));
+ window.DUOFRAME_VERSION=VERSION;
+}
+/* La barra de arriba, completa y en orden, como la teníamos */
+function restoreBar(){
+ if(special)return;
+ const bar=$("duo55Bar");if(!bar)return;
+ bar.style.display="flex";bar.classList.remove("hide");
+ /* ⌂ Inicio */
+ let home=$("duo60HomeBtn");
+ if(!home){home=document.createElement("button");home.id="duo60HomeBtn";
+  home.textContent="⌂ Inicio";home.title="Volver a la página de inicio";
+  home.onclick=()=>{const b=document.querySelector('[data-home="inicio"]');
+   const h=$("duo60Home");if(h)h.classList.remove("hide");
+   if(b)b.click();};}
+ /* Menú ⌄ de vuelta, abriendo los menús de siempre */
+ let menu=$("duo59MenuBtn");
+ if(!menu){menu=document.createElement("button");menu.id="duo59MenuBtn";
+  menu.textContent="Menú ⌄";menu.title="Archivo, Editar, Diseño, Más, Ayuda…";
+  menu.onclick=e=>{e.stopPropagation();
+   if(window.__duo59&&__duo59.openTop)__duo59.openTop(menu);};}
+ const brand=bar.querySelector(".brand");
+ const tabs=bar.querySelector(".tabs");
+ if(brand&&home.parentNode!==bar)brand.after(home);
+ if(home.parentNode===bar&&menu.parentNode!==bar)home.after(menu);
+ if(tabs&&menu.nextElementSibling!==tabs)bar.insertBefore(menu,tabs);
+ /* Guardar video · WiFi/QR · OBS a la derecha, en ese orden */
+ const save=$("duo55Save"),wifi=$("d71WifiBtn");
+ const obs=bar.querySelector('[id*="Obs"],[id*="OBS"]')||
+  [...bar.querySelectorAll("button")].find(b=>/OBS/.test(b.textContent));
+ [save,wifi,obs].forEach(b=>{if(b&&b.parentNode===bar)bar.appendChild(b);});
+}
+/* Grabar limpio: QR primero, cámaras/lentes, sin fundido */
+function cleanGrabar(){
+ const pane=document.querySelector('[data-rec-pane="camara"]');
+ if(pane){
+  const conecta=$("acc-conecta"),camara=$("acc-camara");
+  if(conecta&&conecta.parentNode!==pane)pane.prepend(conecta);
+  if(camara&&conecta&&camara.previousElementSibling!==conecta)
+   pane.insertBefore(camara,conecta.nextSibling);
+  [conecta,camara].forEach(d=>{if(d){d.open=true;d.classList.remove("hide");
+   d.style.display="block";}});
+  const qr=$("qr");
+  if(qr){qr.classList.remove("hide");qr.style.display="flex";}
+ }
+ document.querySelectorAll("[data-rec-fade],.v37FadeHead").forEach(e=>e.remove());
+ document.querySelectorAll(".recSideHead").forEach(h=>{
+  if(h.textContent.trim()==="Fundido al grabar")h.remove();});
+ ["recFadeIn","recFadeOut"].forEach(id=>{const el=$(id);
+  if(el){el.value="0";if(el.type!=="hidden")el.type="hidden";}});
+ /* Aviso de archivo local: en el programa instalado no va */
+ document.querySelectorAll("#status,.status").forEach(s=>{
+  if(/archivo local/.test(s.textContent)&&window.duoFrameDesktop)
+   s.textContent="";});
+}
+function install(){fixVersion();restoreBar();cleanGrabar();}
+install();
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install);
+[300,900,1800].forEach(ms=>setTimeout(install,ms));
+setInterval(()=>{fixVersion();restoreBar();},900);
+window.__duo97={version:VERSION,restoreBar,cleanGrabar};
+})();
+</script>
+
 </body>
 </html>
