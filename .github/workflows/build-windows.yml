@@ -12,7 +12,7 @@ on:
         description: "Etiqueta de la versión"
         required: true
         type: string
-        default: "v0.10.15"
+        default: "v0.10.17"
   push:
     tags:
       - "v*"
@@ -24,6 +24,7 @@ jobs:
   build-windows:
     name: Instalador Windows NSIS
     runs-on: windows-latest
+    timeout-minutes: 40
 
     steps:
       - name: Descargar código
@@ -34,13 +35,38 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Instalar Bun (para compilar el editor)
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+
+      # El editor nuevo (fork OpenCut Classic, MIT) NO vive compilado en el
+      # repo: solo el parche DuoFrame. Aquí se descarga el upstream en un
+      # commit fijo, se aplica el parche, se compila y se arma
+      # instalador/editor. El script falla si el editor no arranca.
+      - name: Construir editor nuevo (OpenCut MIT + parche DuoFrame)
+        run: node .github/scripts/build-editor.mjs
+
+      - name: Verificar editor nuevo incluido
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "instalador/editor/apps/web/server.js")) {
+            throw "Falta instalador/editor (editor nuevo). Sin el, el EXE no debe publicarse."
+          }
+          if (-not (Test-Path "instalador/editor/apps/web/.next/static")) {
+            throw "Faltan los archivos estaticos del editor nuevo."
+          }
+          if (-not (Test-Path "instalador/editor/LICENSE-OPENCUT-MIT")) {
+            throw "Falta la licencia MIT del editor dentro del instalador."
+          }
+
       - name: Instalar dependencias
         working-directory: instalador
         run: npm install
 
-      - name: Crear instalador DuoFrame-Studio-Setup-0.10.15.exe
+      - name: Crear instalador DuoFrame-Studio-Setup-0.10.17.exe
         working-directory: instalador
-        run: npm run dist -- --publish never
+        run: npm run dist
         env:
           # Sin certificado de firma por ahora: no buscar firma en CI.
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
@@ -48,7 +74,7 @@ jobs:
       - name: Verificar instalador generado
         shell: pwsh
         run: |
-          $exe = "instalador/dist/DuoFrame-Studio-Setup-0.10.15.exe"
+          $exe = "instalador/dist/DuoFrame-Studio-Setup-0.10.17.exe"
           if (-not (Test-Path $exe)) {
             Write-Host "Archivos generados:"
             Get-ChildItem -Recurse instalador/dist | Select-Object FullName
@@ -59,9 +85,9 @@ jobs:
       - name: Subir instalador como artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DuoFrame-Studio-Windows-0.10.15
+          name: DuoFrame-Studio-Windows-0.10.17
           path: |
-            instalador/dist/DuoFrame-Studio-Setup-0.10.15.exe
+            instalador/dist/DuoFrame-Studio-Setup-0.10.17.exe
             instalador/dist/latest.yml
             instalador/dist/*.blockmap
           if-no-files-found: error
@@ -75,13 +101,13 @@ jobs:
           body: |
             ## DuoFrame Studio para Windows
 
-            Descarga **DuoFrame-Studio-Setup-0.10.15.exe**, ábrelo y sigue el asistente de instalación, como cualquier programa.
+            Descarga **DuoFrame-Studio-Setup-0.10.17.exe**, ábrelo y sigue el asistente de instalación, como cualquier programa.
 
             Se instala en su carpeta, crea acceso directo en el escritorio y en el menú Inicio, y se actualiza automáticamente al iniciar. No necesitas desinstalar para actualizar.
 
             > Windows puede mostrar “Windows protegió tu PC” porque el instalador aún no tiene firma digital. Pulsa **Más información → Ejecutar de todas formas**.
           files: |
-            instalador/dist/DuoFrame-Studio-Setup-0.10.15.exe
+            instalador/dist/DuoFrame-Studio-Setup-0.10.17.exe
             instalador/dist/latest.yml
             instalador/dist/*.blockmap
           fail_on_unmatched_files: true
