@@ -1,7 +1,7 @@
 {
   "name": "duoframe-studio",
-  "version": "0.10.15",
-  "description": "DuoFrame Studio \u2014 Una toma. Dos formatos. Listo para publicar.",
+  "version": "0.10.17",
+  "description": "DuoFrame Studio — Una toma. Dos formatos. Listo para publicar.",
   "author": "DuoFrame Studio",
   "license": "UNLICENSED",
   "main": "src/main.js",
@@ -71,6 +71,12 @@
       "category": "public.app-category.video",
       "icon": "build/icon.png"
     },
-    "asar": true
+    "asar": true,
+    "extraResources": [
+      {
+        "from": "editor",
+        "to": "editor"
+      }
+    ]
   }
 }
