@@ -4,8 +4,8 @@ const arg = (process.argv || []).find((a) => a.startsWith("--duoframe-version=")
 contextBridge.exposeInMainWorld("duoFrameDesktop", {
   instalado: true,
   plataforma: process.platform,
-  version: arg ? arg.split("=")[1] : "0.8.6",
-  // 0.8.6: el main avisa antes de instalar; el renderer guarda todo y
+  version: arg ? arg.split("=")[1] : "0.8.7",
+  // 0.8.7: el main avisa antes de instalar; el renderer guarda todo y
   // responde ok (o busy si graba/exporta y la actualizacion espera).
   onBeforeUpdate: (handler) => {
     ipcRenderer.on("duoframe:before-update", async (_e, version) => {
