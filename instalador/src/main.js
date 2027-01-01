@@ -1,5 +1,5 @@
-/* DuoFrame Studio EXE 0.10.3: app empaquetada local (offline). Solo el celular usa duoframeapp.com para QR/WebRTC. Auto-update electron-updater GitHub Releases. */
-const { app, BrowserWindow, shell, session, dialog, Menu, ipcMain } = require("electron");
+/* DuoFrame Studio EXE 0.10.5: app empaquetada local (offline). Solo el celular usa duoframeapp.com para QR/WebRTC. Auto-update electron-updater GitHub Releases. */
+const { app, BrowserWindow, shell, session, dialog, Menu, ipcMain, safeStorage } = require("electron");
 const path = require("path");
 const fs = require("fs");
 
@@ -67,7 +67,7 @@ function setupAutoUpdate(win) {
   if (!app.isPackaged) return;
   try {
     const { autoUpdater } = require("electron-updater");
-    // 0.10.3: freno anti-ciclo. La app se abria y se cerraba sola porque
+    // 0.10.5: freno anti-ciclo. La app se abria y se cerraba sola porque
     // quitAndInstall podia repetirse en cada arranque. Ahora: solo se
     // instala una version MAYOR que la actual, una sola vez por arranque,
     // y si ya se intento esa version y seguimos en la vieja, no se
@@ -119,10 +119,84 @@ function setupAutoUpdate(win) {
   } catch (e) {}
 }
 
+
+/* 0.10.5 IA de pago: la llave del proveedor se cifra con safeStorage
+   (proteccion del sistema operativo) y las llamadas salen desde aqui:
+   la llave nunca regresa a la pantalla ni se guarda en texto plano. */
+function aiKeyFile() { return path.join(app.getPath("userData"), "ai-provider-key.bin"); }
+function aiReadKey() {
+  try {
+    const buf = fs.readFileSync(aiKeyFile());
+    if (!safeStorage.isEncryptionAvailable()) return "";
+    return safeStorage.decryptString(buf);
+  } catch (e) { return ""; }
+}
+function setupAiBridge() {
+  ipcMain.handle("duoframe:ai-key-status", () => ({
+    configured: !!aiReadKey(),
+    encrypted: safeStorage.isEncryptionAvailable(),
+    desktop: true,
+  }));
+  ipcMain.handle("duoframe:ai-key-set", (_e, key) => {
+    key = String(key || "").trim();
+    if (key.length < 12) return { ok: false, error: "Llave demasiado corta." };
+    if (!safeStorage.isEncryptionAvailable())
+      return { ok: false, error: "Este equipo no ofrece cifrado del sistema; no guardo la llave en texto plano." };
+    fs.writeFileSync(aiKeyFile(), safeStorage.encryptString(key), { mode: 0o600 });
+    return { ok: true };
+  });
+  ipcMain.handle("duoframe:ai-key-delete", () => {
+    try { fs.unlinkSync(aiKeyFile()); } catch (e) {}
+    return { ok: true };
+  });
+  ipcMain.handle("duoframe:ai-request", async (_e, req) => {
+    const key = aiReadKey();
+    if (!key) throw new Error("Conecta primero tu llave en IA Pro > Conectar.");
+    const cfg = (req && req.config) || {};
+    const base = String(cfg.base || "https://api.openai.com/v1").replace(/\/+$/, "");
+    if (!/^https:\/\//i.test(base)) throw new Error("La direccion del proveedor debe ser https.");
+    const headers = { "Content-Type": "application/json", Authorization: "Bearer " + key };
+    const kind = req.kind, payload = req.payload || {};
+    if (kind === "text") {
+      const r = await fetch(base + "/chat/completions", { method: "POST", headers,
+        body: JSON.stringify({ model: cfg.textModel || "gpt-4.1-mini",
+          messages: payload.messages, temperature: 0.8,
+          response_format: { type: "json_object" } }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error((j.error && j.error.message) || ("Proveedor respondio " + r.status));
+      return { text: (j.choices && j.choices[0] && j.choices[0].message.content) || "" };
+    }
+    if (kind === "voice") {
+      const input = String(payload.input || "").slice(0, 2000);
+      const r = await fetch(base + "/audio/speech", { method: "POST", headers,
+        body: JSON.stringify({ model: cfg.voiceModel || "gpt-4o-mini-tts",
+          voice: payload.voice || "nova", input, response_format: "mp3" }) });
+      if (!r.ok) { const j = await r.json().catch(() => ({}));
+        throw new Error((j.error && j.error.message) || ("Proveedor respondio " + r.status)); }
+      const buf = Buffer.from(await r.arrayBuffer());
+      return { base64: buf.toString("base64"), mime: "audio/mpeg" };
+    }
+    if (kind === "image") {
+      const r = await fetch(base + "/images/generations", { method: "POST", headers,
+        body: JSON.stringify({ model: cfg.imageModel || "gpt-image-1",
+          prompt: String(payload.prompt || "").slice(0, 2000),
+          size: payload.size || "1536x1024", quality: "medium", n: 1 }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error((j.error && j.error.message) || ("Proveedor respondio " + r.status));
+      const item = (j.data && j.data[0]) || {};
+      if (item.b64_json) return { base64: item.b64_json, mime: "image/png" };
+      if (item.url) return { url: item.url };
+      throw new Error("El proveedor no entrego imagen.");
+    }
+    throw new Error("Tipo de IA no valido.");
+  });
+}
+
 app.whenReady().then(() => {
   if (!gotLock) return;
   Menu.setApplicationMenu(null); // menus DuoFrame en espanol dentro de la app, sin File/Edit duplicado
   appDataDir();
+  setupAiBridge();
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => {
     cb(["media", "mediaKeySystem", "fullscreen", "clipboard-sanitized-write"].includes(permission));
   });
