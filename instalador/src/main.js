@@ -1,4 +1,4 @@
-/* DuoFrame Studio EXE 0.10.14: app empaquetada local (offline). Solo el celular usa duoframeapp.com para QR/WebRTC. Auto-update electron-updater GitHub Releases. */
+/* DuoFrame Studio EXE 0.10.15: app empaquetada local (offline). Solo el celular usa duoframeapp.com para QR/WebRTC. Auto-update electron-updater GitHub Releases. */
 const { app, BrowserWindow, shell, session, dialog, Menu, ipcMain, safeStorage } = require("electron");
 const path = require("path");
 const fs = require("fs");
@@ -67,7 +67,7 @@ function setupAutoUpdate(win) {
   if (!app.isPackaged) return;
   try {
     const { autoUpdater } = require("electron-updater");
-    // 0.10.14: freno anti-ciclo. La app se abria y se cerraba sola porque
+    // 0.10.15: freno anti-ciclo. La app se abria y se cerraba sola porque
     // quitAndInstall podia repetirse en cada arranque. Ahora: solo se
     // instala una version MAYOR que la actual, una sola vez por arranque,
     // y si ya se intento esa version y seguimos en la vieja, no se
@@ -120,7 +120,7 @@ function setupAutoUpdate(win) {
 }
 
 
-/* 0.10.14 IA Pro sin pantalla de llave: no hay forma de agregar una
+/* 0.10.15 IA Pro sin pantalla de llave: no hay forma de agregar una
    desde el programa. Las llamadas salen desde aqui con la llave ya
    guardada cifrada en la PC del dueno; para clientes vivira en el
    servidor. Sin voz IA de pago: solo texto e imagen. */
@@ -154,7 +154,7 @@ function setupAiBridge() {
     if (kind === "image") {
       let r;
       if (payload.image && payload.image.base64) {
-        // 0.10.14: trabajar sobre la foto adjunta (edicion, no desde cero)
+        // 0.10.15: trabajar sobre la foto adjunta (edicion, no desde cero)
         const mime = /^image\/(png|jpeg|webp)$/.test(payload.image.mime || "")
           ? payload.image.mime : "image/png";
         const b64 = String(payload.image.base64);
