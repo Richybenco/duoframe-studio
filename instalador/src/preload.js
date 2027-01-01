@@ -4,8 +4,8 @@ const arg = (process.argv || []).find((a) => a.startsWith("--duoframe-version=")
 contextBridge.exposeInMainWorld("duoFrameDesktop", {
   instalado: true,
   plataforma: process.platform,
-  version: arg ? arg.split("=")[1] : "0.10.13",
-  // 0.10.13: el main avisa antes de instalar; el renderer guarda todo y
+  version: arg ? arg.split("=")[1] : "0.10.14",
+  // 0.10.14: el main avisa antes de instalar; el renderer guarda todo y
   // responde ok (o busy si graba/exporta y la actualizacion espera).
   onBeforeUpdate: (handler) => {
     ipcRenderer.on("duoframe:before-update", async (_e, version) => {
@@ -18,7 +18,7 @@ contextBridge.exposeInMainWorld("duoFrameDesktop", {
   onUpdateStatus: (handler) => {
     ipcRenderer.on("duoframe:update-status", (_e, s) => handler(s));
   },
-  // 0.10.13 IA Pro: sin agregar llave desde el programa; solo se pide
+  // 0.10.14 IA Pro: sin agregar llave desde el programa; solo se pide
   // la generacion (guion/publicacion y miniatura) al proceso principal.
   aiRequest: (req) => ipcRenderer.invoke("duoframe:ai-request", req),
 });

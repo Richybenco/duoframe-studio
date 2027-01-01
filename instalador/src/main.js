@@ -1,4 +1,4 @@
-/* DuoFrame Studio EXE 0.10.13: app empaquetada local (offline). Solo el celular usa duoframeapp.com para QR/WebRTC. Auto-update electron-updater GitHub Releases. */
+/* DuoFrame Studio EXE 0.10.14: app empaquetada local (offline). Solo el celular usa duoframeapp.com para QR/WebRTC. Auto-update electron-updater GitHub Releases. */
 const { app, BrowserWindow, shell, session, dialog, Menu, ipcMain, safeStorage } = require("electron");
 const path = require("path");
 const fs = require("fs");
@@ -67,7 +67,7 @@ function setupAutoUpdate(win) {
   if (!app.isPackaged) return;
   try {
     const { autoUpdater } = require("electron-updater");
-    // 0.10.13: freno anti-ciclo. La app se abria y se cerraba sola porque
+    // 0.10.14: freno anti-ciclo. La app se abria y se cerraba sola porque
     // quitAndInstall podia repetirse en cada arranque. Ahora: solo se
     // instala una version MAYOR que la actual, una sola vez por arranque,
     // y si ya se intento esa version y seguimos en la vieja, no se
@@ -120,7 +120,7 @@ function setupAutoUpdate(win) {
 }
 
 
-/* 0.10.13 IA Pro sin pantalla de llave: no hay forma de agregar una
+/* 0.10.14 IA Pro sin pantalla de llave: no hay forma de agregar una
    desde el programa. Las llamadas salen desde aqui con la llave ya
    guardada cifrada en la PC del dueno; para clientes vivira en el
    servidor. Sin voz IA de pago: solo texto e imagen. */
@@ -152,10 +152,28 @@ function setupAiBridge() {
       return { text: (j.choices && j.choices[0] && j.choices[0].message.content) || "" };
     }
     if (kind === "image") {
-      const r = await fetch(base + "/images/generations", { method: "POST", headers,
-        body: JSON.stringify({ model: cfg.imageModel || "gpt-image-1",
-          prompt: String(payload.prompt || "").slice(0, 2000),
-          size: payload.size || "1536x1024", quality: "medium", n: 1 }) });
+      let r;
+      if (payload.image && payload.image.base64) {
+        // 0.10.14: trabajar sobre la foto adjunta (edicion, no desde cero)
+        const mime = /^image\/(png|jpeg|webp)$/.test(payload.image.mime || "")
+          ? payload.image.mime : "image/png";
+        const b64 = String(payload.image.base64);
+        if (b64.length > 16000000) throw new Error("La foto adjunta es demasiado grande. Adjunta una mas ligera.");
+        const ext = mime === "image/jpeg" ? "jpg" : mime.split("/")[1];
+        const fd = new FormData();
+        fd.append("model", cfg.imageModel || "gpt-image-1");
+        fd.append("prompt", String(payload.prompt || "").slice(0, 2000));
+        fd.append("size", payload.size || "1536x1024");
+        fd.append("quality", "medium"); fd.append("n", "1");
+        fd.append("image", new Blob([Buffer.from(b64, "base64")], { type: mime }), "foto." + ext);
+        r = await fetch(base + "/images/edits", { method: "POST",
+          headers: { Authorization: headers.Authorization }, body: fd });
+      } else {
+        r = await fetch(base + "/images/generations", { method: "POST", headers,
+          body: JSON.stringify({ model: cfg.imageModel || "gpt-image-1",
+            prompt: String(payload.prompt || "").slice(0, 2000),
+            size: payload.size || "1536x1024", quality: "medium", n: 1 }) });
+      }
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error((j.error && j.error.message) || ("Proveedor respondio " + r.status));
       const item = (j.data && j.data[0]) || {};
