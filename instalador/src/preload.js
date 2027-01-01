@@ -1,7 +1,8 @@
-/* Puente seguro: la app web detecta que está instalada sin acceso a Node. */
+/* Puente seguro: version real del instalador (app.getVersion via argumento), nunca un fallback viejo. */
 const { contextBridge } = require("electron");
+const arg = (process.argv || []).find((a) => a.startsWith("--duoframe-version="));
 contextBridge.exposeInMainWorld("duoFrameDesktop", {
   instalado: true,
   plataforma: process.platform,
-  version: process.env.npm_package_version || "0.5.0",
+  version: arg ? arg.split("=")[1] : "0.7.7",
 });
