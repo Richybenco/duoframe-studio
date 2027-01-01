@@ -1,4 +1,4 @@
-/* DuoFrame Studio EXE 0.10.9: app empaquetada local (offline). Solo el celular usa duoframeapp.com para QR/WebRTC. Auto-update electron-updater GitHub Releases. */
+/* DuoFrame Studio EXE 0.10.10: app empaquetada local (offline). Solo el celular usa duoframeapp.com para QR/WebRTC. Auto-update electron-updater GitHub Releases. */
 const { app, BrowserWindow, shell, session, dialog, Menu, ipcMain, safeStorage } = require("electron");
 const path = require("path");
 const fs = require("fs");
@@ -67,7 +67,7 @@ function setupAutoUpdate(win) {
   if (!app.isPackaged) return;
   try {
     const { autoUpdater } = require("electron-updater");
-    // 0.10.9: freno anti-ciclo. La app se abria y se cerraba sola porque
+    // 0.10.10: freno anti-ciclo. La app se abria y se cerraba sola porque
     // quitAndInstall podia repetirse en cada arranque. Ahora: solo se
     // instala una version MAYOR que la actual, una sola vez por arranque,
     // y si ya se intento esa version y seguimos en la vieja, no se
@@ -120,7 +120,7 @@ function setupAutoUpdate(win) {
 }
 
 
-/* 0.10.9 IA de pago: la llave del proveedor se cifra con safeStorage
+/* 0.10.10 IA de pago: la llave del proveedor se cifra con safeStorage
    (proteccion del sistema operativo) y las llamadas salen desde aqui:
    la llave nunca regresa a la pantalla ni se guarda en texto plano. */
 function aiKeyFile() { return path.join(app.getPath("userData"), "ai-provider-key.bin"); }
