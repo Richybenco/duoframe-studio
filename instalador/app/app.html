@@ -10778,10 +10778,14 @@ setInterval(install,2000);
 <script>
 /* DuoFrame 0.9.0 — actualización automática al iniciar (web).
    Cada cambio: subir versión aquí + version.json. */
-(function(){var CUR="0.9.0";
+(function(){var CUR="0.9.6";
 function cmp(a,b){var x=a.split("."),y=b.split(".");for(var i=0;i<3;i++){var d=(+x[i]||0)-(+y[i]||0);if(d)return d;}return 0;}
 try{
- if(sessionStorage.getItem("duo_upd")==CUR)return;
+ /* 0.9.6: en cam/guest/receive/monitor/obs NUNCA recargar: perder el
+    ?guest=CODIGO sacaba al invitado a Inicio/Estudio en ciclo. */
+ var __p=new URLSearchParams(location.search);
+ if(["cam","guest","receive","recibir","monitor","obs"].some(function(k){return __p.has(k);}))return;
+ if(sessionStorage.getItem("duo_upd"))return;
  if(location.protocol!=="file:")fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){
   if(j&&j.version&&cmp(j.version,CUR)>0){
    sessionStorage.setItem("duo_upd",j.version);
@@ -10789,7 +10793,7 @@ try{
    b.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0aa;text-align:center;padding:10px;font-weight:700;color:#fff";
    document.body.appendChild(b);
    if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});
-   setTimeout(function(){location.replace(location.pathname+"?v="+j.version+location.hash);},700);
+   setTimeout(function(){var u=new URL(location.href);u.searchParams.set("v",j.version);location.replace(u.toString());},700);
   }}).catch(function(){});
 }catch(e){}
 window.DuoFrameVersion=CUR;})();
@@ -19522,7 +19526,7 @@ window.__duo90={install90,meter90,badge90,startFace90,drawTexts90,
 })();
 </script>
 
-<!-- DuoFrame 0.9.3 Podcast pro: menu oscuro, QR invitados, escenas/fuentes, ajustes reales -->
+<!-- DuoFrame 0.9.4 Podcast pro: menu oscuro, QR invitados, escenas/fuentes, ajustes reales -->
 <style id="duo91Style">
 body.studio.podcast:not(.editorMode) #podToolBar{background:#12121a!important;border:1px solid #2b2b36!important;box-shadow:none!important;padding:6px!important;gap:6px!important}
 body.studio.podcast:not(.editorMode) #podToolBar button{color:#b9b4cc!important;background:#1b1b24!important;border:1px solid #2b2b36!important;border-radius:10px!important;padding:7px 16px!important}
@@ -19671,11 +19675,11 @@ function sync91(){
  set("duo91LayoutV",($("podLayoutV")||{}).value||"partida");
  set("duo91Zoom",($("podZoom")||{}).value||100);set("duo91OffX",($("podOffX")||{}).value||0);set("duo91OffY",($("podOffY")||{}).value||0);
  const mir=$("duo91Mirror");if(mir)mir.checked=!!($("mirrorBtn")&&$("mirrorBtn").classList.contains("active"));
- document.title="DuoFrame Studio 0.9.3";
- document.querySelectorAll(".ver").forEach(e=>{if(e.textContent!=="0.9.3")e.textContent="0.9.3";});
- const brand=document.querySelector("#duo55Bar .brand small");if(brand&&brand.textContent!=="0.9.3")brand.textContent="0.9.3";
- const hv=document.querySelector(".duo60Ver");if(hv&&hv.textContent!=="Studio · 0.9.3")hv.textContent="Studio · 0.9.3";
- window.DUOFRAME_VERSION="0.9.3";
+ document.title="DuoFrame Studio 0.9.4";
+ document.querySelectorAll(".ver").forEach(e=>{if(e.textContent!=="0.9.4")e.textContent="0.9.4";});
+ const brand=document.querySelector("#duo55Bar .brand small");if(brand&&brand.textContent!=="0.9.4")brand.textContent="0.9.4";
+ const hv=document.querySelector(".duo60Ver");if(hv&&hv.textContent!=="Studio · 0.9.4")hv.textContent="Studio · 0.9.4";
+ window.DUOFRAME_VERSION="0.9.4";
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",sync91);else sync91();
 setInterval(sync91,900);
@@ -19683,7 +19687,7 @@ window.__duo91={sync91,setHidden,get slots(){return slots;}};
 })();
 </script>
 
-<!-- DuoFrame 0.9.3 — QR estable sin parpadeo, cámara en Editor, botones
+<!-- DuoFrame 0.9.4 — QR estable sin parpadeo, cámara en Editor, botones
      chicos bajo los videos, zoom/reencuadre 9:16 independiente (no mueve
      el 16:9) y lados del video visibles al reencuadrar el vertical. -->
 <style id="duo92css">
@@ -20036,13 +20040,13 @@ function syncCamBox(){
 }
 
 function version(){
- document.title="DuoFrame Studio 0.9.3";
- document.querySelectorAll(".ver").forEach(e=>{if(e.textContent!=="0.9.3")e.textContent="0.9.3";});
+ document.title="DuoFrame Studio 0.9.4";
+ document.querySelectorAll(".ver").forEach(e=>{if(e.textContent!=="0.9.4")e.textContent="0.9.4";});
  const brand=document.querySelector("#duo55Bar .brand small");
- if(brand&&brand.textContent!=="0.9.3")brand.textContent="0.9.3";
+ if(brand&&brand.textContent!=="0.9.4")brand.textContent="0.9.4";
  const hv=document.querySelector(".duo60Ver");
- if(hv&&hv.textContent!=="Studio · 0.9.3")hv.textContent="Studio · 0.9.3";
- window.DUOFRAME_VERSION="0.9.3";
+ if(hv&&hv.textContent!=="Studio · 0.9.4")hv.textContent="Studio · 0.9.4";
+ window.DUOFRAME_VERSION="0.9.4";
 }
 function install(){
  stableQr();
@@ -20063,7 +20067,7 @@ window.__duo92={stableQr,applyFmt,setFmt,syncCamBox,toggleCamInEditor,
 </script>
 
 <style id="duo93css">
-/* DuoFrame 0.9.3 — editor: timeline alineado, sin parpadeo, Detalles opacos */
+/* DuoFrame 0.9.4 — editor: timeline alineado, sin parpadeo, Detalles opacos */
 :root{--duo93Head:132px}
 #edTimeline .edTrackName{flex:0 0 var(--duo93Head)!important;width:var(--duo93Head)!important;min-width:var(--duo93Head)!important;max-width:var(--duo93Head)!important;box-sizing:border-box!important}
 #edTimeline .edRuler{margin-left:var(--duo93Head)!important;box-sizing:border-box!important}
@@ -20103,7 +20107,7 @@ body.duo93Playing .duo92Ghost{opacity:0!important}
 .duo93BgCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;background:repeating-conic-gradient(#2a2a35 0 25%,#1b1b24 0 50%) 0 0/24px 24px}
 </style>
 <script id="duo93">
-/* DuoFrame 0.9.3 — Richy (capturas editor):
+/* DuoFrame 0.9.4 — Richy (capturas editor):
    1) Barras Video/Video2/Audio alineadas con la regla de tiempo (misma cabecera medida).
    2) Reproducción sin parpadeo y audio audible (volumen por defecto 100, nunca 0 por
       fragmento de voz ausente; sincronía vertical solo si se desvía mucho).
@@ -20625,14 +20629,14 @@ document.addEventListener("click",e=>{
 function fixChrome(){
   const menu=$("duo59MenuBtn");if(menu)menu.remove();
   document.querySelectorAll(".duo59Menu").forEach(e=>e.remove());
-  document.title="DuoFrame Studio 0.9.3";
+  document.title="DuoFrame Studio 0.9.4";
   document.querySelectorAll(".ver,#duo55Bar .brand small").forEach(e=>{
-    if(e.textContent!=="0.9.3")e.textContent="0.9.3";});
+    if(e.textContent!=="0.9.4")e.textContent="0.9.4";});
   document.querySelectorAll(".duo60Ver").forEach(e=>{
-    if(e.textContent!=="Studio · 0.9.3")e.textContent="Studio · 0.9.3";});
+    if(e.textContent!=="Studio · 0.9.4")e.textContent="Studio · 0.9.4";});
   document.querySelectorAll(".d71Account small").forEach(e=>{
-    if(e.textContent!=="DuoFrame Studio 0.9.3")e.textContent="DuoFrame Studio 0.9.3";});
-  window.DUOFRAME_VERSION="0.9.3";
+    if(e.textContent!=="DuoFrame Studio 0.9.4")e.textContent="DuoFrame Studio 0.9.4";});
+  window.DUOFRAME_VERSION="0.9.4";
 }
 let chromeObs=null;
 function guardChrome(){
@@ -20656,6 +20660,663 @@ setInterval(install,700);
 setInterval(()=>{if(document.body.classList.contains("editorMode"))applyAudioSpeed();},120);
 window.__duo93={align,renderDetails,mirrorVoice,curveAt,curveAvg,setBg,applyAudioSpeed,
   get bgOn(){return bgOn;},get tab(){return tab;}};
+})();
+</script>
+
+<style id="duo94css">
+/* DuoFrame 0.9.4 — aislamiento IA de voz local + monitoreo en audífonos */
+.d94Box{margin-top:12px;padding:12px;border:1px solid #51476b;border-radius:14px;background:#12121a;color:#f2f0fa}
+.d94Box h4{margin:0 0 4px;font-size:.86rem;letter-spacing:.03em;color:#cfc8ff}
+.d94Box p{font-size:.76rem;line-height:1.45;color:#b9b4cc;margin:5px 0}
+.d94Row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #2b2b36;font-size:.83rem;font-weight:700}
+.d94Row input[type=checkbox]{width:21px;height:21px;accent-color:#9272ff;flex:none}
+.d94Row input[type=range]{width:52%;accent-color:#9272ff}
+.d94Row b{min-width:42px;text-align:right;color:#cfc8ff}
+.d94Status{font-size:.78rem;font-weight:800;color:#35e0a1;min-height:1.1em}
+.d94Warn{color:#ffd166!important}
+</style>
+<script>
+/* DuoFrame 0.9.4 — micrófono: menos sensibilidad, solo tu voz, monitoreo.
+   El volumen automático + compresor + realce se apilaban y levantaban el
+   ruido de fondo clarito. Ahora: sin volumen automático al abrir el mic,
+   compresor suave (2:1, sin realce agudo) y una puerta de voz adaptativa
+   local: aprende el ruido de fondo, detecta banda de voz (300–3400 Hz) y
+   atenúa el fondo cuando no hablas. Todo corre en tu PC, sin nube. */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const p=new URLSearchParams(location.search);
+if(p.get("cam")||p.get("guest")||p.get("receive")||p.get("recibir")||p.get("monitor")||p.get("obs"))return;
+
+/*D94PURE*/
+function d94FloorGain(strength){ /* atenuación del fondo según fuerza 0–100 */
+ const db=8+Math.max(0,Math.min(100,strength))*0.22; /* 70 -> -23.4 dB */
+ return Math.pow(10,-db/20);
+}
+function d94GateDecision(o){ /* o:{voice,total,noise,strength} niveles 0..1 */
+ const strength=o.strength==null?70:o.strength;
+ const ratio=o.total>0.0001?o.voice/o.total:0;
+ const thresh=Math.max((o.noise||0.004)*2.2,0.012-(strength-50)*0.00004);
+ const open=o.voice>thresh&&ratio>0.42;
+ return {open:open,ratio:ratio,thresh:thresh,
+  target:open?1:d94FloorGain(strength)};
+}
+/*/D94PURE*/
+
+const KEY="duo94Voice";
+let state={ai:true,strength:70,monitor:false,monitorVol:35};
+try{Object.assign(state,JSON.parse(localStorage.getItem(KEY)||"{}"));}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+
+/* Migración única: apagar el volumen automático de OBS (levantaba el fondo) */
+try{
+ if(!localStorage.getItem("duo94Migrated")){
+  localStorage.setItem("duo94Migrated","1");
+  const m=JSON.parse(localStorage.getItem("duo75ObsAudio")||"{}");
+  m.autoGain=false;localStorage.setItem("duo75ObsAudio",JSON.stringify(m));
+  if(window.__duo75&&window.__duo75.micSet)window.__duo75.micSet.autoGain=false;
+  const ag=$("d75AutoGain");if(ag)ag.checked=false;
+ }
+}catch(e){}
+
+let lastDecision=null;
+function ensureCtx94(){
+ try{
+  if(typeof audioCtx!=="undefined"&&audioCtx){if(audioCtx.state==="suspended")audioCtx.resume();return audioCtx;}
+  audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  return audioCtx;
+ }catch(e){return null;}
+}
+function startGate(ctx,analyser,gate){
+ const bins=new Uint8Array(analyser.frequencyBinCount);
+ const binHz=ctx.sampleRate/analyser.fftSize;
+ let noise=0.004,holdUntil=0;
+ return setInterval(()=>{
+  if(!state.ai){gate.gain.setTargetAtTime(1,ctx.currentTime,0.05);return;}
+  analyser.getByteFrequencyData(bins);
+  let voice=0,total=0,nv=0,nt=0;
+  for(let i=1;i<bins.length;i++){
+   const f=i*binHz;if(f>9000)break;
+   const m=bins[i]/255;total+=m*m;nt++;
+   if(f>=300&&f<=3400){voice+=m*m;nv++;}
+  }
+  const vLevel=Math.sqrt(voice/Math.max(1,nv));
+  const tLevel=Math.sqrt(total/Math.max(1,nt));
+  if(tLevel<noise*1.6)noise=noise*0.97+tLevel*0.03;
+  noise=Math.max(0.0015,Math.min(0.05,noise));
+  const d=d94GateDecision({voice:vLevel,total:tLevel,noise:noise,strength:state.strength});
+  if(d.open)holdUntil=Date.now()+180;
+  const open=d.open||Date.now()<holdUntil;
+  gate.gain.setTargetAtTime(open?1:d.target,ctx.currentTime,open?0.015:0.18);
+  lastDecision={open:open,noise:noise,ratio:d.ratio};
+ },30);
+}
+/* Cadena suave + puerta de voz. Devuelve stream procesado o null. */
+function buildChain(stream,vol){
+ const track=stream&&stream.getAudioTracks&&stream.getAudioTracks()[0];
+ if(!track)return null;
+ const ctx=ensureCtx94();if(!ctx)return null;
+ try{
+  const src=ctx.createMediaStreamSource(new MediaStream([track.clone()]));
+  const hp=ctx.createBiquadFilter();hp.type="highpass";hp.frequency.value=75;hp.Q.value=0.5;
+  const analyser=ctx.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=0.55;
+  const gate=ctx.createGain();gate.gain.value=state.ai?d94FloorGain(state.strength):1;
+  const comp=ctx.createDynamicsCompressor();
+  comp.threshold.value=-18;comp.knee.value=24;comp.ratio.value=2;
+  comp.attack.value=0.01;comp.release.value=0.25;
+  const out=ctx.createGain();out.gain.value=(vol==null?100:vol)/100;
+  const dest=ctx.createMediaStreamDestination();
+  src.connect(hp);hp.connect(analyser);hp.connect(gate);
+  gate.connect(comp);comp.connect(out);out.connect(dest);
+  const timer=startGate(ctx,analyser,gate);
+  return {stream:dest.stream,src:src,gate:gate,out:out,timer:timer,
+   stop:function(){clearInterval(timer);try{src.disconnect();}catch(e){}}};
+ }catch(e){return null;}
+}
+
+/* Grabación (Grabar y Podcast): siempre por la cadena suave; con IA, solo tu voz */
+window.__recProcessAudio=function(stream){
+ if(!stream||!stream.getAudioTracks||!stream.getAudioTracks().length)return stream;
+ const vol=+$("recVolume")?.value||100;
+ const noise=$("recNoise")?.checked,clean=$("recClean")?.checked;
+ if(!state.ai&&vol===100&&!noise&&!clean)return stream;
+ const chain=buildChain(stream,vol);
+ if(!chain)return stream;
+ window.__duo94RecChain=chain;
+ return chain.stream;
+};
+
+/* Mic de PC sin volumen automático: eso era lo que levantaba el fondo */
+let constrainedTrackId="";
+function tamePcMic(){
+ try{
+  const s=(typeof pcAudioStream!=="undefined")?pcAudioStream:null;
+  const t=s&&s.getAudioTracks&&s.getAudioTracks()[0];
+  if(!t||t.id===constrainedTrackId)return;
+  constrainedTrackId=t.id;
+  if(state.ai&&t.applyConstraints)
+   t.applyConstraints({autoGainControl:false,noiseSuppression:true,echoCancellation:true}).catch(()=>{});
+ }catch(e){}
+}
+
+/* ---------- Monitoreo en audífonos: oírte ya limpio, con tu volumen ---------- */
+let monChain=null,monGain=null,monKey="";
+function rawStream(){
+ try{return (typeof audioStreamForSource==="function")?audioStreamForSource():null;}
+ catch(e){return null;}
+}
+function stopMonitor(){
+ if(monChain){monChain.stop();monChain=null;}
+ if(monGain){try{monGain.disconnect();}catch(e){}monGain=null;}
+ monKey="";
+}
+function syncMonitor(){
+ const raw=state.monitor?rawStream():null;
+ const track=raw&&raw.getAudioTracks&&raw.getAudioTracks()[0];
+ const key=track?track.id+"|"+state.ai+"|"+state.strength:"";
+ if(!track){if(monChain)stopMonitor();return;}
+ if(key===monKey&&monChain){
+  if(monGain)monGain.gain.value=state.monitorVol/100;
+  return;
+ }
+ stopMonitor();
+ const ctx=ensureCtx94();if(!ctx)return;
+ monChain=buildChain(raw,100);
+ if(!monChain)return;
+ monGain=ctx.createGain();monGain.gain.value=state.monitorVol/100;
+ monChain.out.disconnect();monChain.out.connect(monGain);monGain.connect(ctx.destination);
+ monKey=key;
+}
+/* El monitoreo viejo de OBS duplicaría: se adopta aquí y se apaga allá */
+function adoptObsMonitor(){
+ try{
+  const m=window.__duo75&&window.__duo75.micSet;
+  if(m&&m.monitor){
+   m.monitor=false;
+   try{localStorage.setItem("duo75ObsAudio",JSON.stringify(m));}catch(e){}
+   const c=$("d75Monitor");if(c)c.checked=false;
+   if(!state.monitor){state.monitor=true;save();syncUI();}
+  }
+  if(m&&m.autoGain&&state.ai){m.autoGain=false;
+   const ag=$("d75AutoGain");if(ag)ag.checked=false;}
+ }catch(e){}
+}
+
+/* ---------- UI en Grabar > Audio, Podcast > Ajustes y panel OBS ---------- */
+function boxHTML(){
+ return '<h4>🎙 SOLO TU VOZ · IA LOCAL</h4>'+
+ '<p>Aprende el ruido de fondo y lo atenúa cuando no hablas. Sin volumen automático que levante el fondo. Corre en tu PC.</p>'+
+ '<div class="d94Row"><span>Aislamiento IA de voz</span><input type="checkbox" class="d94Ai"></div>'+
+ '<div class="d94Row"><span>Fuerza</span><input type="range" class="d94Strength" min="0" max="100" step="5"><b class="d94StrengthVal"></b></div>'+
+ '<div class="d94Row"><span>🎧 Escucharme en audífonos</span><input type="checkbox" class="d94Monitor"></div>'+
+ '<div class="d94Row"><span>Volumen en mis audífonos</span><input type="range" class="d94MonVol" min="0" max="100" step="5"><b class="d94MonVolVal"></b></div>'+
+ '<p class="d94Status"></p>'+
+ '<p class="d94Warn">Monitoreo solo con audífonos: con bocinas se acopla y se escucha eco.</p>';
+}
+function wireBox(box){
+ box.querySelector(".d94Ai").onchange=e=>{state.ai=e.target.checked;save();syncUI();syncMonitor();
+  if(typeof setStatus==="function")setStatus(state.ai?
+   "🎙 Aislamiento IA activo: solo tu voz, el fondo se atenúa.":
+   "Aislamiento IA apagado: se escucha todo el ambiente.","ok");};
+ box.querySelector(".d94Strength").oninput=e=>{state.strength=+e.target.value;save();syncUI();};
+ box.querySelector(".d94Monitor").onchange=e=>{state.monitor=e.target.checked;save();syncUI();
+  const ctx=ensureCtx94();if(ctx&&ctx.state==="suspended")ctx.resume();
+  syncMonitor();
+  if(typeof setStatus==="function")setStatus(state.monitor?
+   "🎧 Escuchándote en audífonos, ya con la voz limpia.":
+   "Monitoreo apagado: ya no te escuchas.","ok");};
+ box.querySelector(".d94MonVol").oninput=e=>{state.monitorVol=+e.target.value;save();syncUI();syncMonitor();};
+}
+function addBox(host,id,before){
+ if(!host||$(id))return;
+ const box=document.createElement("div");box.className="d94Box";box.id=id;
+ box.innerHTML=boxHTML();
+ if(before&&before.parentNode===host)host.insertBefore(box,before);else host.appendChild(box);
+ wireBox(box);
+}
+function syncUI(){
+ document.querySelectorAll(".d94Ai").forEach(e=>e.checked=!!state.ai);
+ document.querySelectorAll(".d94Strength").forEach(e=>e.value=state.strength);
+ document.querySelectorAll(".d94StrengthVal").forEach(e=>e.textContent=state.strength+"%");
+ document.querySelectorAll(".d94Monitor").forEach(e=>e.checked=!!state.monitor);
+ document.querySelectorAll(".d94MonVol").forEach(e=>e.value=state.monitorVol);
+ document.querySelectorAll(".d94MonVolVal").forEach(e=>e.textContent=state.monitorVol+"%");
+ const txt=!state.ai?"IA apagada: se escucha el ambiente completo.":
+  lastDecision?(lastDecision.open?"● Tu voz: pasando limpia.":"○ Silencio: fondo atenuado, no se escucha."):
+  "Habla y calla para probarlo: al callar, el fondo debe desaparecer.";
+ document.querySelectorAll(".d94Status").forEach(e=>{if(e.textContent!==txt)e.textContent=txt;});
+}
+function fixVersion(){
+ document.title="DuoFrame Studio 0.9.4";
+ document.querySelectorAll(".ver,#duo55Bar .brand small").forEach(e=>{
+  if(e.textContent!=="0.9.4")e.textContent="0.9.4";});
+ document.querySelectorAll(".duo60Ver").forEach(e=>{
+  if(e.textContent!=="Studio · 0.9.4")e.textContent="Studio · 0.9.4";});
+ document.querySelectorAll(".d71Account small").forEach(e=>{
+  if(e.textContent!=="DuoFrame Studio 0.9.4")e.textContent="DuoFrame Studio 0.9.4";});
+ window.DUOFRAME_VERSION="0.9.4";
+}
+/* Salida OBS: insertar la misma puerta en cada cadena viva */
+function tameObsChains(){
+ try{
+  const peers=window.__duo75&&window.__duo75.peers;if(!peers)return;
+  const ctx=ensureCtx94();if(!ctx)return;
+  peers.forEach(entry=>{
+   const c=entry&&entry.chain;
+   if(!c||c.d94||!c.src||!c.gain||!c.dest)return;
+   const analyser=ctx.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=0.55;
+   const gate=ctx.createGain();gate.gain.value=state.ai?d94FloorGain(state.strength):1;
+   c.src.connect(analyser);
+   try{c.gain.disconnect();}catch(e){}
+   c.gain.connect(gate);gate.connect(c.dest);
+   c.d94={gate:gate,timer:startGate(ctx,analyser,gate)};
+  });
+ }catch(e){}
+}
+function install(){
+ tameObsChains();
+ addBox(document.querySelector('[data-rec-detail="audio"]'),"duo94Rec");
+ addBox(document.querySelector('[data-pod-sec="ajustes"]'),"duo94Pod");
+ const obsMic=document.querySelector("#d75Obs .d75Mic");
+ if(obsMic)addBox(obsMic,"duo94Obs");
+ adoptObsMonitor();tamePcMic();syncMonitor();syncUI();fixVersion();
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install);
+else install();
+setTimeout(install,600);
+setInterval(install,900);
+["pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,()=>{
+ const ctx=(typeof audioCtx!=="undefined")?audioCtx:null;
+ if(ctx&&ctx.state==="suspended")ctx.resume().catch(()=>{});
+},{passive:true}));
+window.__duo94={state:state,buildChain:buildChain,gateDecision:d94GateDecision,
+ floorGain:d94FloorGain,syncMonitor:syncMonitor,
+ get lastDecision(){return lastDecision;},
+ get monitoring(){return !!monChain;}};
+})();
+</script>
+
+<style id="duo95css">
+/* DuoFrame 0.9.5 — un solo código, entradas distintas y claras */
+.d95Badge{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:8px 10px;border-radius:11px;border:1.5px solid;font-size:.8rem;font-weight:800;line-height:1.3;background:#12121a;color:#f2f0fa}
+.d95Badge small{display:block;font-weight:600;color:#b9b4cc;font-size:.72rem}
+.d95Badge .ic{font-size:1.15rem;flex:none}
+.d95Legend{margin:10px 0;padding:11px 12px;border:1px solid #2b2b36;border-radius:13px;background:#12121a;color:#f2f0fa;font-size:.78rem;line-height:1.5}
+.d95Legend b.t{display:block;font-size:.84rem;margin-bottom:5px}
+.d95Legend .r{display:flex;gap:8px;padding:3px 0;align-items:baseline}
+.d95Legend .dot{width:10px;height:10px;border-radius:50%;flex:none;position:relative;top:1px}
+.d95Chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.d95Chip{padding:5px 10px;border-radius:999px;border:1px solid #2b2b36;background:#17171f;color:#8f89a8;font-size:.74rem;font-weight:800}
+.d95Chip.on{color:#0c0c12}
+#d95Banner{position:fixed;top:0;left:0;right:0;z-index:99999;padding:10px 14px;text-align:center;font-weight:800;font-size:.92rem;color:#0c0c12;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+#d95Banner small{display:block;font-weight:700;font-size:.76rem;opacity:.85}
+#d95Switch{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:12px auto;max-width:520px;padding:0 14px}
+#d95Switch a{padding:10px 13px;border-radius:11px;border:1.5px solid #51476b;background:#17142a;color:#e9e4fb;text-decoration:none;font-weight:800;font-size:.82rem}
+</style>
+<script>
+/* DuoFrame 0.9.5 — al escanear se confundía la conexión: todos los QR
+   llevan el mismo código de sala y se veían iguales, así que el celular
+   entraba como Recibir/Invitado/Monitor cuando se quería Cámara (y al
+   revés). Ahora: un solo código, pero cada entrada tiene color, icono,
+   nombre y para qué sirve; el enlace lleva &role= explícito; en el
+   celular/monitor/OBS se ve en grande en qué modo entraste y puedes
+   cambiar al correcto con el mismo código sin volver a escanear; y en
+   la PC se ve qué conexiones están vivas, separadas por rol. */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const p=new URLSearchParams(location.search);
+/*D95PURE*/
+const ROLES={
+ camera:{ic:"◎",name:"CÁMARA",color:"#35e0a1",desc:"Tu celular principal grabando",not:"Este es el de Grabar/Editor"},
+ guest:{ic:"👤",name:"INVITADO",color:"#ffd166",desc:"Otra persona entra al Podcast",not:"No es tu cámara principal"},
+ monitor:{ic:"▣",name:"MONITOR",color:"#6ec1ff",desc:"Ver y controlar el switch",not:"No manda cámara"},
+ receive:{ic:"⬇",name:"RECIBIR",color:"#c9b8ff",desc:"Solo descargar el video al celular",not:"Sin cámara, no graba"},
+ obs:{ic:"◉",name:"OBS",color:"#ff8fa3",desc:"Pegar en OBS como fuente",not:"No se escanea con el celular"}
+};
+function roleFromParams(q){
+ if(q.get("obs"))return"obs";
+ if(q.get("guest"))return"guest";
+ if(q.get("monitor"))return"monitor";
+ if(q.get("receive")||q.get("recibir"))return"receive";
+ if(q.get("cam"))return"camera";
+ return null;
+}
+function codeFromParams(q){
+ return (q.get("cam")||q.get("guest")||q.get("monitor")||q.get("receive")||q.get("recibir")||q.get("obs")||"").toUpperCase();
+}
+function withRole(url,role){
+ if(!url||!role)return url;
+ if(/[?&]role=/.test(url))return url.replace(/([?&]role=)[^&]*/,"$1"+role);
+ return url+(url.indexOf("?")>=0?"&":"?")+"role="+role;
+}
+function switchUrl(path,code,role,wifi){
+ const param={camera:"cam",guest:"guest",monitor:"monitor",receive:"receive",obs:"obs"}[role];
+ return path+"?"+param+"="+encodeURIComponent(code)+"&role="+role+(wifi?"&wifi=1":"");
+}
+/*/D95PURE*/
+
+function fixVersion(){
+ document.title="DuoFrame Studio 0.9.5";
+ document.querySelectorAll(".ver").forEach(e=>{if(e.textContent!=="0.9.5")e.textContent="0.9.5";});
+ const brand=document.querySelector("#duo55Bar .brand small");
+ if(brand&&brand.textContent!=="0.9.5")brand.textContent="0.9.5";
+ const hv=document.querySelector(".duo60Ver");
+ if(hv&&hv.textContent!=="Studio · 0.9.5")hv.textContent="Studio · 0.9.5";
+ window.DUOFRAME_VERSION="0.9.5";
+}
+
+/* ---------- lado celular / monitor / OBS: modo en grande ---------- */
+const myRole=roleFromParams(p);
+if(myRole){
+ const R=ROLES[myRole],code=codeFromParams(p);
+ function banner(){
+  if($("d95Banner"))return;
+  const b=document.createElement("div");b.id="d95Banner";b.style.background=R.color;
+  b.innerHTML=R.ic+" Entraste como "+R.name+" · código "+code+
+   "<small>"+R.desc+" · "+R.not+"</small>";
+  document.body.appendChild(b);
+  document.body.style.paddingTop="64px";
+  if(myRole!=="obs"){
+   const sw=document.createElement("div");sw.id="d95Switch";
+   const lab=document.createElement("span");
+   lab.textContent="¿Escaneaste el equivocado? Cambia sin volver a escanear:";
+   lab.style.cssText="width:100%;text-align:center;color:#b9b4cc;font-size:.78rem;font-weight:700";
+   sw.appendChild(lab);
+   ["camera","guest","receive","monitor"].forEach(r=>{
+    if(r===myRole)return;
+    const a=document.createElement("a");
+    a.href=switchUrl(location.pathname,code,r,p.get("wifi")==="1");
+    a.textContent=ROLES[r].ic+" "+ROLES[r].name;
+    a.style.borderColor=ROLES[r].color;
+    sw.appendChild(a);
+   });
+   b.after(sw);
+  }
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",banner);
+ else banner();
+ setTimeout(banner,700);
+ fixVersion();
+ window.__duo95={role:myRole,code:code,roles:ROLES,withRole:withRole,switchUrl:switchUrl};
+ return;
+}
+
+/* ---------- lado PC: etiquetar cada QR y enlace ---------- */
+const QR_ROLE={qr:"camera",d71Qr:"camera",duo92CamQr:"camera",duo54Qr:"camera",
+ duo91GuestQr:"guest",duo91MonitorQr:"monitor",edPhoneQr:"receive",exQr:"receive",duo86Qr:"receive"};
+const LINK_ROLE={camLink:"camera",guestLink:"guest",monitorLink:"monitor"};
+
+function badge(role){
+ const R=ROLES[role],d=document.createElement("div");
+ d.className="d95Badge";d.dataset.d95=role;d.style.borderColor=R.color;
+ d.innerHTML='<span class="ic" style="color:'+R.color+'">'+R.ic+'</span><span>'+R.name+
+  " — "+R.desc+"<small>"+R.not+"</small></span>";
+ return d;
+}
+function labelQRs(){
+ Object.keys(QR_ROLE).forEach(id=>{
+  const el=$(id);if(!el)return;
+  const role=QR_ROLE[id],host=el.parentElement;if(!host)return;
+  el.style.outline="3px solid "+ROLES[role].color;
+  el.style.outlineOffset="3px";el.style.borderRadius="10px";
+  if(!host.querySelector(':scope > .d95Badge[data-d95="'+role+'"]'))
+   host.insertBefore(badge(role),el);
+ });
+ Object.keys(LINK_ROLE).forEach(id=>{
+  const el=$(id);if(!el)return;
+  const role=LINK_ROLE[id];
+  if(el.value&&el.value.indexOf("role=")<0)el.value=withRole(el.value,role);
+ });
+ /* enlaces OBS visibles: marcar que no se escanean */
+ document.querySelectorAll('input[value*="obs="],a[href*="obs="]').forEach(el=>{
+  if(el.dataset.d95obs)return;el.dataset.d95obs="1";
+  el.title="OBS: pega este enlace en OBS. No se escanea con el celular.";
+  if(el.value)el.value=withRole(el.value,"obs");
+ });
+}
+function legendHTML(){
+ return '<b class="t">Un solo código, 5 entradas distintas — no se cruzan</b>'+
+  Object.keys(ROLES).map(r=>'<div class="r"><span class="dot" style="background:'+ROLES[r].color+
+   '"></span><span><b>'+ROLES[r].ic+" "+ROLES[r].name+"</b> · "+ROLES[r].desc+
+   " <span style='color:#8f89a8'>("+ROLES[r].not+")</span></span></div>").join("")+
+  '<div class="d95Chips" data-d95chips></div>';
+}
+function addLegends(){
+ const hosts=[$("d71Wifi"),document.querySelector('[data-pod-sec="invitados"]'),
+  document.querySelector("#d75Obs")].filter(Boolean);
+ hosts.forEach(h=>{
+  if(h.querySelector(":scope .d95Legend"))return;
+  const d=document.createElement("div");d.className="d95Legend";d.innerHTML=legendHTML();
+  h.appendChild(d);
+ });
+}
+function liveRoles(){
+ const out={camera:false,guest:0,monitor:false,receive:false};
+ try{out.camera=!!((typeof phoneDataConn!=="undefined"&&phoneDataConn&&phoneDataConn.open)||
+   (typeof dataConn!=="undefined"&&dataConn&&dataConn.open));}catch(e){}
+ try{out.receive=!!(typeof receiverConn!=="undefined"&&receiverConn&&receiverConn.open);}catch(e){}
+ try{out.monitor=!!(typeof monitorConn!=="undefined"&&monitorConn&&monitorConn.open);}catch(e){}
+ try{
+  if(typeof podSources!=="undefined"&&Array.isArray(podSources))
+   out.guest=podSources.filter(s=>s&&s.kind==="guest"&&s.stream).length;
+ }catch(e){}
+ return out;
+}
+function paintChips(){
+ const live=liveRoles();
+ document.querySelectorAll("[data-d95chips]").forEach(box=>{
+  const html=
+   '<span class="d95Chip'+(live.camera?" on":"")+'" style="'+(live.camera?"background:"+ROLES.camera.color:"")+'">◎ Cámara '+(live.camera?"● conectada":"○")+"</span>"+
+   '<span class="d95Chip'+(live.guest?" on":"")+'" style="'+(live.guest?"background:"+ROLES.guest.color:"")+'">👤 Invitados '+live.guest+"</span>"+
+   '<span class="d95Chip'+(live.monitor?" on":"")+'" style="'+(live.monitor?"background:"+ROLES.monitor.color:"")+'">▣ Monitor '+(live.monitor?"●":"○")+"</span>"+
+   '<span class="d95Chip'+(live.receive?" on":"")+'" style="'+(live.receive?"background:"+ROLES.receive.color:"")+'">⬇ Recibir '+(live.receive?"● listo":"○")+"</span>";
+  if(box.innerHTML!==html)box.innerHTML=html;
+ });
+}
+function install(){labelQRs();addLegends();paintChips();fixVersion();}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install);
+else install();
+setTimeout(install,700);
+setInterval(install,1200);
+window.__duo95={roles:ROLES,withRole:withRole,switchUrl:switchUrl,
+ roleFromParams:roleFromParams,liveRoles:liveRoles,install:install};
+})();
+</script>
+
+<style id="duo96css">
+/* DuoFrame 0.9.6 — invitado bloqueado en una sola pantalla estable */
+body.duo96GuestLocked{padding-top:78px!important;overflow-anchor:none}
+body.duo96GuestLocked #studioView,
+body.duo96GuestLocked #receiveView,
+body.duo96GuestLocked #monitorView,
+body.duo96GuestLocked #editorDuo,
+body.duo96GuestLocked #duo60Home,
+body.duo96GuestLocked #duo60Panel,
+body.duo96GuestLocked #duo55Bar,
+body.duo96GuestLocked .modeTabs,
+body.duo96GuestLocked #togglePanels,
+body.duo96GuestLocked #d95Switch,
+body.duo96GuestLocked header,
+body.duo96GuestLocked footer{display:none!important}
+body.duo96GuestLocked #camView{display:block!important}
+body.duo96GuestLocked #guestNameWrap{display:block!important;text-align:left;margin:0 0 12px}
+body.duo96GuestLocked #guestName{font-size:16px}
+body.duo96GuestLocked #status{min-height:54px;display:flex;align-items:center;margin:12px auto 0;max-width:520px}
+body.duo96GuestLocked .duo96GuestHide{display:none!important}
+body.duo96GuestLocked #d95Banner{min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+body.duo96GuestLocked #startCamBtn:disabled{opacity:.82;cursor:default}
+</style>
+<script>
+/* DuoFrame 0.9.6 — al entrar como invitado la pantalla cambiaba a lo loco.
+   Causa raíz: el actualizador web viejo (CUR 0.9.0) veía version.json más
+   nuevo y hacía location.replace(pathname+"?v=..."), perdiendo ?guest=CODIGO:
+   el celular caía en Inicio/Estudio y al reescanear repetía el ciclo. Además
+   la capa 0.9.5 metía botones para cambiar de rol y otras capas podían
+   mostrar Inicio/Recibir/Monitor o restaurar estado de la PC.
+   Ahora el modo invitado queda BLOQUEADO: una sola pantalla (nombre +
+   cámara del Podcast), sin botones de cambio de rol, sin restauración,
+   sin auto-recarga y con un guardián que revierte cualquier intento de
+   mostrar otra vista. El actualizador viejo también se corrigió en origen:
+   nunca recarga en modos cam/guest/receive/monitor/obs y conserva el query. */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const p=new URLSearchParams(location.search);
+const VERSION="0.9.6";
+/*D96PURE*/
+const HIDDEN_VIEWS=["studioView","receiveView","monitorView","editorDuo","duo60Home","duo60Panel"];
+function guestCodeFromParams(q){return (q.get("guest")||"").toUpperCase();}
+function isSpecialMode(q){
+ return ["cam","guest","receive","recibir","monitor","obs"].some(k=>!!q.get(k));
+}
+function blocksRoleSwitch(href){
+ if(!href)return false;
+ try{
+  const u=new URL(href,"https://duoframeapp.com/app.html");
+  return ["cam","receive","recibir","monitor","obs"].some(k=>u.searchParams.has(k));
+ }catch(e){return /[?&](cam|receive|recibir|monitor|obs)=/.test(String(href));}
+}
+function guestButtonState(streamLive,statusText){
+ const bad=/no encuentro|se cortó|no pude|error/i.test(statusText||"");
+ if(streamLive&&!bad)return {disabled:true,text:"✓ Ya estás en el Podcast"};
+ return {disabled:false,text:"🎙 Entrar al podcast con mi cámara"};
+}
+/*/D96PURE*/
+
+function setText(el,text){if(el&&el.textContent!==text)el.textContent=text;}
+function fixVersion(){
+ if(document.title!=="DuoFrame Studio "+VERSION)
+  document.title="DuoFrame Studio "+VERSION;
+ document.querySelectorAll(".ver,#duo55Bar .brand small").forEach(e=>setText(e,VERSION));
+ document.querySelectorAll(".duo60Ver").forEach(e=>setText(e,"Studio · "+VERSION));
+ document.querySelectorAll(".d71Account small").forEach(e=>setText(e,"DuoFrame Studio "+VERSION));
+ window.DUOFRAME_VERSION=VERSION;
+}
+/* Guardián de versión en PC: revierte al instante si una capa vieja
+   reescribe 0.9.5/0.9.0 (sin parpadeo ni texto que se mueve). */
+function guardVersion(){
+ const bar=$("duo55Bar"),home=$("duo60Home");
+ if(!window.MutationObserver||(!bar&&!home))return;
+ const obs=new MutationObserver(()=>fixVersion());
+ [bar,home].filter(Boolean).forEach(el=>
+  obs.observe(el,{childList:true,subtree:true,characterData:true}));
+}
+
+const code=guestCodeFromParams(p);
+if(!code){
+ fixVersion();guardVersion();
+ setTimeout(()=>{fixVersion();guardVersion();},700);
+ setInterval(fixVersion,1200);
+ window.__duo96={locked:false,version:VERSION,guestCodeFromParams,isSpecialMode,blocksRoleSwitch,guestButtonState};
+ return;
+}
+
+/* ---------- invitado: pantalla única y bloqueada ---------- */
+try{sessionStorage.setItem("duo96GuestLock",code);}catch(e){}
+try{sessionStorage.setItem("duo_upd",VERSION);}catch(e){}
+try{localStorage.removeItem("duo84RestorePending");}catch(e){}
+document.documentElement.classList.add("duo96GuestLocked");
+if(document.body)document.body.classList.add("duo96GuestLocked");
+
+function hideGuestIrrelevant(){
+ /* Lentes traseros/zoom/linterna son de la cámara principal: en invitado
+    solo estorban y el botón de lente forzaba cámara trasera. */
+ document.querySelectorAll("#camView .lensBtn").forEach(b=>{
+  const row=b.closest(".row");if(row)row.classList.add("duo96GuestHide");
+  const lab=row&&row.previousElementSibling;
+  if(lab&&lab.tagName==="LABEL")lab.classList.add("duo96GuestHide");
+ });
+ ["camZoom","camSelect"].forEach(id=>{
+  const el=$(id);if(!el)return;
+  el.classList.add("duo96GuestHide");
+  const lab=el.previousElementSibling;
+  if(lab&&lab.tagName==="LABEL")lab.classList.add("duo96GuestHide");
+ });
+ const torch=$("torchBtn");if(torch)torch.classList.add("duo96GuestHide");
+}
+function stableHead(){
+ const head=$("duo72Head");if(!head)return;
+ setText(head.querySelector(".duo72Eyebrow"),"Invitado del Podcast");
+ setText($("duo72Title"),"Entra como invitado");
+ setText(head.querySelector(".duo72Sub"),
+  "Escribe tu nombre, prende tu cámara y deja esta pantalla abierta. No cambiará sola.");
+ setText(head.querySelector(".duo72Foot"),
+  "Tu cámara va directo al Podcast de la PC. Si se corta, toca Entrar otra vez aquí mismo.");
+ const slot=$("duo72Slot"),wrap=$("guestNameWrap"),btn=$("startCamBtn");
+ if(slot&&wrap&&btn&&wrap.parentElement!==slot)slot.insertBefore(wrap,btn);
+ const name=$("guestName");
+ if(name){name.autocomplete="name";name.placeholder="Tu nombre";name.enterKeyHint="go";}
+}
+function stableBanner(){
+ const b=$("d95Banner");if(!b||b.dataset.duo96)return;
+ b.dataset.duo96="1";b.style.background="#ffd166";
+ b.innerHTML="👤 INVITADO · código "+code+
+  "<small>Esta pantalla no cambia sola. Escribe tu nombre y entra al Podcast.</small>";
+}
+function stableButton(){
+ const btn=$("startCamBtn");if(!btn)return;
+ let live=false;
+ try{live=!!(typeof camStream!=="undefined"&&camStream&&
+  camStream.getVideoTracks().some(t=>t.readyState==="live"));}catch(e){}
+ const st=guestButtonState(live,($("status")||{}).textContent||"");
+ if(btn.disabled!==st.disabled)btn.disabled=st.disabled;
+ setText(btn,st.text);
+}
+let locking=false;
+function lock(){
+ if(locking)return;locking=true;
+ try{
+  if(document.body&&!document.body.classList.contains("duo96GuestLocked"))
+   document.body.classList.add("duo96GuestLocked");
+  HIDDEN_VIEWS.forEach(id=>{
+   const el=$(id);if(!el)return;
+   if(!el.classList.contains("hide"))el.classList.add("hide");
+   if(el.getAttribute("aria-hidden")!=="true")el.setAttribute("aria-hidden","true");
+  });
+  const cam=$("camView");
+  if(cam&&cam.classList.contains("hide"))cam.classList.remove("hide");
+  const wrap=$("guestNameWrap");
+  if(wrap&&wrap.classList.contains("hide"))wrap.classList.remove("hide");
+  const sw=$("d95Switch");if(sw)sw.remove();
+  try{localStorage.removeItem("duo84RestorePending");}catch(e){}
+  stableBanner();stableHead();hideGuestIrrelevant();stableButton();fixVersion();
+ }finally{locking=false;}
+}
+/* Ningún clic puede sacar al invitado a otro rol/pantalla. */
+document.addEventListener("click",e=>{
+ const t=e.target;
+ if(!t||!t.closest)return;
+ const a=t.closest("a[href]");
+ const nav=t.closest("#d95Switch,[data-home],.modeTabs,#duo60HomeBtn,#modeGrabar,#modePodcast,#modeEditor");
+ if(nav||(a&&blocksRoleSwitch(a.getAttribute("href")))){
+  e.preventDefault();e.stopPropagation();lock();
+ }
+},true);
+document.addEventListener("keydown",e=>{
+ if(e.key==="Enter"&&document.activeElement===$("guestName")){
+  e.preventDefault();
+  const btn=$("startCamBtn");if(btn&&!btn.disabled)btn.click();
+ }
+});
+/* Guardián: si otra capa muestra Inicio/Recibir/Monitor/Estudio o mete
+   botones de cambio de rol, se revierte en el mismo frame. */
+let queued=false;
+function queueLock(){
+ if(queued)return;queued=true;
+ requestAnimationFrame(()=>{queued=false;lock();});
+}
+if(window.MutationObserver&&document.body){
+ new MutationObserver(queueLock).observe(document.body,
+  {childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
+}
+lock();
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",lock);
+[150,700,1500].forEach(ms=>setTimeout(lock,ms));
+setInterval(lock,900);
+window.__duo96={locked:true,code:code,version:VERSION,lock:lock,
+ guestCodeFromParams,isSpecialMode,blocksRoleSwitch,guestButtonState,
+ hiddenViews:HIDDEN_VIEWS.slice()};
 })();
 </script>
 
