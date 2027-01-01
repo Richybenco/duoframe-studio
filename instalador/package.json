@@ -1,7 +1,7 @@
 {
   "name": "duoframe-studio",
-  "version": "0.7.8",
-  "description": "DuoFrame Studio — Una toma. Dos formatos. Listo para publicar.",
+  "version": "0.7.9",
+  "description": "DuoFrame Studio \u2014 Una toma. Dos formatos. Listo para publicar.",
   "author": "DuoFrame Studio",
   "license": "UNLICENSED",
   "main": "src/main.js",
