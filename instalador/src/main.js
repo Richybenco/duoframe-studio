@@ -57,7 +57,7 @@ function setupAutoUpdate(win) {
   if (!app.isPackaged) return;
   try {
     const { autoUpdater } = require("electron-updater");
-    // 0.9.2: todo en segundo plano, sin dialogos. Descarga sola y, cuando
+    // 0.9.3: todo en segundo plano, sin dialogos. Descarga sola y, cuando
     // el renderer confirma que guardo proyecto+estado (y no esta grabando
     // ni exportando), instala en silencio y reabre: solo parpadea la pantalla.
     autoUpdater.autoDownload = true;
