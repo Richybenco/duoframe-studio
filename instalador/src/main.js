@@ -1,4 +1,4 @@
-/* DuoFrame Studio EXE 0.10.11: app empaquetada local (offline). Solo el celular usa duoframeapp.com para QR/WebRTC. Auto-update electron-updater GitHub Releases. */
+/* DuoFrame Studio EXE 0.10.13: app empaquetada local (offline). Solo el celular usa duoframeapp.com para QR/WebRTC. Auto-update electron-updater GitHub Releases. */
 const { app, BrowserWindow, shell, session, dialog, Menu, ipcMain, safeStorage } = require("electron");
 const path = require("path");
 const fs = require("fs");
@@ -67,7 +67,7 @@ function setupAutoUpdate(win) {
   if (!app.isPackaged) return;
   try {
     const { autoUpdater } = require("electron-updater");
-    // 0.10.11: freno anti-ciclo. La app se abria y se cerraba sola porque
+    // 0.10.13: freno anti-ciclo. La app se abria y se cerraba sola porque
     // quitAndInstall podia repetirse en cada arranque. Ahora: solo se
     // instala una version MAYOR que la actual, una sola vez por arranque,
     // y si ya se intento esa version y seguimos en la vieja, no se
@@ -120,9 +120,10 @@ function setupAutoUpdate(win) {
 }
 
 
-/* 0.10.11 IA de pago: la llave del proveedor se cifra con safeStorage
-   (proteccion del sistema operativo) y las llamadas salen desde aqui:
-   la llave nunca regresa a la pantalla ni se guarda en texto plano. */
+/* 0.10.13 IA Pro sin pantalla de llave: no hay forma de agregar una
+   desde el programa. Las llamadas salen desde aqui con la llave ya
+   guardada cifrada en la PC del dueno; para clientes vivira en el
+   servidor. Sin voz IA de pago: solo texto e imagen. */
 function aiKeyFile() { return path.join(app.getPath("userData"), "ai-provider-key.bin"); }
 function aiReadKey() {
   try {
@@ -132,26 +133,9 @@ function aiReadKey() {
   } catch (e) { return ""; }
 }
 function setupAiBridge() {
-  ipcMain.handle("duoframe:ai-key-status", () => ({
-    configured: !!aiReadKey(),
-    encrypted: safeStorage.isEncryptionAvailable(),
-    desktop: true,
-  }));
-  ipcMain.handle("duoframe:ai-key-set", (_e, key) => {
-    key = String(key || "").trim();
-    if (key.length < 12) return { ok: false, error: "Llave demasiado corta." };
-    if (!safeStorage.isEncryptionAvailable())
-      return { ok: false, error: "Este equipo no ofrece cifrado del sistema; no guardo la llave en texto plano." };
-    fs.writeFileSync(aiKeyFile(), safeStorage.encryptString(key), { mode: 0o600 });
-    return { ok: true };
-  });
-  ipcMain.handle("duoframe:ai-key-delete", () => {
-    try { fs.unlinkSync(aiKeyFile()); } catch (e) {}
-    return { ok: true };
-  });
   ipcMain.handle("duoframe:ai-request", async (_e, req) => {
     const key = aiReadKey();
-    if (!key) throw new Error("Conecta primero tu llave en IA Pro > Conectar.");
+    if (!key) throw new Error("La IA Pro todavia no esta activada en este equipo. La IA local sigue gratis en tu PC.");
     const cfg = (req && req.config) || {};
     const base = String(cfg.base || "https://api.openai.com/v1").replace(/\/+$/, "");
     if (!/^https:\/\//i.test(base)) throw new Error("La direccion del proveedor debe ser https.");
@@ -166,16 +150,6 @@ function setupAiBridge() {
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error((j.error && j.error.message) || ("Proveedor respondio " + r.status));
       return { text: (j.choices && j.choices[0] && j.choices[0].message.content) || "" };
-    }
-    if (kind === "voice") {
-      const input = String(payload.input || "").slice(0, 2000);
-      const r = await fetch(base + "/audio/speech", { method: "POST", headers,
-        body: JSON.stringify({ model: cfg.voiceModel || "gpt-4o-mini-tts",
-          voice: payload.voice || "nova", input, response_format: "mp3" }) });
-      if (!r.ok) { const j = await r.json().catch(() => ({}));
-        throw new Error((j.error && j.error.message) || ("Proveedor respondio " + r.status)); }
-      const buf = Buffer.from(await r.arrayBuffer());
-      return { base64: buf.toString("base64"), mime: "audio/mpeg" };
     }
     if (kind === "image") {
       const r = await fetch(base + "/images/generations", { method: "POST", headers,
