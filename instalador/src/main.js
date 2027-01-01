@@ -1,5 +1,5 @@
 /* DuoFrame Studio EXE 0.7.7: app empaquetada local (offline). Solo el celular usa duoframeapp.com para QR/WebRTC. Auto-update electron-updater GitHub Releases. */
-const { app, BrowserWindow, shell, session, dialog, Menu } = require("electron");
+const { app, BrowserWindow, shell, session, dialog, Menu, ipcMain } = require("electron");
 const path = require("path");
 const fs = require("fs");
 
@@ -57,19 +57,40 @@ function setupAutoUpdate(win) {
   if (!app.isPackaged) return;
   try {
     const { autoUpdater } = require("electron-updater");
+    // 0.8.6: todo en segundo plano, sin dialogos. Descarga sola y, cuando
+    // el renderer confirma que guardo proyecto+estado (y no esta grabando
+    // ni exportando), instala en silencio y reabre: solo parpadea la pantalla.
     autoUpdater.autoDownload = true;
     autoUpdater.autoInstallOnAppQuit = true;
+    let pendingVersion = null, ackTimer = null, retryTimer = null;
+    const send = (ch, data) => { if (!win.isDestroyed()) win.webContents.send(ch, data); };
+    function install() {
+      clearTimeout(ackTimer); clearTimeout(retryTimer);
+      autoUpdater.quitAndInstall(true, true); // silencioso + reabrir sola
+    }
+    function askRendererToSave() {
+      if (!pendingVersion) return;
+      send("duoframe:before-update", pendingVersion);
+      clearTimeout(ackTimer);
+      ackTimer = setTimeout(install, 4000); // el autosave continuo ya guardo
+    }
+    ipcMain.on("duoframe:update-ack", (_e, res) => {
+      if (!pendingVersion) return;
+      if (res && res.ok) install();
+      else { // grabando/exportando: esperar y reintentar, nunca cortar
+        clearTimeout(ackTimer); clearTimeout(retryTimer);
+        retryTimer = setTimeout(askRendererToSave, 30000);
+      }
+    });
+    autoUpdater.on("update-available", () => send("duoframe:update-status", "downloading"));
     autoUpdater.on("update-downloaded", (info) => {
-      dialog.showMessageBox(win, {
-        type: "info", title: "Actualización lista",
-        message: "DuoFrame Studio " + info.version + " ya se descargó. ¿Reiniciar ahora para aplicarla?",
-        buttons: ["Reiniciar ahora", "Al cerrar la app"],
-      }).then((r) => { if (r.response === 0) autoUpdater.quitAndInstall(); });
+      pendingVersion = info.version;
+      send("duoframe:update-status", "downloaded");
+      askRendererToSave();
     });
     autoUpdater.on("error", (e) => console.error("update", e && e.message));
-    autoUpdater.on("update-available", (info) => dialog.showMessageBox(win,{type:"info",title:"Actualización",message:"Descargando DuoFrame Studio "+info.version+"…",buttons:["OK"]}));
-    autoUpdater.checkForUpdatesAndNotify(); // forzado al iniciar
-    setInterval(() => autoUpdater.checkForUpdates(), 60 * 60 * 1000);
+    autoUpdater.checkForUpdates().catch(() => {}); // al iniciar, en silencio
+    setInterval(() => autoUpdater.checkForUpdates().catch(() => {}), 60 * 60 * 1000);
   } catch (e) {}
 }
 

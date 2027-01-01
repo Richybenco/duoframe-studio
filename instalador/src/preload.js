@@ -1,8 +1,21 @@
 /* Puente seguro: version real del instalador (app.getVersion via argumento), nunca un fallback viejo. */
-const { contextBridge } = require("electron");
+const { contextBridge, ipcRenderer } = require("electron");
 const arg = (process.argv || []).find((a) => a.startsWith("--duoframe-version="));
 contextBridge.exposeInMainWorld("duoFrameDesktop", {
   instalado: true,
   plataforma: process.platform,
-  version: arg ? arg.split("=")[1] : "0.7.7",
+  version: arg ? arg.split("=")[1] : "0.8.6",
+  // 0.8.6: el main avisa antes de instalar; el renderer guarda todo y
+  // responde ok (o busy si graba/exporta y la actualizacion espera).
+  onBeforeUpdate: (handler) => {
+    ipcRenderer.on("duoframe:before-update", async (_e, version) => {
+      let res = { ok: true };
+      try { res = (await handler(version)) || { ok: true }; }
+      catch (err) { res = { ok: true }; } // autosave continuo ya guardo
+      ipcRenderer.send("duoframe:update-ack", res);
+    });
+  },
+  onUpdateStatus: (handler) => {
+    ipcRenderer.on("duoframe:update-status", (_e, s) => handler(s));
+  },
 });
