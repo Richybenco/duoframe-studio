@@ -1,4 +1,4 @@
-/* DuoFrame Studio EXE 0.10.18: app empaquetada local (offline). Solo el celular usa duoframeapp.com para QR/WebRTC. Auto-update electron-updater GitHub Releases. */
+/* DuoFrame Studio EXE 0.10.19: app empaquetada local (offline). Solo el celular usa duoframeapp.com para QR/WebRTC. Auto-update electron-updater GitHub Releases. */
 const { app, BrowserWindow, shell, session, dialog, Menu, ipcMain, safeStorage } = require("electron");
 const path = require("path");
 const fs = require("fs");
@@ -70,7 +70,7 @@ function setupAutoUpdate(win) {
   if (!app.isPackaged) return;
   try {
     const { autoUpdater } = require("electron-updater");
-    // 0.10.18: freno anti-ciclo. La app se abria y se cerraba sola porque
+    // 0.10.19: freno anti-ciclo. La app se abria y se cerraba sola porque
     // quitAndInstall podia repetirse en cada arranque. Ahora: solo se
     // instala una version MAYOR que la actual, una sola vez por arranque,
     // y si ya se intento esa version y seguimos en la vieja, no se
@@ -123,7 +123,7 @@ function setupAutoUpdate(win) {
 }
 
 
-/* 0.10.18 IA Pro sin pantalla de llave: no hay forma de agregar una
+/* 0.10.19 IA Pro sin pantalla de llave: no hay forma de agregar una
    desde el programa. Las llamadas salen desde aqui con la llave ya
    guardada cifrada en la PC del dueno; para clientes vivira en el
    servidor. Sin voz IA de pago: solo texto e imagen. */
@@ -135,7 +135,7 @@ function aiReadKey() {
     return safeStorage.decryptString(buf);
   } catch (e) { return ""; }
 }
-/* 0.10.18: gpt-image-1 fue retirado por OpenAI (23-oct-2026) y
+/* 0.10.19: gpt-image-1 fue retirado por OpenAI (23-oct-2026) y
    gpt-image-1.5 / gpt-image-1-mini el 1-dic-2026: pedirlos da
    "The model ... does not exist". Modelo vigente de detalle para
    editar la foto: gpt-image-2.6-sunburst. Respaldos en orden, solo
@@ -259,11 +259,11 @@ function setupAiBridge() {
 }
 
 
-/* 0.10.18 Editor nuevo (fork OpenCut MIT) dentro del EXE: va como
+/* 0.10.19 Editor nuevo (fork OpenCut MIT) dentro del EXE: va como
    extraResources en resources/editor, fuera del asar. Al tocar Editor
    se levanta su servidor local solo en 127.0.0.1 (nada sale a internet)
    y se abre en su ventana. Primero exportar el crudo en Grabar. */
-let editorProc = null, editorPort = 0, editorWin = null, editorStarting = null;
+let editorProc = null, editorPort = 0, editorWin = null, editorStarting = null, mainWin = null;
 function editorDir() {
   return app.isPackaged
     ? path.join(process.resourcesPath, "editor")
@@ -333,13 +333,20 @@ async function startEditorServer() {
   finally { editorStarting = null; }
 }
 function setupEditorBridge() {
-  ipcMain.handle("duoframe:open-editor", async () => {
+  ipcMain.handle("duoframe:open-editor", async (_event, payload) => {
     const port = await startEditorServer();
     const url = "http://127.0.0.1:" + port + "/projects";
+    const sendImport = () => {
+      if (payload && payload.sourceId && editorWin && !editorWin.isDestroyed()) {
+        editorWin.webContents.send("duoframe:import-project", payload);
+      }
+    };
     if (editorWin && !editorWin.isDestroyed()) {
       if (editorWin.isMinimized()) editorWin.restore();
+      editorWin.show();
       editorWin.focus();
-      return { ok: true, url };
+      sendImport();
+      return { ok: true, url, project: payload ? payload.sourceId : null };
     }
     editorWin = new BrowserWindow({
       width: 1440, height: 900, minWidth: 1024, minHeight: 640,
@@ -347,7 +354,11 @@ function setupEditorBridge() {
       title: "DuoFrame Studio — Editor " + VERSION,
       autoHideMenuBar: true,
       icon: path.join(__dirname, "..", "build", "icon.png"),
-      webPreferences: { contextIsolation: true, nodeIntegration: false },
+      webPreferences: {
+        contextIsolation: true, nodeIntegration: false,
+        preload: path.join(__dirname, "preload.js"),
+        additionalArguments: ["--duoframe-version=" + VERSION],
+      },
     });
     editorWin.on("closed", () => { editorWin = null; });
     editorWin.webContents.setWindowOpenHandler(({ url: u }) => {
@@ -356,7 +367,18 @@ function setupEditorBridge() {
       return { action: "deny" };
     });
     await editorWin.loadURL(url);
-    return { ok: true, url };
+    // La ventana ya cargó y el puente del editor está escuchando:
+    // se le manda el proyecto de Inicio con su clip para abrirlo ahí.
+    sendImport();
+    return { ok: true, url, project: payload ? payload.sourceId : null };
+  });
+  ipcMain.handle("duoframe:back-to-home", async () => {
+    if (mainWin && !mainWin.isDestroyed()) {
+      if (mainWin.isMinimized()) mainWin.restore();
+      mainWin.show(); mainWin.focus();
+    }
+    if (editorWin && !editorWin.isDestroyed()) editorWin.close();
+    return { ok: true };
   });
   app.on("before-quit", () => {
     try { if (editorProc) editorProc.kill(); } catch (e) {}
@@ -376,6 +398,7 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionCheckHandler((_wc, permission) =>
     ["media", "fullscreen"].includes(permission));
   const win = createWindow();
+  mainWin = win;
   setupAutoUpdate(win);
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
