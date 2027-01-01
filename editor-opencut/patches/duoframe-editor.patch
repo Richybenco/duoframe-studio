@@ -1,9 +1,9 @@
 diff --git a/DUOFRAME.md b/DUOFRAME.md
 new file mode 100644
-index 0000000..beb937b
+index 0000000..1387ded
 --- /dev/null
 +++ b/DUOFRAME.md
-@@ -0,0 +1,18 @@
+@@ -0,0 +1,24 @@
 +# DuoFrame Editor — fork OpenCut MIT
 +
 +Fork procesado el 2027-01-01 con aprobación de Richy.
@@ -19,9 +19,15 @@ index 0000000..beb937b
 +  después editar aquí.
 +- Compilar: `bun install --ignore-scripts` y en `apps/web`:
 +  `bun run build`. Verificado: build OK y standalone generado.
-+- Empaquetado en el instalador 0.10.16 (`instalador/editor/`,
-+  extraResources, servidor local 127.0.0.1). Pendiente: transformaciones
-+  por formato, doble preview sincronizada y prueba real en la PC de Richy.
++- Empaquetado en el instalador desde 0.10.16 (`instalador/editor/`,
++  extraResources, servidor local 127.0.0.1). 0.10.19: encuadre 16:9/9:16 independiente por clip (zoom vertical
++  no mueve el horizontal y viceversa, también en exportación dúo),
++  botón Inicio para volver a DuoFrame, proyecto reciente de Inicio
++  se abre aquí con su clip guardado, subtítulos en español con
++  estilos, ajustes de color/looks, transiciones entrada/salida,
++  efectos, stickers de creador, texto con selector de fuentes,
++  sonidos locales sintetizados y limpieza de audio por clip.
++  Pendiente: prueba real en la PC de Richy.
 diff --git a/LICENSE-OPENCUT-MIT b/LICENSE-OPENCUT-MIT
 new file mode 100644
 index 0000000..3df4f89
@@ -2359,10 +2365,10 @@ index 680dfff..003dd54 100644
  				variant="text"
  				size="icon"
 diff --git a/apps/web/src/app/layout.tsx b/apps/web/src/app/layout.tsx
-index 558ae53..7aa5871 100644
+index 558ae53..bc9013b 100644
 --- a/apps/web/src/app/layout.tsx
 +++ b/apps/web/src/app/layout.tsx
-@@ -1,64 +1,16 @@
+@@ -1,64 +1,18 @@
  import { ThemeProvider } from "next-themes";
 -import Script from "next/script";
  import "./globals.css";
@@ -2376,6 +2382,7 @@ index 558ae53..7aa5871 100644
 -
 -const siteFont = Inter({ subsets: ["latin"] });
 -
++import { DuoImportBridge } from "../components/duo-import-bridge";
  export const metadata = baseMetaData;
 -
 -const protectedRoutes = [
@@ -2428,6 +2435,7 @@ index 558ae53..7aa5871 100644
 -							data-track-web-vitals={false}
 -							data-track-sessions={false}
 -						/>
++						<DuoImportBridge />
  						{children}
  					</TooltipProvider>
  				</ThemeProvider>
@@ -2792,7 +2800,7 @@ index 1777514..0000000
 -	);
 -}
 diff --git a/apps/web/src/app/projects/page.tsx b/apps/web/src/app/projects/page.tsx
-index c39c4fd..e66272c 100644
+index c39c4fd..47691c4 100644
 --- a/apps/web/src/app/projects/page.tsx
 +++ b/apps/web/src/app/projects/page.tsx
 @@ -66,7 +66,6 @@ import { DeleteProjectDialog } from "@/project/components/delete-project-dialog"
@@ -2803,6 +2811,17 @@ index c39c4fd..e66272c 100644
  const formatProjectDuration = ({
  	duration,
  }: {
+@@ -82,8 +81,8 @@ const formatProjectDuration = ({
+ };
+ 
+ const VIEW_MODE_OPTIONS = [
+-	{ mode: "grid" as const, icon: GridViewIcon, label: "Grid view" },
+-	{ mode: "list" as const, icon: LeftToRightListDashIcon, label: "List view" },
++	{ mode: "grid" as const, icon: GridViewIcon, label: "Vista cuadrícula" },
++	{ mode: "list" as const, icon: LeftToRightListDashIcon, label: "Vista lista" },
+ ];
+ 
+ export default function ProjectsPage() {
 @@ -107,7 +106,7 @@ export default function ProjectsPage() {
  		<div className="bg-background min-h-screen">
  			<MigrationDialog />
@@ -2812,6 +2831,106 @@ index c39c4fd..e66272c 100644
  			<ProjectsHeader />
  			<ProjectsToolbar projectIds={projectsToDisplay.map((p) => p.id)} />
  			<main className="mx-auto px-4 pt-2 pb-6 flex flex-col gap-4">
+@@ -144,19 +143,25 @@ function ProjectsHeader() {
+ 		<header className="sticky top-0 z-20 px-8 bg-background flex flex-col gap-2">
+ 			<div className="flex items-center justify-between h-16 pt-2">
+ 				<div className="flex items-center gap-5">
++					<Button
++						variant="ghost"
++						size="sm"
++						title="Volver al Inicio de DuoFrame"
++						onClick={() => {
++							const bridge = (window as unknown as {
++								duoFrameDesktop?: { backToHome?: () => Promise<unknown> };
++							}).duoFrameDesktop;
++							if (bridge?.backToHome) void bridge.backToHome();
++						}}
++					>
++						⌂ Inicio
++					</Button>
+ 					<Breadcrumb>
+ 						<BreadcrumbList>
+-							<BreadcrumbItem>
+-								<BreadcrumbLink asChild>
+-									<Link href="/" className="text-sm sm:text-base">
+-										Home
+-									</Link>
+-								</BreadcrumbLink>
+-							</BreadcrumbItem>
+ 							<BreadcrumbSeparator />
+ 							<BreadcrumbItem>
+ 								<BreadcrumbPage className="text-sm sm:text-base font-medium">
+-									All projects
++									Todos los proyectos
+ 								</BreadcrumbPage>
+ 							</BreadcrumbItem>
+ 						</BreadcrumbList>
+@@ -193,10 +198,10 @@ function ProjectsHeader() {
+ }
+ 
+ const SORT_LABELS: Record<TProjectSortKey, string> = {
+-	createdAt: "Created",
+-	updatedAt: "Modified",
+-	name: "Name",
+-	duration: "Duration",
++	createdAt: "Creado",
++	updatedAt: "Modificado",
++	name: "Nombre",
++	duration: "Duración",
+ };
+ 
+ function ProjectsToolbar({ projectIds }: { projectIds: string[] }) {
+@@ -331,7 +336,7 @@ function SearchBar({
+ 						aria-hidden="true"
+ 					/>
+ 					<Input
+-						placeholder="Search..."
++						placeholder="Buscar..."
+ 						value={searchQuery}
+ 						onChange={(event) => setSearchQuery({ query: event.target.value })}
+ 						size="lg"
+@@ -346,13 +351,13 @@ function SearchBar({
+ const PROJECT_ACTIONS = [
+ 	{
+ 		id: "duplicate",
+-		label: "Duplicate",
++		label: "Duplicar",
+ 		icon: Copy01Icon,
+ 		variant: "outline" as const,
+ 	},
+ 	{
+ 		id: "delete",
+-		label: "Delete",
++		label: "Borrar",
+ 		icon: Delete02Icon,
+ 		variant: "destructive-foreground" as const,
+ 	},
+@@ -510,7 +515,7 @@ function NewProjectButton() {
+ 
+ 	const handleCreateProject = async () => {
+ 		const projectId = await editor.project.createNewProject({
+-			name: "New project",
++			name: "Proyecto nuevo",
+ 		});
+ 		router.push(`/editor/${projectId}`);
+ 	};
+@@ -956,13 +961,13 @@ function EmptyState() {
+ 	const handleCreateProject = async () => {
+ 		try {
+ 			const projectId = await editor.project.createNewProject({
+-				name: "New project",
++				name: "Proyecto nuevo",
+ 			});
+ 			router.push(`/editor/${projectId}`);
+ 		} catch (error) {
+-			toast.error("Failed to create project", {
++			toast.error("No pude crear el proyecto", {
+ 				description:
+-					error instanceof Error ? error.message : "Please try again",
++					error instanceof Error ? error.message : "Prueba de nuevo",
+ 			});
+ 		}
+ 	};
 diff --git a/apps/web/src/app/roadmap/page.tsx b/apps/web/src/app/roadmap/page.tsx
 deleted file mode 100644
 index a0c3d9b..0000000
@@ -4456,11 +4575,224 @@ index 682d376..0000000
 -export function getReleaseByVersion({ version }: { version: string }) {
 -	return getSortedReleases().find((release) => release.version === version);
 -}
+diff --git a/apps/web/src/components/duo-import-bridge.tsx b/apps/web/src/components/duo-import-bridge.tsx
+new file mode 100644
+index 0000000..6052622
+--- /dev/null
++++ b/apps/web/src/components/duo-import-bridge.tsx
+@@ -0,0 +1,207 @@
++"use client";
++
++import { useEffect, useRef } from "react";
++import { useRouter } from "next/navigation";
++import { toast } from "sonner";
++import { EditorCore } from "@/core";
++import { processMediaAssets } from "@/media/processing";
++import { buildElementFromMedia, buildTextElement } from "@/timeline/element-utils";
++import { DEFAULTS } from "@/timeline/defaults";
++import { mediaTimeFromSeconds, ZERO_MEDIA_TIME } from "@/wasm";
++
++/* DuoFrame: puente Inicio -> editor nuevo.
++   Al tocar un proyecto reciente en Inicio, el programa manda aquí el
++   proyecto guardado y su clip (IndexedDB de la app principal). Aquí se
++   crea/abre el proyecto en el editor nuevo con el clip ya en la línea
++   de tiempo, con su recorte, título y subtítulos si los tenía. */
++
++type DuoImportPayload = {
++	sourceId: string;
++	name?: string;
++	clipName?: string;
++	duration?: number;
++	updatedAt?: number;
++	trimStart?: number;
++	trimEnd?: number;
++	title?: string;
++	subs?: string;
++	clip?: {
++		name?: string;
++		type?: string;
++		bytes?: Uint8Array | ArrayBuffer;
++	} | null;
++};
++
++declare global {
++	interface Window {
++		duoFrameDesktop?: {
++			openEditor?: (payload?: unknown) => Promise<unknown>;
++			backToHome?: () => Promise<unknown>;
++			onImportProject?: (
++				callback: (payload: DuoImportPayload) => void,
++			) => () => void;
++		};
++	}
++}
++
++const MAP_KEY = "duo119ImportedProjects";
++
++function readMap(): Record<string, { editorId: string; updatedAt: number }> {
++	try {
++		return JSON.parse(localStorage.getItem(MAP_KEY) || "{}");
++	} catch {
++		return {};
++	}
++}
++
++export function DuoImportBridge() {
++	const router = useRouter();
++	const busyRef = useRef(false);
++
++	useEffect(() => {
++		const desk = window.duoFrameDesktop;
++		if (!desk?.onImportProject) return;
++
++		const handle = async (payload: DuoImportPayload) => {
++			if (!payload?.sourceId || busyRef.current) return;
++			busyRef.current = true;
++			const editor = EditorCore.getInstance();
++			try {
++				await editor.project.loadAllProjects();
++				const map = readMap();
++				const known = map[payload.sourceId];
++				const exists =
++					known &&
++					editor.project
++						.getSavedProjects()
++						.some((project) => project.id === known.editorId);
++				if (exists && known.updatedAt === (payload.updatedAt || 0)) {
++					router.push(`/editor/${known.editorId}`);
++					return;
++				}
++
++				if (editor.project.getActiveOrNull()) {
++					await editor.project.saveCurrentProject();
++				}
++				const name = payload.name || "Proyecto DuoFrame";
++				const projectId = await editor.project.createNewProject({ name });
++
++				const bytes = payload.clip?.bytes;
++				if (bytes) {
++					const buffer =
++						bytes instanceof ArrayBuffer
++							? bytes
++							: bytes.buffer.slice(
++									bytes.byteOffset,
++									bytes.byteOffset + bytes.byteLength,
++								);
++					const type = payload.clip?.type || "video/mp4";
++					const ext = type.includes("webm")
++						? "webm"
++						: type.includes("quicktime")
++							? "mov"
++							: "mp4";
++					const fileName =
++						payload.clip?.name || payload.clipName || `clip-duoframe.${ext}`;
++					const file = new File([buffer as ArrayBuffer], fileName, { type });
++					const processed = await processMediaAssets({ files: [file] });
++					const assetInput = processed[0];
++					if (assetInput) {
++						const asset = await editor.media.addMediaAsset({
++							projectId,
++							asset: assetInput,
++						});
++						if (asset) {
++							const fullDuration =
++								asset.duration || payload.duration || 0;
++							const trimStart = Math.max(0, payload.trimStart || 0);
++							const trimEnd =
++								payload.trimEnd && payload.trimEnd > trimStart
++									? Math.min(payload.trimEnd, fullDuration || payload.trimEnd)
++									: fullDuration;
++							const clipSeconds = Math.max(
++								0.1,
++								(trimEnd || fullDuration || 5) - trimStart,
++							);
++							const element = buildElementFromMedia({
++								mediaId: asset.id,
++								mediaType: asset.type,
++								name: asset.name,
++								duration: mediaTimeFromSeconds({ seconds: clipSeconds }),
++								startTime: ZERO_MEDIA_TIME,
++							});
++							if (element.type === "video" && trimStart > 0) {
++								element.trimStart = mediaTimeFromSeconds({
++									seconds: trimStart,
++								});
++								element.sourceDuration = mediaTimeFromSeconds({
++									seconds: fullDuration || clipSeconds + trimStart,
++								});
++							}
++							editor.timeline.insertElement({
++								element,
++								placement: { mode: "auto" },
++							});
++						}
++					}
++				} else {
++					toast.error("Ese proyecto no tenía clip guardado", {
++						description:
++							"Se abrió el proyecto vacío en el editor. Importa tu video crudo desde Archivos.",
++					});
++				}
++
++				const addText = (content: string, positionY: number, fontSize: number) => {
++					const text = content.trim();
++					if (!text) return;
++					const element = buildTextElement({
++						raw: {
++							...DEFAULTS.text.element,
++							name: "Texto del proyecto",
++							params: {
++								...DEFAULTS.text.element.params,
++								content: text.slice(0, 300),
++								fontSize,
++								fontWeight: "bold",
++								color: "#ffffff",
++								"transform.positionY": positionY,
++							},
++						},
++						startTime: ZERO_MEDIA_TIME,
++					});
++					editor.timeline.insertElement({
++						element,
++						placement: { mode: "auto" },
++					});
++				};
++				if (payload.title) addText(payload.title, -380, 30);
++				if (payload.subs) addText(payload.subs.split("\n")[0] || "", 380, 20);
++
++				await editor.project.saveCurrentProject();
++				map[payload.sourceId] = {
++					editorId: projectId,
++					updatedAt: payload.updatedAt || 0,
++				};
++				try {
++					localStorage.setItem(MAP_KEY, JSON.stringify(map));
++				} catch {}
++				toast.success(`Proyecto «${name}» abierto en el editor`);
++				router.push(`/editor/${projectId}`);
++			} catch (error) {
++				console.error("DuoFrame import project failed:", error);
++				toast.error("No pude abrir ese proyecto en el editor", {
++					description:
++						error instanceof Error ? error.message : "Inténtalo otra vez.",
++				});
++			} finally {
++				busyRef.current = false;
++			}
++		};
++
++		return desk.onImportProject((payload) => {
++			void handle(payload);
++		});
++	}, [router]);
++
++	return null;
++}
 diff --git a/apps/web/src/components/editor/editor-header.tsx b/apps/web/src/components/editor/editor-header.tsx
-index 6404dc0..a294ddc 100644
+index 6404dc0..b7267da 100644
 --- a/apps/web/src/components/editor/editor-header.tsx
 +++ b/apps/web/src/components/editor/editor-header.tsx
-@@ -1,248 +1,247 @@
+@@ -1,248 +1,263 @@
 -"use client";
 -
 -import { Button } from "../ui/button";
@@ -4720,15 +5052,12 @@ index 6404dc0..a294ddc 100644
 +	DropdownMenuSeparator,
 +	DropdownMenuTrigger,
 +} from "../ui/dropdown-menu";
-+import Link from "next/link";
 +import { RenameProjectDialog } from "@/project/components/rename-project-dialog";
 +import { DeleteProjectDialog } from "@/project/components/delete-project-dialog";
 +import { useRouter } from "next/navigation";
-+import { FaDiscord } from "react-icons/fa6";
 +import { ExportButton } from "./export-button";
 +import { ThemeToggle } from "../theme-toggle";
 +import { DEFAULT_LOGO_URL } from "@/site/brand";
-+import { SOCIAL_LINKS } from "@/site/social";
 +import { toast } from "sonner";
 +import { useEditor } from "@/editor/use-editor";
 +import { CommandIcon, Logout05Icon } from "@hugeicons/core-free-icons";
@@ -4741,6 +5070,7 @@ index 6404dc0..a294ddc 100644
 +	return (
 +		<header className="bg-background flex h-[3.4rem] items-center justify-between px-3 pt-0.5">
 +			<div className="flex items-center gap-1">
++				<BackToHomeButton />
 +				<ProjectDropdown />
 +				<EditableProjectName />
 +			</div>
@@ -4750,6 +5080,35 @@ index 6404dc0..a294ddc 100644
 +				<ThemeToggle />
 +			</nav>
 +		</header>
++	);
++}
++
++function BackToHomeButton() {
++	const editor = useEditor();
++	const router = useRouter();
++	const [busy, setBusy] = useState(false);
++	const goHome = async () => {
++		if (busy) return;
++		setBusy(true);
++		try {
++			await editor.project.prepareExit();
++		} catch {
++			// el guardado continuo ya conservó el proyecto
++		}
++		const bridge = (window as unknown as {
++			duoFrameDesktop?: { backToHome?: () => Promise<unknown> };
++		}).duoFrameDesktop;
++		if (bridge?.backToHome) {
++			await bridge.backToHome();
++			return;
++		}
++		editor.project.closeProject();
++		router.push("/projects");
++	};
++	return (
++		<Button variant="ghost" size="sm" onClick={goHome} disabled={busy} title="Volver al Inicio de DuoFrame">
++			⌂ Inicio
++		</Button>
 +	);
 +}
 +
@@ -4789,9 +5148,9 @@ index 6404dc0..a294ddc 100644
 +					name: newName.trim(),
 +				});
 +			} catch (error) {
-+				toast.error("Failed to rename project", {
++				toast.error("No pude renombrar el proyecto", {
 +					description:
-+						error instanceof Error ? error.message : "Please try again",
++						error instanceof Error ? error.message : "Prueba de nuevo",
 +				});
 +			} finally {
 +				setOpenDialog(null);
@@ -4807,9 +5166,9 @@ index 6404dc0..a294ddc 100644
 +				});
 +				router.push("/projects");
 +			} catch (error) {
-+				toast.error("Failed to delete project", {
++				toast.error("No pude borrar el proyecto", {
 +					description:
-+						error instanceof Error ? error.message : "Please try again",
++						error instanceof Error ? error.message : "Prueba de nuevo",
 +				});
 +			} finally {
 +				setOpenDialog(null);
@@ -4837,27 +5196,16 @@ index 6404dc0..a294ddc 100644
 +						disabled={isExiting}
 +						icon={<HugeiconsIcon icon={Logout05Icon} />}
 +					>
-+						Exit project
++						Salir a proyectos
 +					</DropdownMenuItem>
 +
 +					<DropdownMenuItem
 +						onClick={() => setOpenDialog("shortcuts")}
 +						icon={<HugeiconsIcon icon={CommandIcon} />}
 +					>
-+						Shortcuts
++						Atajos
 +					</DropdownMenuItem>
 +
-+					<DropdownMenuSeparator />
-+
-+					<DropdownMenuItem asChild icon={<FaDiscord className="size-4!" />}>
-+						<Link
-+							href={SOCIAL_LINKS.discord}
-+							target="_blank"
-+							rel="noopener noreferrer"
-+						>
-+							Discord
-+						</Link>
-+					</DropdownMenuItem>
 +				</DropdownMenuContent>
 +			</DropdownMenu>
 +			<RenameProjectDialog
@@ -4916,9 +5264,9 @@ index 6404dc0..a294ddc 100644
 +					name: newName,
 +				});
 +			} catch (error) {
-+				toast.error("Failed to rename project", {
++				toast.error("No pude renombrar el proyecto", {
 +					description:
-+						error instanceof Error ? error.message : "Please try again",
++						error instanceof Error ? error.message : "Prueba de nuevo",
 +				});
 +			}
 +		}
@@ -5679,15 +6027,1450 @@ index bc5533c..fb8b863 100644
  							<Description description="You're among the first to try OpenCut - the fully open source CapCut alternative." />
  						</div>
  						<NextButton onClick={handleNext}>Next</NextButton>
+diff --git a/apps/web/src/components/editor/panels/assets/assets-panel-store.tsx b/apps/web/src/components/editor/panels/assets/assets-panel-store.tsx
+index b412de7..936b7a9 100644
+--- a/apps/web/src/components/editor/panels/assets/assets-panel-store.tsx
++++ b/apps/web/src/components/editor/panels/assets/assets-panel-store.tsx
+@@ -38,15 +38,15 @@ const createHugeiconsIcon =
+ export const tabs = {
+ 	media: {
+ 		icon: createHugeiconsIcon({ icon: Folder03Icon }),
+-		label: "Media",
++		label: "Archivos",
+ 	},
+ 	sounds: {
+ 		icon: createHugeiconsIcon({ icon: HeadphonesIcon }),
+-		label: "Sounds",
++		label: "Sonidos",
+ 	},
+ 	text: {
+ 		icon: createHugeiconsIcon({ icon: TextIcon }),
+-		label: "Text",
++		label: "Texto",
+ 	},
+ 	stickers: {
+ 		icon: createHugeiconsIcon({ icon: Happy01Icon }),
+@@ -54,23 +54,23 @@ export const tabs = {
+ 	},
+ 	effects: {
+ 		icon: createHugeiconsIcon({ icon: MagicWand05Icon }),
+-		label: "Effects",
++		label: "Efectos",
+ 	},
+ 	transitions: {
+ 		icon: createHugeiconsIcon({ icon: ArrowRightDoubleIcon }),
+-		label: "Transitions",
++		label: "Transiciones",
+ 	},
+ 	captions: {
+ 		icon: createHugeiconsIcon({ icon: ClosedCaptionIcon }),
+-		label: "Captions",
++		label: "Subtítulos",
+ 	},
+ 	adjustment: {
+ 		icon: createHugeiconsIcon({ icon: SlidersHorizontalIcon }),
+-		label: "Adjustment",
++		label: "Ajustes",
+ 	},
+ 	settings: {
+ 		icon: createHugeiconsIcon({ icon: Settings01Icon }),
+-		label: "Settings",
++		label: "Configuración",
+ 	},
+ } satisfies Record<
+ 	Tab,
+diff --git a/apps/web/src/components/editor/panels/assets/index.tsx b/apps/web/src/components/editor/panels/assets/index.tsx
+index bae7329..d9a2949 100644
+--- a/apps/web/src/components/editor/panels/assets/index.tsx
++++ b/apps/web/src/components/editor/panels/assets/index.tsx
+@@ -10,6 +10,7 @@ import { SoundsView } from "@/sounds/components/assets-view";
+ import { StickersView } from "@/stickers/components/assets-view";
+ import { TextView } from "@/text/components/assets-view";
+ import { EffectsView } from "@/effects/components/assets-view";
++import { AdjustmentView, TransitionsView } from "./views/duo-views";
+ 
+ export function AssetsPanel() {
+ 	const { activeTab } = useAssetsPanelStore();
+@@ -20,17 +21,9 @@ export function AssetsPanel() {
+ 		text: <TextView />,
+ 		stickers: <StickersView />,
+ 		effects: <EffectsView />,
+-		transitions: (
+-			<div className="text-muted-foreground p-4">
+-				Transitions view coming soon...
+-			</div>
+-		),
++		transitions: <TransitionsView />,
+ 		captions: <Captions />,
+-		adjustment: (
+-			<div className="text-muted-foreground p-4">
+-				Adjustment view coming soon...
+-			</div>
+-		),
++		adjustment: <AdjustmentView />,
+ 		settings: <SettingsView />,
+ 	};
+ 
+diff --git a/apps/web/src/components/editor/panels/assets/views/assets.tsx b/apps/web/src/components/editor/panels/assets/views/assets.tsx
+index 00cb015..023ae15 100644
+--- a/apps/web/src/components/editor/panels/assets/views/assets.tsx
++++ b/apps/web/src/components/editor/panels/assets/views/assets.tsx
+@@ -192,7 +192,7 @@ export function MediaView() {
+ 			<input {...fileInputProps} />
+ 
+ 			<PanelView
+-				title="Assets"
++				title="Archivos"
+ 				actions={
+ 					<MediaActions
+ 						mediaViewMode={mediaViewMode}
+@@ -324,7 +324,7 @@ function MediaItemWithContextMenu({
+ 		<ContextMenu>
+ 			<ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
+ 			<ContextMenuContent>
+-				<ContextMenuItem>Export clips</ContextMenuItem>
++				<ContextMenuItem>Exportar clips</ContextMenuItem>
+ 				<ContextMenuItem
+ 					variant="destructive"
+ 					onClick={(event: React.MouseEvent<HTMLDivElement>) =>
+@@ -501,7 +501,7 @@ function MediaPreview({
+ 	}
+ 
+ 	return (
+-		<MediaTypePlaceholder icon={Image02Icon} label="Unknown" variant="muted" />
++		<MediaTypePlaceholder icon={Image02Icon} label="Archivo" variant="muted" />
+ 	);
+ }
+ 
+@@ -567,28 +567,28 @@ function MediaActions({
+ 						</TooltipTrigger>
+ 						<DropdownMenuContent align="end">
+ 							<SortMenuItem
+-								label="Name"
++								label="Nombre"
+ 								sortKey="name"
+ 								currentSortBy={sortBy}
+ 								currentSortOrder={sortOrder}
+ 								onSort={onSort}
+ 							/>
+ 							<SortMenuItem
+-								label="Type"
++								label="Tipo"
+ 								sortKey="type"
+ 								currentSortBy={sortBy}
+ 								currentSortOrder={sortOrder}
+ 								onSort={onSort}
+ 							/>
+ 							<SortMenuItem
+-								label="Duration"
++								label="Duración"
+ 								sortKey="duration"
+ 								currentSortBy={sortBy}
+ 								currentSortOrder={sortOrder}
+ 								onSort={onSort}
+ 							/>
+ 							<SortMenuItem
+-								label="File size"
++								label="Tamaño"
+ 								sortKey="size"
+ 								currentSortBy={sortBy}
+ 								currentSortOrder={sortOrder}
+diff --git a/apps/web/src/components/editor/panels/assets/views/duo-views.tsx b/apps/web/src/components/editor/panels/assets/views/duo-views.tsx
+new file mode 100644
+index 0000000..5b79096
+--- /dev/null
++++ b/apps/web/src/components/editor/panels/assets/views/duo-views.tsx
+@@ -0,0 +1,106 @@
++"use client";
++
++import { Button } from "@/components/ui/button";
++import { PanelView } from "./base-panel";
++import { useEditor } from "@/editor/use-editor";
++import { useElementSelection } from "@/timeline/hooks/element/use-element-selection";
++import {
++	DuoColorTab,
++	DuoTransitionTab,
++} from "@/components/editor/panels/properties/components/duo-tools";
++
++/* DuoFrame: Transiciones y Ajustes del panel izquierdo, aplicados
++   al clip seleccionado (o a todos los clips principales). */
++
++function useSelectedElementWithTrack() {
++	const editor = useEditor();
++	useEditor((e) => e.scenes.getActiveSceneOrNull());
++	const { selectedElements } = useElementSelection();
++	if (selectedElements.length !== 1) return null;
++	const found = editor.timeline.getElementsWithTracks({
++		elements: selectedElements,
++	})[0];
++	return found ?? null;
++}
++
++function EmptySelection({ text }: { text: string }) {
++	return (
++		<div className="text-muted-foreground p-4 text-sm leading-relaxed">
++			{text}
++		</div>
++	);
++}
++
++export function TransitionsView() {
++	const editor = useEditor();
++	const selected = useSelectedElementWithTrack();
++
++	const applyToAllMain = (params: Record<string, string | number>) => {
++		const scene = editor.scenes.getActiveScene();
++		const updates = scene.tracks.main.elements.map((element) => ({
++			trackId: scene.tracks.main.id,
++			elementId: element.id,
++			patch: { params },
++		}));
++		editor.timeline.updateElements({ updates });
++	};
++
++	return (
++		<PanelView title="Transiciones">
++			<div className="px-2 pb-3">
++				<p className="text-muted-foreground mb-2 text-xs">
++					Para todos los clips principales
++				</p>
++				<div className="flex flex-wrap gap-1.5">
++					<Button
++						size="sm"
++						variant="secondary"
++						onClick={() =>
++							applyToAllMain({
++								"transition.in": "fade",
++								"transition.inDuration": 0.5,
++								"transition.out": "fade",
++								"transition.outDuration": 0.5,
++							})
++						}
++					>
++						Fundido en todos
++					</Button>
++					<Button
++						size="sm"
++						variant="secondary"
++						onClick={() =>
++							applyToAllMain({
++								"transition.in": "none",
++								"transition.out": "none",
++							})
++						}
++					>
++						Quitar en todos
++					</Button>
++				</div>
++			</div>
++			{selected ? (
++				<DuoTransitionTab element={selected.element} trackId={selected.track.id} />
++			) : (
++				<EmptySelection text="Selecciona un clip en la línea de tiempo para ponerle su transición de entrada y salida." />
++			)}
++		</PanelView>
++	);
++}
++
++export function AdjustmentView() {
++	const selected = useSelectedElementWithTrack();
++	const isVisual =
++		selected &&
++		["video", "image", "sticker", "graphic", "text"].includes(selected.element.type);
++	return (
++		<PanelView title="Ajustes de color">
++			{selected && isVisual ? (
++				<DuoColorTab element={selected.element} trackId={selected.track.id} />
++			) : (
++				<EmptySelection text="Selecciona un video o una imagen en la línea de tiempo para ajustar brillo, contraste, saturación, temperatura, nitidez y viñeta, o aplicar un look rápido." />
++			)}
++		</PanelView>
++	);
++}
+diff --git a/apps/web/src/components/editor/panels/assets/views/settings/background.tsx b/apps/web/src/components/editor/panels/assets/views/settings/background.tsx
+index 9ce34eb..56f5d03 100644
+--- a/apps/web/src/components/editor/panels/assets/views/settings/background.tsx
++++ b/apps/web/src/components/editor/panels/assets/views/settings/background.tsx
+@@ -263,7 +263,7 @@ export function BackgroundContent() {
+ 				showTopBorder={false}
+ 			>
+ 				<SectionHeader>
+-					<SectionTitle>Blur</SectionTitle>
++					<SectionTitle>Desenfoque del fondo</SectionTitle>
+ 				</SectionHeader>
+ 				<SectionContent>
+ 					<div className="flex flex-wrap gap-2">{blurPreviews}</div>
+diff --git a/apps/web/src/components/editor/panels/assets/views/settings/index.tsx b/apps/web/src/components/editor/panels/assets/views/settings/index.tsx
+index 5edbeab..28266e7 100644
+--- a/apps/web/src/components/editor/panels/assets/views/settings/index.tsx
++++ b/apps/web/src/components/editor/panels/assets/views/settings/index.tsx
+@@ -222,8 +222,8 @@ export function SettingsView() {
+ 					}}
+ 				>
+ 					<TabsList>
+-						<TabsTrigger value="project-info">Project info</TabsTrigger>
+-						<TabsTrigger value="background">Background</TabsTrigger>
++						<TabsTrigger value="project-info">Proyecto</TabsTrigger>
++						<TabsTrigger value="background">Fondo</TabsTrigger>
+ 					</TabsList>
+ 				</Tabs>
+ 			}
+@@ -232,7 +232,7 @@ export function SettingsView() {
+ 				<div className="flex flex-col">
+ 					<Section showTopBorder={false}>
+ 						<SectionHeader>
+-							<SectionTitle className="flex-1">Name</SectionTitle>
++							<SectionTitle className="flex-1">Nombre</SectionTitle>
+ 							<span className="text-sm truncate">
+ 								{activeProject.metadata.name}
+ 							</span>
+@@ -240,7 +240,7 @@ export function SettingsView() {
+ 					</Section>
+ 					<Section showTopBorder={false}>
+ 						<SectionHeader className="justify-between">
+-							<SectionTitle className="flex-1">Frame rate</SectionTitle>
++							<SectionTitle className="flex-1">Cuadros por segundo</SectionTitle>
+ 					<Select
+ 							value={String(Math.round(frameRateToFloat(activeProject.settings.fps)))}
+ 							onValueChange={(value) => {
+@@ -267,7 +267,7 @@ export function SettingsView() {
+ 						sectionKey="settings:aspect-ratio"
+ 					>
+ 						<SectionHeader>
+-							<SectionTitle className="flex-1">Aspect ratio</SectionTitle>
++							<SectionTitle className="flex-1">Formato</SectionTitle>
+ 						</SectionHeader>
+ 						<SectionContent className="px-2 flex flex-col gap-1 pb-2">
+ 							{presetItems.map((preset) => (
+@@ -286,7 +286,7 @@ export function SettingsView() {
+ 							<div className="pb-2">
+ 								<AspectRatioItem
+ 									key="custom"
+-									label="Custom"
++									label="Personalizado"
+ 									previewIcon={<OcSquarePlusIcon />}
+ 									isSelected={isCustomSelected}
+ 									onClick={selectCustomCanvasSize}
+diff --git a/apps/web/src/components/editor/panels/properties/components/duo-tools.tsx b/apps/web/src/components/editor/panels/properties/components/duo-tools.tsx
+new file mode 100644
+index 0000000..8071883
+--- /dev/null
++++ b/apps/web/src/components/editor/panels/properties/components/duo-tools.tsx
+@@ -0,0 +1,256 @@
++"use client";
++
++import { Button } from "@/components/ui/button";
++import { useEditor } from "@/editor/use-editor";
++import type { TimelineElement } from "@/timeline";
++import { ElementParamsTab } from "./element-params-tab";
++
++/* DuoFrame: encuadre por formato, looks de color y transiciones
++   rápidas para el clip seleccionado. Todo se guarda en params. */
++
++function useApplyParams(element: TimelineElement, trackId: string) {
++	const editor = useEditor();
++	return (params: Record<string, number | string | boolean>) => {
++		editor.timeline.updateElements({
++			updates: [{ trackId, elementId: element.id, patch: { params } }],
++		});
++	};
++}
++
++export function DuoFramingTools({
++	element,
++	trackId,
++}: {
++	element: TimelineElement;
++	trackId: string;
++}) {
++	const editor = useEditor();
++	const apply = useApplyParams(element, trackId);
++	const activeProject = useEditor((e) => e.project.getActiveOrNull());
++	const format = activeProject?.settings.duo?.activeFormat === "v" ? "9:16" : "16:9";
++
++	const fillScale = () => {
++		const canvas = activeProject?.settings.canvasSize;
++		if (!canvas) return 1.6;
++		let sourceWidth = canvas.width;
++		let sourceHeight = canvas.height;
++		if (element.type === "video" || element.type === "image") {
++			const asset = editor.media.getAssets().find((a) => a.id === element.mediaId);
++			if (asset?.width && asset?.height) {
++				sourceWidth = asset.width;
++				sourceHeight = asset.height;
++			}
++		}
++		const contain = Math.min(canvas.width / sourceWidth, canvas.height / sourceHeight);
++		return Math.max(
++			canvas.width / (sourceWidth * contain),
++			canvas.height / (sourceHeight * contain),
++		);
++	};
++
++	return (
++		<div className="px-4 pb-4">
++			<p className="text-muted-foreground mb-2 text-xs">
++				Encuadre solo para {format}. El otro formato no se mueve.
++			</p>
++			<div className="flex flex-wrap gap-1.5">
++				<Button
++					size="sm"
++					variant="secondary"
++					onClick={() =>
++						apply({
++							"transform.positionX": 0,
++							"transform.positionY": 0,
++							"transform.scaleX": 1,
++							"transform.scaleY": 1,
++							"transform.rotate": 0,
++						})
++					}
++				>
++					Completo
++				</Button>
++				<Button
++					size="sm"
++					variant="secondary"
++					onClick={() => {
++						const scale = Math.round(fillScale() * 100) / 100;
++						apply({
++							"transform.positionX": 0,
++							"transform.positionY": 0,
++							"transform.scaleX": scale,
++							"transform.scaleY": scale,
++						});
++					}}
++				>
++					Llenar pantalla
++				</Button>
++				<Button
++					size="sm"
++					variant="secondary"
++					onClick={() =>
++						apply({ "transform.positionX": 0, "transform.positionY": 0 })
++					}
++				>
++					Centrar
++				</Button>
++			</div>
++		</div>
++	);
++}
++
++const COLOR_LOOKS: Array<{ name: string; params: Record<string, number> }> = [
++	{ name: "Original", params: { "color.brightness": 100, "color.contrast": 100, "color.saturation": 100, "color.temperature": 0, "color.hue": 0, "color.sharpness": 0, "color.vignette": 0 } },
++	{ name: "Cine Pro", params: { "color.brightness": 98, "color.contrast": 118, "color.saturation": 88, "color.temperature": -12, "color.hue": 0, "color.sharpness": 25, "color.vignette": 35 } },
++	{ name: "Neón Vivo", params: { "color.brightness": 106, "color.contrast": 122, "color.saturation": 165, "color.temperature": -18, "color.hue": 6, "color.sharpness": 35, "color.vignette": 20 } },
++	{ name: "Dorado", params: { "color.brightness": 105, "color.contrast": 110, "color.saturation": 125, "color.temperature": 42, "color.hue": 0, "color.sharpness": 20, "color.vignette": 25 } },
++	{ name: "Piel Estudio", params: { "color.brightness": 108, "color.contrast": 104, "color.saturation": 108, "color.temperature": 14, "color.hue": 0, "color.sharpness": 12, "color.vignette": 12 } },
++	{ name: "HDR Impacto", params: { "color.brightness": 103, "color.contrast": 135, "color.saturation": 140, "color.temperature": 0, "color.hue": 0, "color.sharpness": 55, "color.vignette": 30 } },
++	{ name: "Noir", params: { "color.brightness": 96, "color.contrast": 130, "color.saturation": 0, "color.temperature": 0, "color.hue": 0, "color.sharpness": 30, "color.vignette": 55 } },
++	{ name: "Atardecer", params: { "color.brightness": 102, "color.contrast": 112, "color.saturation": 135, "color.temperature": 58, "color.hue": -6, "color.sharpness": 18, "color.vignette": 32 } },
++];
++
++export function DuoColorTab({
++	element,
++	trackId,
++}: {
++	element: TimelineElement;
++	trackId: string;
++}) {
++	const apply = useApplyParams(element, trackId);
++	return (
++		<div>
++			<div className="px-4 pt-4">
++				<p className="text-muted-foreground mb-2 text-xs">Looks rápidos</p>
++				<div className="flex flex-wrap gap-1.5">
++					{COLOR_LOOKS.map((look) => (
++						<Button
++							key={look.name}
++							size="sm"
++							variant="secondary"
++							onClick={() => apply(look.params)}
++						>
++							{look.name}
++						</Button>
++					))}
++				</div>
++			</div>
++			<ElementParamsTab
++				element={element}
++				trackId={trackId}
++				sectionKey="duo-color"
++				paramKeys={[
++					"color.brightness",
++					"color.contrast",
++					"color.saturation",
++					"color.temperature",
++					"color.hue",
++					"color.sharpness",
++					"color.vignette",
++				]}
++			/>
++		</div>
++	);
++}
++
++const TRANSITION_PRESETS: Array<{
++	name: string;
++	params: Record<string, number | string>;
++}> = [
++	{ name: "Ninguna", params: { "transition.in": "none", "transition.out": "none" } },
++	{ name: "Fundido", params: { "transition.in": "fade", "transition.inDuration": 0.5, "transition.out": "fade", "transition.outDuration": 0.5 } },
++	{ name: "Deslizar", params: { "transition.in": "slide-right", "transition.inDuration": 0.45, "transition.out": "slide-left", "transition.outDuration": 0.45 } },
++	{ name: "Subir", params: { "transition.in": "slide-up", "transition.inDuration": 0.45, "transition.out": "slide-down", "transition.outDuration": 0.45 } },
++	{ name: "Zoom", params: { "transition.in": "zoom", "transition.inDuration": 0.5, "transition.out": "zoom", "transition.outDuration": 0.5 } },
++	{ name: "Pop", params: { "transition.in": "pop", "transition.inDuration": 0.4, "transition.out": "fade", "transition.outDuration": 0.3 } },
++];
++
++export function DuoTransitionTab({
++	element,
++	trackId,
++}: {
++	element: TimelineElement;
++	trackId: string;
++}) {
++	const apply = useApplyParams(element, trackId);
++	return (
++		<div>
++			<div className="px-4 pt-4">
++				<p className="text-muted-foreground mb-2 text-xs">
++					Entrada y salida de este clip
++				</p>
++				<div className="flex flex-wrap gap-1.5">
++					{TRANSITION_PRESETS.map((preset) => (
++						<Button
++							key={preset.name}
++							size="sm"
++							variant="secondary"
++							onClick={() => apply(preset.params)}
++						>
++							{preset.name}
++						</Button>
++					))}
++				</div>
++			</div>
++			<ElementParamsTab
++				element={element}
++				trackId={trackId}
++				sectionKey="duo-transition"
++				paramKeys={[
++					"transition.in",
++					"transition.inDuration",
++					"transition.out",
++					"transition.outDuration",
++				]}
++			/>
++		</div>
++	);
++}
++
++export function DuoAudioTools({
++	element,
++	trackId,
++}: {
++	element: TimelineElement;
++	trackId: string;
++}) {
++	const apply = useApplyParams(element, trackId);
++	return (
++		<div className="px-4 pb-2">
++			<p className="text-muted-foreground mb-2 text-xs">
++				Limpieza rápida de voz
++			</p>
++			<div className="flex flex-wrap gap-1.5">
++				<Button
++					size="sm"
++					variant="secondary"
++					onClick={() =>
++						apply({
++							"audio.clean": 70,
++							"audio.bass": -2,
++							"audio.treble": 2,
++							"audio.normalize": true,
++						})
++					}
++				>
++					Solo tu voz
++				</Button>
++				<Button
++					size="sm"
++					variant="secondary"
++					onClick={() =>
++						apply({
++							"audio.clean": 0,
++							"audio.bass": 0,
++							"audio.treble": 0,
++							"audio.fadeIn": 0,
++							"audio.fadeOut": 0,
++							"audio.normalize": false,
++						})
++					}
++				>
++					Audio original
++				</Button>
++			</div>
++		</div>
++	);
++}
+diff --git a/apps/web/src/components/editor/panels/properties/components/property-param-field.tsx b/apps/web/src/components/editor/panels/properties/components/property-param-field.tsx
+index 6622590..cd78b26 100644
+--- a/apps/web/src/components/editor/panels/properties/components/property-param-field.tsx
++++ b/apps/web/src/components/editor/panels/properties/components/property-param-field.tsx
+@@ -24,6 +24,7 @@ import {
+ import { usePropertyDraft } from "../hooks/use-property-draft";
+ import { KeyframeToggle } from "./keyframe-toggle";
+ import { Textarea } from "@/components/ui/textarea";
++import { FontPicker } from "@/components/ui/font-picker";
+ 
+ export function PropertyParamField({
+ 	param,
+@@ -50,7 +51,7 @@ export function PropertyParamField({
+ 					<KeyframeToggle
+ 						isActive={keyframe.isActive}
+ 						isDisabled={keyframe.isDisabled}
+-						title={`Toggle ${param.label.toLowerCase()} keyframe`}
++						title={`Fotograma clave: ${param.label.toLowerCase()}`}
+ 						onToggle={keyframe.onToggle}
+ 					/>
+ 				) : undefined
+@@ -148,11 +149,12 @@ function ParamInput({
+ 
+ 	if (param.type === "font") {
+ 		return (
+-			<input
+-				className="border-input bg-accent h-9 w-full rounded-md border px-3 text-sm outline-none"
+-				value={String(value)}
+-				onChange={(event) => onPreview(event.currentTarget.value)}
+-				onBlur={onCommit}
++			<FontPicker
++				defaultValue={String(value)}
++				onValueChange={(family) => {
++					onPreview(family);
++					onCommit();
++				}}
+ 			/>
+ 		);
+ 	}
+diff --git a/apps/web/src/components/editor/panels/properties/registry.tsx b/apps/web/src/components/editor/panels/properties/registry.tsx
+index 1eda657..ec1ec4d 100644
+--- a/apps/web/src/components/editor/panels/properties/registry.tsx
++++ b/apps/web/src/components/editor/panels/properties/registry.tsx
+@@ -28,6 +28,8 @@ import { MasksTab } from "@/masks/components/masks-tab";
+ import { SpeedTab } from "@/speed/components/speed-tab";
+ import { GraphicTab } from "@/graphics/components/graphic-tab";
+ import { OcShapesIcon } from "@/components/icons";
++import { DuoAudioTools, DuoColorTab, DuoFramingTools, DuoTransitionTab } from "./components/duo-tools";
++import { ColorsIcon, ArrowRightDoubleIcon } from "@hugeicons/core-free-icons";
+ 
+ const TRANSFORM_PARAM_KEYS = [
+ 	"transform.positionX",
+@@ -38,7 +40,7 @@ const TRANSFORM_PARAM_KEYS = [
+ ] as const;
+ 
+ const BLENDING_PARAM_KEYS = ["opacity", "blendMode"] as const;
+-const AUDIO_PARAM_KEYS = ["volume", "muted"] as const;
++const AUDIO_PARAM_KEYS = ["volume", "muted", "audio.clean", "audio.bass", "audio.treble", "audio.fadeIn", "audio.fadeOut", "audio.normalize"] as const;
+ const TEXT_PARAM_KEYS = [
+ 	"content",
+ 	"fontFamily",
+@@ -82,15 +84,18 @@ function buildTransformTab({
+ }): PropertiesTabDef {
+ 	return {
+ 		id: "transform",
+-		label: "Transform",
++		label: "Encuadre",
+ 		icon: <HugeiconsIcon icon={ArrowExpandIcon} size={16} />,
+ 		content: ({ trackId }) => (
+-			<ElementParamsTab
+-				element={element}
+-				trackId={trackId}
+-				paramKeys={TRANSFORM_PARAM_KEYS}
+-				sectionKey="transform"
+-			/>
++			<div>
++				<ElementParamsTab
++					element={element}
++					trackId={trackId}
++					paramKeys={TRANSFORM_PARAM_KEYS}
++					sectionKey="transform"
++				/>
++				<DuoFramingTools element={element} trackId={trackId} />
++			</div>
+ 		),
+ 	};
+ }
+@@ -102,7 +107,7 @@ function buildBlendingTab({
+ }): PropertiesTabDef {
+ 	return {
+ 		id: "blending",
+-		label: "Blending",
++		label: "Mezcla",
+ 		icon: <HugeiconsIcon icon={RainDropIcon} size={16} />,
+ 		content: ({ trackId }) => (
+ 			<ElementParamsTab
+@@ -125,12 +130,15 @@ function buildAudioTab({
+ 		label: "Audio",
+ 		icon: <HugeiconsIcon icon={MusicNote03Icon} size={16} />,
+ 		content: ({ trackId }) => (
+-			<ElementParamsTab
+-				element={element}
+-				trackId={trackId}
+-				paramKeys={AUDIO_PARAM_KEYS}
+-				sectionKey="audio"
+-			/>
++			<div>
++				<ElementParamsTab
++					element={element}
++					trackId={trackId}
++					paramKeys={AUDIO_PARAM_KEYS}
++					sectionKey="audio"
++				/>
++				<DuoAudioTools element={element} trackId={trackId} />
++			</div>
+ 		),
+ 	};
+ }
+@@ -142,7 +150,7 @@ function buildSpeedTab({
+ }): PropertiesTabDef {
+ 	return {
+ 		id: "speed",
+-		label: "Speed",
++		label: "Velocidad",
+ 		icon: <HugeiconsIcon icon={DashboardSpeed02Icon} size={16} />,
+ 		content: ({ trackId }) => <SpeedTab element={element} trackId={trackId} />,
+ 	};
+@@ -155,7 +163,7 @@ function buildMasksTab({
+ }): PropertiesTabDef {
+ 	return {
+ 		id: "masks",
+-		label: "Masks",
++		label: "Máscaras",
+ 		icon: <OcShapesIcon size={16} />,
+ 		content: ({ trackId }) => <MasksTab element={element} trackId={trackId} />,
+ 	};
+@@ -168,7 +176,7 @@ function buildClipEffectsTab({
+ }): PropertiesTabDef {
+ 	return {
+ 		id: "effects",
+-		label: "Effects",
++		label: "Efectos",
+ 		icon: <HugeiconsIcon icon={MagicWand05Icon} size={16} />,
+ 		content: ({ trackId }) => (
+ 			<ClipEffectsTab element={element} trackId={trackId} />
+@@ -179,7 +187,7 @@ function buildClipEffectsTab({
+ function buildTextTab({ element }: { element: TextElement }): PropertiesTabDef {
+ 	return {
+ 		id: "text",
+-		label: "Text",
++		label: "Texto",
+ 		icon: <HugeiconsIcon icon={TextFontIcon} size={16} />,
+ 		content: ({ trackId }) => (
+ 			<ElementParamsTab
+@@ -199,7 +207,7 @@ function buildGraphicTab({
+ }): PropertiesTabDef {
+ 	return {
+ 		id: "graphic",
+-		label: "Graphic",
++		label: "Gráfico",
+ 		icon: <OcShapesIcon size={16} />,
+ 		content: ({ trackId }) => <GraphicTab element={element} trackId={trackId} />,
+ 	};
+@@ -212,7 +220,7 @@ function buildStandaloneEffectTab({
+ }): PropertiesTabDef {
+ 	return {
+ 		id: "effects",
+-		label: "Effects",
++		label: "Efectos",
+ 		icon: <HugeiconsIcon icon={MagicWand05Icon} size={16} />,
+ 		content: ({ trackId }) => (
+ 			<StandaloneEffectTab element={element} trackId={trackId} />
+@@ -220,6 +228,26 @@ function buildStandaloneEffectTab({
+ 	};
+ }
+ 
++function buildColorTab({ element }: { element: VisualElement }): PropertiesTabDef {
++	return {
++		id: "color",
++		label: "Color",
++		icon: <HugeiconsIcon icon={ColorsIcon} size={16} />,
++		content: ({ trackId }) => <DuoColorTab element={element} trackId={trackId} />,
++	};
++}
++
++function buildTransitionTab({ element }: { element: VisualElement }): PropertiesTabDef {
++	return {
++		id: "transition",
++		label: "Transición",
++		icon: <HugeiconsIcon icon={ArrowRightDoubleIcon} size={16} />,
++		content: ({ trackId }) => (
++			<DuoTransitionTab element={element} trackId={trackId} />
++		),
++	};
++}
++
+ function getTextConfig({
+ 	element,
+ }: {
+@@ -230,6 +258,7 @@ function getTextConfig({
+ 		tabs: [
+ 			buildTextTab({ element }),
+ 			buildTransformTab({ element }),
++			buildTransitionTab({ element }),
+ 			buildBlendingTab({ element }),
+ 		],
+ 	};
+@@ -247,6 +276,8 @@ function getVideoConfig({
+ 		defaultTab: "transform",
+ 		tabs: [
+ 			buildTransformTab({ element }),
++			buildColorTab({ element }),
++			buildTransitionTab({ element }),
+ 			...(showAudioTab ? [buildAudioTab({ element })] : []),
+ 			buildSpeedTab({ element }),
+ 			buildBlendingTab({ element }),
+@@ -265,6 +296,8 @@ function getImageConfig({
+ 		defaultTab: "transform",
+ 		tabs: [
+ 			buildTransformTab({ element }),
++			buildColorTab({ element }),
++			buildTransitionTab({ element }),
+ 			buildBlendingTab({ element }),
+ 			buildMasksTab({ element }),
+ 			buildClipEffectsTab({ element }),
+@@ -281,6 +314,7 @@ function getStickerConfig({
+ 		defaultTab: "transform",
+ 		tabs: [
+ 			buildTransformTab({ element }),
++			buildTransitionTab({ element }),
+ 			buildBlendingTab({ element }),
+ 			buildClipEffectsTab({ element }),
+ 		],
+@@ -297,6 +331,7 @@ function getGraphicConfig({
+ 		tabs: [
+ 			buildGraphicTab({ element }),
+ 			buildTransformTab({ element }),
++			buildTransitionTab({ element }),
+ 			buildBlendingTab({ element }),
+ 			buildMasksTab({ element }),
+ 			buildClipEffectsTab({ element }),
+diff --git a/apps/web/src/components/ui/font-picker.tsx b/apps/web/src/components/ui/font-picker.tsx
+index 27ea4bd..5e4a241 100644
+--- a/apps/web/src/components/ui/font-picker.tsx
++++ b/apps/web/src/components/ui/font-picker.tsx
+@@ -1,258 +1,258 @@
+-"use client";
+-
+-import { useState, useMemo, useRef, useEffect, useCallback, type CSSProperties } from "react";
+-import { List, type RowComponentProps } from "react-window";
+-import {
+-	Popover,
+-	PopoverContent,
+-	PopoverTrigger,
+-} from "@/components/ui/popover";
+-import { Input } from "@/components/ui/input";
+-import { Button } from "@/components/ui/button";
+-import { loadFullFont } from "@/fonts/google-fonts";
+-import { SYSTEM_FONTS } from "@/fonts/system-fonts";
+-import type { FontAtlas, FontAtlasEntry } from "@/fonts/types";
+-import { useFontAtlas } from "@/fonts/use-font-atlas";
+-import { cn } from "@/utils/ui";
+-import { ChevronDown, Search } from "lucide-react";
+-import { HugeiconsIcon } from "@hugeicons/react";
+-import { TextIcon } from "@hugeicons/core-free-icons";
+-
+-const FONT_TABS = [
+-	{ key: "all", label: "All fonts" },
+-	{ key: "my-fonts", label: "My fonts" },
+-	{ key: "favorites", label: "Favorites" },
+-] as const;
+-
+-type FontTab = (typeof FONT_TABS)[number]["key"];
+-
+-const ROW_HEIGHT = 40;
+-const PREVIEW_SCALE = 0.8;
+-const LIST_WIDTH = 288;
+-const MAX_LIST_HEIGHT = 288;
+-const OVERSCAN = 15;
+-
+-interface FontPickerProps {
+-	defaultValue?: string;
+-	onValueChange?: (value: string) => void;
+-	className?: string;
+-}
+-
+-export function FontPicker({
+-	defaultValue,
+-	onValueChange,
+-	className,
+-}: FontPickerProps) {
+-	const [open, setOpen] = useState(false);
+-	const [search, setSearch] = useState("");
+-	const [activeTab, setActiveTab] = useState<FontTab>("all");
+-	const searchInputRef = useRef<HTMLInputElement>(null);
+-	const { atlas, status, fontNames, retry: handleRetry } = useFontAtlas({ open });
+-
+-	const filteredFonts = useMemo(() => {
+-		if (!search) return fontNames;
+-		const query = search.toLowerCase();
+-		return fontNames.filter((name) => name.toLowerCase().includes(query));
+-	}, [fontNames, search]);
+-
+-	const listHeight = Math.min(
+-		MAX_LIST_HEIGHT,
+-		filteredFonts.length * ROW_HEIGHT,
+-	);
+-
+-	const handleSelect = useCallback(
+-		async ({ family }: { family: string }) => {
+-			if (!SYSTEM_FONTS.has(family)) {
+-				try {
+-					await loadFullFont({ family });
+-				} catch {
+-					// ignore load failure, font will fall back to system default
+-				}
+-			}
+-			onValueChange?.(family);
+-			setOpen(false);
+-		},
+-		[onValueChange],
+-	);
+-
+-	useEffect(() => {
+-		if (!open) {
+-			setSearch("");
+-			setActiveTab("all");
+-		}
+-	}, [open]);
+-
+-	const activeTabLabel =
+-		FONT_TABS.find((t) => t.key === activeTab)?.label.toLowerCase() ?? "";
+-
+-	return (
+-		<Popover open={open} onOpenChange={setOpen}>
+-			<PopoverTrigger
+-				className={cn(
+-					"border-border bg-accent flex h-7 w-full cursor-pointer items-center justify-between gap-1 rounded-md border px-2.5 text-sm whitespace-nowrap focus-visible:border-primary focus-visible:ring-0 focus:outline-hidden",
+-					className,
+-				)}
+-			>
+-				<div className="flex min-w-0 items-center gap-1.5">
+-					<span className="text-muted-foreground [&_svg]:size-3.5 shrink-0">
+-						<HugeiconsIcon icon={TextIcon} />
+-					</span>
+-					<span className="truncate" style={{ fontFamily: defaultValue }}>
+-						{defaultValue ?? "Select a font"}
+-					</span>
+-				</div>
+-				<ChevronDown className="size-3 shrink-0 opacity-50" />
+-			</PopoverTrigger>
+-			<PopoverContent
+-				className="w-72 p-0 overflow-hidden"
+-				align="start"
+-				side="left"
+-				onOpenAutoFocus={(event) => {
+-					event.preventDefault();
+-					searchInputRef.current?.focus();
+-				}}
+-				onCloseAutoFocus={(event) => {
+-					event.preventDefault();
+-					event.stopPropagation();
+-				}}
+-			>
+-				<div className="relative px-3 py-1.5">
+-					<Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 shrink-0 opacity-50" />
+-					<Input
+-						ref={searchInputRef}
+-						placeholder={`Search ${activeTabLabel}...`}
+-						value={search}
+-						onChange={(event) => setSearch(event.target.value)}
+-						size="xs"
+-						className="w-full pl-5 bg-transparent border-none! shadow-none!"
+-					/>
+-				</div>
+-				<div className="flex border-b px-3">
+-					{FONT_TABS.map((tab) => (
+-						<button
+-							key={tab.key}
+-							type="button"
+-							className={cn(
+-								"px-3 py-1.5 text-xs border-b-2 -mb-px",
+-								activeTab === tab.key
+-									? "border-foreground text-foreground"
+-									: "border-transparent text-muted-foreground hover:text-foreground",
+-							)}
+-							onClick={() => setActiveTab(tab.key)}
+-						>
+-							{tab.label}
+-						</button>
+-					))}
+-				</div>
+-				{status === "loading" && (
+-					<div className="py-8 text-center text-sm text-muted-foreground">
+-						Loading fonts...
+-					</div>
+-				)}
+-				{status === "error" && (
+-					<div className="flex flex-col items-center gap-3 py-8 px-4">
+-						<p className="text-sm text-muted-foreground text-center">
+-							Failed to load font previews.
+-						</p>
+-						<Button variant="outline" size="sm" onClick={handleRetry}>
+-							Retry
+-						</Button>
+-					</div>
+-				)}
+-				{status === "idle" &&
+-					fontNames.length > 0 &&
+-					filteredFonts.length === 0 && (
+-						<div className="py-6 text-center text-sm text-muted-foreground">
+-							No fonts found.
+-						</div>
+-					)}
+-				{status === "idle" && atlas && filteredFonts.length > 0 && (
+-					<List
+-						rowCount={filteredFonts.length}
+-						rowHeight={ROW_HEIGHT}
+-						overscanCount={OVERSCAN}
+-						rowComponent={FontRow}
+-						rowProps={{
+-							atlas,
+-							filteredFonts,
+-							selectedFont: defaultValue,
+-							onFontSelect: handleSelect,
+-						}}
+-						style={{ height: listHeight, width: LIST_WIDTH }}
+-					/>
+-				)}
+-			</PopoverContent>
+-		</Popover>
+-	);
+-}
+-
+-function FontSpritePreview({ entry }: { entry: FontAtlasEntry }) {
+-	return (
+-		<div
+-			className="shrink-0"
+-			style={{
+-				width: entry.w,
+-				height: ROW_HEIGHT,
+-				backgroundColor: "currentColor",
+-				WebkitMaskImage: `url(/fonts/font-chunk-${entry.ch}.avif)`,
+-				WebkitMaskPosition: `-${entry.x}px -${entry.y}px`,
+-				WebkitMaskRepeat: "no-repeat",
+-				maskImage: `url(/fonts/font-chunk-${entry.ch}.avif)`,
+-				maskPosition: `-${entry.x}px -${entry.y}px`,
+-				maskRepeat: "no-repeat",
+-				transform: `scale(${PREVIEW_SCALE})`,
+-				transformOrigin: "left center",
+-			}}
+-		/>
+-	);
+-}
+-
+-type FontRowProps = {
+-	atlas: FontAtlas;
+-	filteredFonts: string[];
+-	selectedFont: string | undefined;
+-	onFontSelect: (params: { family: string }) => void;
+-};
+-
+-function FontRow({
+-	index,
+-	style,
+-	atlas,
+-	filteredFonts,
+-	selectedFont,
+-	onFontSelect,
+-}: RowComponentProps<FontRowProps>) {
+-	const fontName = filteredFonts[index];
+-	const entry = atlas.fonts[fontName];
+-	const isSelected = fontName === selectedFont;
+-	const isSystemFont = SYSTEM_FONTS.has(fontName);
+-
+-	return (
+-		<button
+-			type="button"
+-			style={style as CSSProperties}
+-			className={cn(
+-				"flex w-full cursor-pointer items-center gap-2 px-3 outline-hidden hover:bg-popover-hover",
+-				isSelected && "bg-popover-hover",
+-			)}
+-			onClick={() => onFontSelect({ family: fontName })}
+-			onKeyDown={(event) => {
+-				if (event.key === "Enter" || event.key === " ") {
+-					event.preventDefault();
+-					onFontSelect({ family: fontName });
+-				}
+-			}}
+-			aria-label={fontName}
+-		>
+-			<div className="min-w-0 overflow-hidden">
+-				{isSystemFont ? (
+-					<span className="text-xl text-foreground/85" style={{ fontFamily: fontName }}>
+-						{fontName}
+-					</span>
+-				) : (
+-					<FontSpritePreview entry={entry} />
+-				)}
+-			</div>
+-		</button>
+-	);
+-}
++"use client";
++
++import { useState, useMemo, useRef, useEffect, useCallback, type CSSProperties } from "react";
++import { List, type RowComponentProps } from "react-window";
++import {
++	Popover,
++	PopoverContent,
++	PopoverTrigger,
++} from "@/components/ui/popover";
++import { Input } from "@/components/ui/input";
++import { Button } from "@/components/ui/button";
++import { loadFullFont } from "@/fonts/google-fonts";
++import { SYSTEM_FONTS } from "@/fonts/system-fonts";
++import type { FontAtlas, FontAtlasEntry } from "@/fonts/types";
++import { useFontAtlas } from "@/fonts/use-font-atlas";
++import { cn } from "@/utils/ui";
++import { ChevronDown, Search } from "lucide-react";
++import { HugeiconsIcon } from "@hugeicons/react";
++import { TextIcon } from "@hugeicons/core-free-icons";
++
++const FONT_TABS = [
++	{ key: "all", label: "Todas" },
++	{ key: "my-fonts", label: "Mis fuentes" },
++	{ key: "favorites", label: "Favoritas" },
++] as const;
++
++type FontTab = (typeof FONT_TABS)[number]["key"];
++
++const ROW_HEIGHT = 40;
++const PREVIEW_SCALE = 0.8;
++const LIST_WIDTH = 288;
++const MAX_LIST_HEIGHT = 288;
++const OVERSCAN = 15;
++
++interface FontPickerProps {
++	defaultValue?: string;
++	onValueChange?: (value: string) => void;
++	className?: string;
++}
++
++export function FontPicker({
++	defaultValue,
++	onValueChange,
++	className,
++}: FontPickerProps) {
++	const [open, setOpen] = useState(false);
++	const [search, setSearch] = useState("");
++	const [activeTab, setActiveTab] = useState<FontTab>("all");
++	const searchInputRef = useRef<HTMLInputElement>(null);
++	const { atlas, status, fontNames, retry: handleRetry } = useFontAtlas({ open });
++
++	const filteredFonts = useMemo(() => {
++		if (!search) return fontNames;
++		const query = search.toLowerCase();
++		return fontNames.filter((name) => name.toLowerCase().includes(query));
++	}, [fontNames, search]);
++
++	const listHeight = Math.min(
++		MAX_LIST_HEIGHT,
++		filteredFonts.length * ROW_HEIGHT,
++	);
++
++	const handleSelect = useCallback(
++		async ({ family }: { family: string }) => {
++			if (!SYSTEM_FONTS.has(family)) {
++				try {
++					await loadFullFont({ family });
++				} catch {
++					// ignore load failure, font will fall back to system default
++				}
++			}
++			onValueChange?.(family);
++			setOpen(false);
++		},
++		[onValueChange],
++	);
++
++	useEffect(() => {
++		if (!open) {
++			setSearch("");
++			setActiveTab("all");
++		}
++	}, [open]);
++
++	const activeTabLabel =
++		FONT_TABS.find((t) => t.key === activeTab)?.label.toLowerCase() ?? "";
++
++	return (
++		<Popover open={open} onOpenChange={setOpen}>
++			<PopoverTrigger
++				className={cn(
++					"border-border bg-accent flex h-7 w-full cursor-pointer items-center justify-between gap-1 rounded-md border px-2.5 text-sm whitespace-nowrap focus-visible:border-primary focus-visible:ring-0 focus:outline-hidden",
++					className,
++				)}
++			>
++				<div className="flex min-w-0 items-center gap-1.5">
++					<span className="text-muted-foreground [&_svg]:size-3.5 shrink-0">
++						<HugeiconsIcon icon={TextIcon} />
++					</span>
++					<span className="truncate" style={{ fontFamily: defaultValue }}>
++						{defaultValue ?? "Elige una fuente"}
++					</span>
++				</div>
++				<ChevronDown className="size-3 shrink-0 opacity-50" />
++			</PopoverTrigger>
++			<PopoverContent
++				className="w-72 p-0 overflow-hidden"
++				align="start"
++				side="left"
++				onOpenAutoFocus={(event) => {
++					event.preventDefault();
++					searchInputRef.current?.focus();
++				}}
++				onCloseAutoFocus={(event) => {
++					event.preventDefault();
++					event.stopPropagation();
++				}}
++			>
++				<div className="relative px-3 py-1.5">
++					<Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 shrink-0 opacity-50" />
++					<Input
++						ref={searchInputRef}
++						placeholder={`Buscar en ${activeTabLabel}...`}
++						value={search}
++						onChange={(event) => setSearch(event.target.value)}
++						size="xs"
++						className="w-full pl-5 bg-transparent border-none! shadow-none!"
++					/>
++				</div>
++				<div className="flex border-b px-3">
++					{FONT_TABS.map((tab) => (
++						<button
++							key={tab.key}
++							type="button"
++							className={cn(
++								"px-3 py-1.5 text-xs border-b-2 -mb-px",
++								activeTab === tab.key
++									? "border-foreground text-foreground"
++									: "border-transparent text-muted-foreground hover:text-foreground",
++							)}
++							onClick={() => setActiveTab(tab.key)}
++						>
++							{tab.label}
++						</button>
++					))}
++				</div>
++				{status === "loading" && (
++					<div className="py-8 text-center text-sm text-muted-foreground">
++						Cargando fuentes...
++					</div>
++				)}
++				{status === "error" && (
++					<div className="flex flex-col items-center gap-3 py-8 px-4">
++						<p className="text-sm text-muted-foreground text-center">
++							Failed to load font previews.
++						</p>
++						<Button variant="outline" size="sm" onClick={handleRetry}>
++							Retry
++						</Button>
++					</div>
++				)}
++				{status === "idle" &&
++					fontNames.length > 0 &&
++					filteredFonts.length === 0 && (
++						<div className="py-6 text-center text-sm text-muted-foreground">
++							No se encontraron fuentes.
++						</div>
++					)}
++				{status === "idle" && atlas && filteredFonts.length > 0 && (
++					<List
++						rowCount={filteredFonts.length}
++						rowHeight={ROW_HEIGHT}
++						overscanCount={OVERSCAN}
++						rowComponent={FontRow}
++						rowProps={{
++							atlas,
++							filteredFonts,
++							selectedFont: defaultValue,
++							onFontSelect: handleSelect,
++						}}
++						style={{ height: listHeight, width: LIST_WIDTH }}
++					/>
++				)}
++			</PopoverContent>
++		</Popover>
++	);
++}
++
++function FontSpritePreview({ entry }: { entry: FontAtlasEntry }) {
++	return (
++		<div
++			className="shrink-0"
++			style={{
++				width: entry.w,
++				height: ROW_HEIGHT,
++				backgroundColor: "currentColor",
++				WebkitMaskImage: `url(/fonts/font-chunk-${entry.ch}.avif)`,
++				WebkitMaskPosition: `-${entry.x}px -${entry.y}px`,
++				WebkitMaskRepeat: "no-repeat",
++				maskImage: `url(/fonts/font-chunk-${entry.ch}.avif)`,
++				maskPosition: `-${entry.x}px -${entry.y}px`,
++				maskRepeat: "no-repeat",
++				transform: `scale(${PREVIEW_SCALE})`,
++				transformOrigin: "left center",
++			}}
++		/>
++	);
++}
++
++type FontRowProps = {
++	atlas: FontAtlas;
++	filteredFonts: string[];
++	selectedFont: string | undefined;
++	onFontSelect: (params: { family: string }) => void;
++};
++
++function FontRow({
++	index,
++	style,
++	atlas,
++	filteredFonts,
++	selectedFont,
++	onFontSelect,
++}: RowComponentProps<FontRowProps>) {
++	const fontName = filteredFonts[index];
++	const entry = atlas.fonts[fontName];
++	const isSelected = fontName === selectedFont;
++	const isSystemFont = SYSTEM_FONTS.has(fontName);
++
++	return (
++		<button
++			type="button"
++			style={style as CSSProperties}
++			className={cn(
++				"flex w-full cursor-pointer items-center gap-2 px-3 outline-hidden hover:bg-popover-hover",
++				isSelected && "bg-popover-hover",
++			)}
++			onClick={() => onFontSelect({ family: fontName })}
++			onKeyDown={(event) => {
++				if (event.key === "Enter" || event.key === " ") {
++					event.preventDefault();
++					onFontSelect({ family: fontName });
++				}
++			}}
++			aria-label={fontName}
++		>
++			<div className="min-w-0 overflow-hidden">
++				{isSystemFont ? (
++					<span className="text-xl text-foreground/85" style={{ fontFamily: fontName }}>
++						{fontName}
++					</span>
++				) : (
++					<FontSpritePreview entry={entry} />
++				)}
++			</div>
++		</button>
++	);
++}
+diff --git a/apps/web/src/core/managers/audio-manager.ts b/apps/web/src/core/managers/audio-manager.ts
+index d0716aa..30d2273 100644
+--- a/apps/web/src/core/managers/audio-manager.ts
++++ b/apps/web/src/core/managers/audio-manager.ts
+@@ -288,8 +288,7 @@ export class AudioManager {
+ 			}
+ 			const clipGain = audioContext.createGain();
+ 			clipGain.gain.value = clip.volume;
+-			node.connect(clipGain);
+-			clipGain.connect(this.masterGain ?? audioContext.destination);
++			this.connectClipChain({ audioContext, node, clipGain, clip });
+ 
+ 			const startTimestamp =
+ 				this.playbackStartContextTime +
+@@ -349,6 +348,62 @@ export class AudioManager {
+ 		// the set is cleared on stopPlayback anyway
+ 	}
+ 
++
++	/** DuoFrame: limpieza de voz + EQ en la escucha previa. */
++	private connectClipChain({
++		audioContext,
++		node,
++		clipGain,
++		clip,
++	}: {
++		audioContext: AudioContext;
++		node: AudioBufferSourceNode;
++		clipGain: GainNode;
++		clip: AudioClipSource;
++	}): void {
++		const params = clip.timelineElement.params ?? {};
++		const pnum = (key: string, fallback: number) =>
++			typeof params[key] === "number" ? (params[key] as number) : fallback;
++		const clean = Math.max(0, Math.min(100, pnum("audio.clean", 0)));
++		const bass = pnum("audio.bass", 0);
++		const treble = pnum("audio.treble", 0);
++		let head: AudioNode = node;
++		if (clean > 0) {
++			const highPass = audioContext.createBiquadFilter();
++			highPass.type = "highpass";
++			highPass.frequency.value = 55 + clean * 0.9;
++			head.connect(highPass);
++			head = highPass;
++		}
++		if (bass !== 0) {
++			const shelf = audioContext.createBiquadFilter();
++			shelf.type = "lowshelf";
++			shelf.frequency.value = 220;
++			shelf.gain.value = bass;
++			head.connect(shelf);
++			head = shelf;
++		}
++		if (treble !== 0) {
++			const shelf = audioContext.createBiquadFilter();
++			shelf.type = "highshelf";
++			shelf.frequency.value = 5200;
++			shelf.gain.value = treble;
++			head.connect(shelf);
++			head = shelf;
++		}
++		if (clean > 0) {
++			const compressor = audioContext.createDynamicsCompressor();
++			compressor.threshold.value = -18 - clean * 0.12;
++			compressor.ratio.value = 2 + clean / 25;
++			compressor.attack.value = 0.004;
++			compressor.release.value = 0.18;
++			head.connect(compressor);
++			head = compressor;
++		}
++		head.connect(clipGain);
++		clipGain.connect(this.masterGain ?? audioContext.destination);
++	}
++
+ 	private async schedulePreparedClip({
+ 		clip,
+ 		startTime,
+@@ -380,8 +435,7 @@ export class AudioManager {
+ 		const node = audioContext.createBufferSource();
+ 		node.buffer = buffer;
+ 		const clipGain = audioContext.createGain();
+-		node.connect(clipGain);
+-		clipGain.connect(this.masterGain ?? audioContext.destination);
++		this.connectClipChain({ audioContext, node, clipGain, clip });
+ 
+ 		const startTimestamp =
+ 			this.playbackStartContextTime +
 diff --git a/apps/web/src/core/managers/project-manager.ts b/apps/web/src/core/managers/project-manager.ts
-index b38fd50..9f7ae78 100644
+index b38fd50..65bfda6 100644
 --- a/apps/web/src/core/managers/project-manager.ts
 +++ b/apps/web/src/core/managers/project-manager.ts
 @@ -14,6 +14,7 @@ import { generateUUID } from "@/utils/id";
  import { UpdateProjectSettingsCommand } from "@/commands/project";
  import { DEFAULT_BACKGROUND_COLOR } from "@/background/color";
  import { DEFAULT_CANVAS_SIZE } from "@/canvas/sizes";
-+import { defaultDuoSettings, duoExportPlan } from "@/project/duo";
++import { defaultDuoSettings, duoExportPlan, duoTransformsForExport } from "@/project/duo";
  import { DEFAULT_FPS } from "@/fps/defaults";
  import { buildDefaultScene, getProjectDurationFromScenes } from "@/timeline/scenes";
  import { buildScene } from "@/services/renderer/scene-builder";
@@ -5699,14 +7482,22 @@ index b38fd50..9f7ae78 100644
  			},
  			version: CURRENT_PROJECT_VERSION,
  		};
-@@ -233,6 +235,16 @@ export class ProjectManager {
+@@ -233,6 +235,24 @@ export class ProjectManager {
  		return result;
  	}
  
 +	async exportDuo({ options }: { options: ExportOptions }): Promise<{ format: "h" | "v"; suffix: string; result: ExportResult }[]> {
 +		const results: { format: "h" | "v"; suffix: string; result: ExportResult }[] = [];
++		const tracks = this.editor.scenes.getActiveScene().tracks;
 +		for (const step of duoExportPlan(this.active?.settings.duo)) {
-+			const result = await this.export({ options: { ...options, canvasSize: step.canvasSize } });
++			const duoTransforms = duoTransformsForExport({
++				tracks,
++				duo: this.active?.settings.duo,
++				format: step.format,
++			});
++			const result = await this.export({
++				options: { ...options, canvasSize: step.canvasSize, duoTransforms },
++			});
 +			results.push({ format: step.format, suffix: step.suffix, result });
 +			if (!result.success) break;
 +		}
@@ -5717,10 +7508,30 @@ index b38fd50..9f7ae78 100644
  		this.exportCancelRequested = true;
  	}
 diff --git a/apps/web/src/core/managers/renderer-manager.ts b/apps/web/src/core/managers/renderer-manager.ts
-index 7984655..934bf25 100644
+index 7984655..26fa760 100644
 --- a/apps/web/src/core/managers/renderer-manager.ts
 +++ b/apps/web/src/core/managers/renderer-manager.ts
-@@ -164,7 +164,7 @@ export class RendererManager {
+@@ -5,6 +5,7 @@ import { CanvasRenderer } from "@/services/renderer/canvas-renderer";
+ import { SceneExporter } from "@/services/renderer/scene-exporter";
+ import { buildScene } from "@/services/renderer/scene-builder";
+ import { createTimelineAudioBuffer } from "@/media/audio";
++import { applyDuoTransformsToTracks } from "@/project/duo";
+ import { formatTimecode } from "opencut-wasm";
+ import { frameRateToFloat } from "@/fps/utils";
+ import { downloadBlob } from "@/utils/browser";
+@@ -150,7 +151,10 @@ export class RendererManager {
+ 		const { format, quality, fps, includeAudio } = options;
+ 
+ 		try {
+-			const tracks = this.editor.scenes.getActiveScene().tracks;
++			const tracks = applyDuoTransformsToTracks({
++				tracks: this.editor.scenes.getActiveScene().tracks,
++				transforms: options.duoTransforms,
++			});
+ 			const mediaAssets = this.editor.media.getAssets();
+ 			const activeProject = this.editor.project.getActive();
+ 
+@@ -164,7 +168,7 @@ export class RendererManager {
  			}
  
  			const exportFps = fps ?? activeProject.settings.fps;
@@ -5830,6 +7641,60 @@ index 8f8be24..0000000
 -		() => /* @__PURE__ */ new Date(),
 -	),
 -}).enableRLS();
+diff --git a/apps/web/src/effects/components/assets-view.tsx b/apps/web/src/effects/components/assets-view.tsx
+index 000af7e..9c1b4d9 100644
+--- a/apps/web/src/effects/components/assets-view.tsx
++++ b/apps/web/src/effects/components/assets-view.tsx
+@@ -13,8 +13,13 @@ export function EffectsView() {
+ 	const effects = effectsRegistry.getAll();
+ 
+ 	return (
+-		<PanelView title="Effects">
++		<PanelView title="Efectos">
+ 			<EffectsGrid effects={effects} />
++			<p className="text-muted-foreground px-1 pt-3 text-xs leading-relaxed">
++				Los looks de color (Cine, Neón, Dorado…) están en Ajustes, con
++				el clip seleccionado. Aquí va el desenfoque como capa o sobre
++				el clip desde Detalles › Efectos.
++			</p>
+ 		</PanelView>
+ 	);
+ }
+diff --git a/apps/web/src/effects/components/effects-tab.tsx b/apps/web/src/effects/components/effects-tab.tsx
+index 102d818..6de4511 100644
+--- a/apps/web/src/effects/components/effects-tab.tsx
++++ b/apps/web/src/effects/components/effects-tab.tsx
+@@ -214,9 +214,9 @@ function EmptyView() {
+ 				strokeWidth={1}
+ 			/>
+ 			<div className="flex flex-col gap-2">
+-				<h3 className="font-medium text-foreground">No effects</h3>
++				<h3 className="font-medium text-foreground">Sin efectos</h3>
+ 				<p className="text-muted-foreground text-sm text-balance max-w-44">
+-					Add effects to this layer from the Assets panel.
++					Agrega efectos desde el panel Efectos.
+ 				</p>
+ 			</div>
+ 			<Button
+diff --git a/apps/web/src/effects/definitions/blur.ts b/apps/web/src/effects/definitions/blur.ts
+index 194196e..a7402d8 100644
+--- a/apps/web/src/effects/definitions/blur.ts
++++ b/apps/web/src/effects/definitions/blur.ts
+@@ -67,12 +67,12 @@ function parseIntensity(effectParams: Record<string, unknown>): number {
+ 
+ export const blurEffectDefinition: EffectDefinition = {
+ 	type: "blur",
+-	name: "Blur",
++	name: "Desenfoque",
+ 	keywords: ["blur", "soft", "defocus"],
+ 	params: [
+ 		{
+ 			key: "intensity",
+-			label: "Intensity",
++			label: "Intensidad",
+ 			type: "number",
+ 			default: 15,
+ 			min: 0,
 diff --git a/apps/web/src/env/web.ts b/apps/web/src/env/web.ts
 index aa05161..2b84343 100644
 --- a/apps/web/src/env/web.ts
@@ -5868,10 +7733,16 @@ index aa05161..2b84343 100644
 -
  export const webEnv = webEnvSchema.parse(process.env);
 diff --git a/apps/web/src/export/index.ts b/apps/web/src/export/index.ts
-index c5c522b..b305c7b 100644
+index c5c522b..dde13bc 100644
 --- a/apps/web/src/export/index.ts
 +++ b/apps/web/src/export/index.ts
-@@ -14,6 +14,7 @@ export type ExportFormat = (typeof EXPORT_FORMAT_VALUES)[number];
+@@ -1,4 +1,5 @@
+ import type { FrameRate } from "opencut-wasm";
++import type { TDuoTransform } from "@/project/types";
+ import { EXPORT_MIME_TYPES } from "./mime-types";
+ 
+ export const EXPORT_QUALITY_VALUES = [
+@@ -14,10 +15,12 @@ export type ExportFormat = (typeof EXPORT_FORMAT_VALUES)[number];
  export type ExportQuality = (typeof EXPORT_QUALITY_VALUES)[number];
  
  export interface ExportOptions {
@@ -5879,6 +7750,11 @@ index c5c522b..b305c7b 100644
  	format: ExportFormat;
  	quality: ExportQuality;
  	fps?: FrameRate;
+ 	includeAudio?: boolean;
++	duoTransforms?: Record<string, TDuoTransform>;
+ }
+ 
+ export interface ExportResult {
 diff --git a/apps/web/src/feedback/components/feedback-popover.tsx b/apps/web/src/feedback/components/feedback-popover.tsx
 deleted file mode 100644
 index f94b725..0000000
@@ -6173,15 +8049,1666 @@ index 358b135..0000000
 -export interface SubmitFeedbackInput {
 -	message: string;
 -}
+diff --git a/apps/web/src/graphics/definitions/duo-graphics.ts b/apps/web/src/graphics/definitions/duo-graphics.ts
+new file mode 100644
+index 0000000..13a1904
+--- /dev/null
++++ b/apps/web/src/graphics/definitions/duo-graphics.ts
+@@ -0,0 +1,167 @@
++import type { ParamDefinition } from "@/params";
++import { applyAlignedStroke } from "../stroke";
++import { STROKE_ALIGN_PARAM, type GraphicStrokeAlign } from "./shared";
++import type { GraphicDefinition } from "../types";
++
++/* DuoFrame: símbolos de creador dibujados localmente (sin descargar
++   nada): corazón, flecha, palomita, play, campana y rayo. */
++
++function duoParams(defaultFill: string): ParamDefinition[] {
++	return [
++		{ key: "fill", label: "Relleno", type: "color", default: defaultFill },
++		{ key: "stroke", label: "Contorno", type: "color", default: "#000000", group: "stroke" },
++		{ key: "strokeWidth", label: "Ancho", type: "number", default: 0, min: 0, max: 64, step: 1, shortLabel: "W", group: "stroke" },
++		STROKE_ALIGN_PARAM,
++	];
++}
++
++function makeDefinition({
++	id,
++	name,
++	keywords,
++	defaultFill,
++	path,
++}: {
++	id: string;
++	name: string;
++	keywords: string[];
++	defaultFill: string;
++	path: (w: number, h: number) => Path2D;
++}): GraphicDefinition {
++	return {
++		id,
++		name,
++		keywords,
++		params: duoParams(defaultFill),
++		render({ ctx, params, width, height }) {
++			const fill = String(params.fill ?? defaultFill);
++			const stroke = String(params.stroke ?? "#000000");
++			const strokeWidth = Math.max(0, Number(params.strokeWidth ?? 0));
++			const strokeAlign = (params.strokeAlign ?? "center") as GraphicStrokeAlign;
++			ctx.clearRect(0, 0, width, height);
++			const shape = path(width, height);
++			ctx.fillStyle = fill;
++			ctx.fill(shape);
++			if (strokeWidth > 0) {
++				applyAlignedStroke({ ctx, path: shape, strokeWidth, strokeAlign, strokeColor: stroke });
++			}
++		},
++	};
++}
++
++export const heartGraphicDefinition = makeDefinition({
++	id: "duo-heart",
++	name: "Corazón",
++	keywords: ["corazon", "like", "me gusta", "heart"],
++	defaultFill: "#ff3b5c",
++	path: (w, h) => {
++		const p = new Path2D();
++		const x = w / 2;
++		const y = h * 0.32;
++		const s = Math.min(w, h) * 0.42;
++		p.moveTo(x, y + s * 1.15);
++		p.bezierCurveTo(x - s * 1.5, y + s * 0.25, x - s * 0.95, y - s * 0.95, x, y - s * 0.25);
++		p.bezierCurveTo(x + s * 0.95, y - s * 0.95, x + s * 1.5, y + s * 0.25, x, y + s * 1.15);
++		p.closePath();
++		return p;
++	},
++});
++
++export const arrowGraphicDefinition = makeDefinition({
++	id: "duo-arrow",
++	name: "Flecha",
++	keywords: ["flecha", "arrow", "sigue", "mira"],
++	defaultFill: "#ffd400",
++	path: (w, h) => {
++		const p = new Path2D();
++		p.moveTo(w * 0.08, h * 0.38);
++		p.lineTo(w * 0.58, h * 0.38);
++		p.lineTo(w * 0.58, h * 0.16);
++		p.lineTo(w * 0.94, h * 0.5);
++		p.lineTo(w * 0.58, h * 0.84);
++		p.lineTo(w * 0.58, h * 0.62);
++		p.lineTo(w * 0.08, h * 0.62);
++		p.closePath();
++		return p;
++	},
++});
++
++export const checkGraphicDefinition = makeDefinition({
++	id: "duo-check",
++	name: "Palomita",
++	keywords: ["palomita", "check", "ok", "correcto"],
++	defaultFill: "#22c55e",
++	path: (w, h) => {
++		const p = new Path2D();
++		p.moveTo(w * 0.1, h * 0.55);
++		p.lineTo(w * 0.34, h * 0.8);
++		p.lineTo(w * 0.92, h * 0.18);
++		p.lineTo(w * 0.78, h * 0.1);
++		p.lineTo(w * 0.34, h * 0.58);
++		p.lineTo(w * 0.2, h * 0.42);
++		p.closePath();
++		return p;
++	},
++});
++
++export const playGraphicDefinition = makeDefinition({
++	id: "duo-play",
++	name: "Play",
++	keywords: ["play", "video", "reproducir"],
++	defaultFill: "#ffffff",
++	path: (w, h) => {
++		const p = new Path2D();
++		p.moveTo(w * 0.28, h * 0.14);
++		p.lineTo(w * 0.86, h * 0.5);
++		p.lineTo(w * 0.28, h * 0.86);
++		p.closePath();
++		return p;
++	},
++});
++
++export const bellGraphicDefinition = makeDefinition({
++	id: "duo-bell",
++	name: "Campana",
++	keywords: ["campana", "bell", "notificacion", "suscribete"],
++	defaultFill: "#fbbf24",
++	path: (w, h) => {
++		const p = new Path2D();
++		const x = w / 2;
++		p.moveTo(x - w * 0.3, h * 0.72);
++		p.bezierCurveTo(x - w * 0.3, h * 0.42, x - w * 0.24, h * 0.2, x, h * 0.14);
++		p.bezierCurveTo(x + w * 0.24, h * 0.2, x + w * 0.3, h * 0.42, x + w * 0.3, h * 0.72);
++		p.lineTo(x + w * 0.38, h * 0.8);
++		p.lineTo(x - w * 0.38, h * 0.8);
++		p.closePath();
++		p.moveTo(x + w * 0.1, h * 0.9);
++		p.arc(x, h * 0.9, w * 0.1, 0, Math.PI * 2);
++		return p;
++	},
++});
++
++export const boltGraphicDefinition = makeDefinition({
++	id: "duo-bolt",
++	name: "Rayo",
++	keywords: ["rayo", "bolt", "energia", "live"],
++	defaultFill: "#facc15",
++	path: (w, h) => {
++		const p = new Path2D();
++		p.moveTo(w * 0.58, h * 0.04);
++		p.lineTo(w * 0.2, h * 0.56);
++		p.lineTo(w * 0.44, h * 0.56);
++		p.lineTo(w * 0.36, h * 0.96);
++		p.lineTo(w * 0.82, h * 0.4);
++		p.lineTo(w * 0.56, h * 0.4);
++		p.closePath();
++		return p;
++	},
++});
++
++export const duoGraphicDefinitions = [
++	heartGraphicDefinition,
++	arrowGraphicDefinition,
++	checkGraphicDefinition,
++	playGraphicDefinition,
++	bellGraphicDefinition,
++	boltGraphicDefinition,
++];
+diff --git a/apps/web/src/graphics/definitions/ellipse.ts b/apps/web/src/graphics/definitions/ellipse.ts
+index 7ae9e8e..ed1929c 100644
+--- a/apps/web/src/graphics/definitions/ellipse.ts
++++ b/apps/web/src/graphics/definitions/ellipse.ts
+@@ -1,73 +1,73 @@
+-import type { ParamDefinition } from "@/params";
+-import { applyAlignedStroke } from "../stroke";
+-import { STROKE_ALIGN_PARAM, type GraphicStrokeAlign } from "./shared";
+-import type { GraphicDefinition } from "../types";
+-
+-interface EllipseParams {
+-	fill: string;
+-	stroke: string;
+-	strokeWidth: number;
+-	strokeAlign: GraphicStrokeAlign;
+-}
+-
+-const ELLIPSE_PARAMS: ParamDefinition<keyof EllipseParams & string>[] = [
+-	{
+-		key: "fill",
+-		label: "Fill",
+-		type: "color",
+-		default: "#ffffff",
+-	},
+-	{
+-		key: "stroke",
+-		label: "Color",
+-		type: "color",
+-		default: "#000000",
+-		group: "stroke",
+-	},
+-	{
+-		key: "strokeWidth",
+-		label: "Width",
+-		type: "number",
+-		default: 0,
+-		min: 0,
+-		max: 64,
+-		step: 1,
+-		shortLabel: "W",
+-		group: "stroke",
+-	},
+-	STROKE_ALIGN_PARAM,
+-];
+-
+-export const ellipseGraphicDefinition: GraphicDefinition = {
+-	id: "ellipse",
+-	name: "Ellipse",
+-	keywords: ["ellipse", "circle", "oval"],
+-	params: ELLIPSE_PARAMS,
+-	render({ ctx, params, width, height }) {
+-		const fill = String(params.fill ?? "#ffffff");
+-		const stroke = String(params.stroke ?? "#000000");
+-		const strokeWidth = Math.max(0, Number(params.strokeWidth ?? 0));
+-		const strokeAlign = (params.strokeAlign ?? "center") as GraphicStrokeAlign;
+-		const inset = strokeAlign === "center" ? strokeWidth / 2 : 0;
+-		const centerX = width / 2;
+-		const centerY = height / 2;
+-		const radiusX = Math.max(1, width / 2 - inset);
+-		const radiusY = Math.max(1, height / 2 - inset);
+-
+-		ctx.clearRect(0, 0, width, height);
+-		const path = new Path2D();
+-		path.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, Math.PI * 2);
+-		ctx.fillStyle = fill;
+-		ctx.fill(path);
+-
+-		if (strokeWidth > 0) {
+-			applyAlignedStroke({
+-				ctx,
+-				path,
+-				strokeWidth,
+-				strokeAlign,
+-				strokeColor: stroke,
+-			});
+-		}
+-	},
+-};
++import type { ParamDefinition } from "@/params";
++import { applyAlignedStroke } from "../stroke";
++import { STROKE_ALIGN_PARAM, type GraphicStrokeAlign } from "./shared";
++import type { GraphicDefinition } from "../types";
++
++interface EllipseParams {
++	fill: string;
++	stroke: string;
++	strokeWidth: number;
++	strokeAlign: GraphicStrokeAlign;
++}
++
++const ELLIPSE_PARAMS: ParamDefinition<keyof EllipseParams & string>[] = [
++	{
++		key: "fill",
++		label: "Fill",
++		type: "color",
++		default: "#ffffff",
++	},
++	{
++		key: "stroke",
++		label: "Color",
++		type: "color",
++		default: "#000000",
++		group: "stroke",
++	},
++	{
++		key: "strokeWidth",
++		label: "Width",
++		type: "number",
++		default: 0,
++		min: 0,
++		max: 64,
++		step: 1,
++		shortLabel: "W",
++		group: "stroke",
++	},
++	STROKE_ALIGN_PARAM,
++];
++
++export const ellipseGraphicDefinition: GraphicDefinition = {
++	id: "ellipse",
++	name: "Círculo",
++	keywords: ["ellipse", "circle", "oval"],
++	params: ELLIPSE_PARAMS,
++	render({ ctx, params, width, height }) {
++		const fill = String(params.fill ?? "#ffffff");
++		const stroke = String(params.stroke ?? "#000000");
++		const strokeWidth = Math.max(0, Number(params.strokeWidth ?? 0));
++		const strokeAlign = (params.strokeAlign ?? "center") as GraphicStrokeAlign;
++		const inset = strokeAlign === "center" ? strokeWidth / 2 : 0;
++		const centerX = width / 2;
++		const centerY = height / 2;
++		const radiusX = Math.max(1, width / 2 - inset);
++		const radiusY = Math.max(1, height / 2 - inset);
++
++		ctx.clearRect(0, 0, width, height);
++		const path = new Path2D();
++		path.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, Math.PI * 2);
++		ctx.fillStyle = fill;
++		ctx.fill(path);
++
++		if (strokeWidth > 0) {
++			applyAlignedStroke({
++				ctx,
++				path,
++				strokeWidth,
++				strokeAlign,
++				strokeColor: stroke,
++			});
++		}
++	},
++};
+diff --git a/apps/web/src/graphics/definitions/index.ts b/apps/web/src/graphics/definitions/index.ts
+index 846a998..0e90ae9 100644
+--- a/apps/web/src/graphics/definitions/index.ts
++++ b/apps/web/src/graphics/definitions/index.ts
+@@ -1,32 +1,34 @@
+-import { graphicsRegistry } from "../registry";
+-import { ellipseGraphicDefinition } from "./ellipse";
+-import { polygonGraphicDefinition } from "./polygon";
+-import { rectangleGraphicDefinition } from "./rectangle";
+-import { starGraphicDefinition } from "./star";
+-
+-const defaultGraphicDefinitions = [
+-	rectangleGraphicDefinition,
+-	ellipseGraphicDefinition,
+-	polygonGraphicDefinition,
+-	starGraphicDefinition,
+-];
+-
+-export function registerDefaultGraphics(): void {
+-	for (const definition of defaultGraphicDefinitions) {
+-		if (graphicsRegistry.has(definition.id)) {
+-			continue;
+-		}
+-		graphicsRegistry.register({
+-			key: definition.id,
+-			definition,
+-		});
+-	}
+-}
+-
+-export {
+-	ellipseGraphicDefinition,
+-	polygonGraphicDefinition,
+-	rectangleGraphicDefinition,
+-	starGraphicDefinition,
+-};
+-export { STROKE_ALIGN_PARAM } from "./shared";
++import { graphicsRegistry } from "../registry";
++import { ellipseGraphicDefinition } from "./ellipse";
++import { polygonGraphicDefinition } from "./polygon";
++import { rectangleGraphicDefinition } from "./rectangle";
++import { starGraphicDefinition } from "./star";
++import { duoGraphicDefinitions } from "./duo-graphics";
++
++const defaultGraphicDefinitions = [
++	rectangleGraphicDefinition,
++	ellipseGraphicDefinition,
++	polygonGraphicDefinition,
++	starGraphicDefinition,
++	...duoGraphicDefinitions,
++];
++
++export function registerDefaultGraphics(): void {
++	for (const definition of defaultGraphicDefinitions) {
++		if (graphicsRegistry.has(definition.id)) {
++			continue;
++		}
++		graphicsRegistry.register({
++			key: definition.id,
++			definition,
++		});
++	}
++}
++
++export {
++	ellipseGraphicDefinition,
++	polygonGraphicDefinition,
++	rectangleGraphicDefinition,
++	starGraphicDefinition,
++};
++export { STROKE_ALIGN_PARAM } from "./shared";
+diff --git a/apps/web/src/graphics/definitions/polygon.ts b/apps/web/src/graphics/definitions/polygon.ts
+index 11273fe..38256d7 100644
+--- a/apps/web/src/graphics/definitions/polygon.ts
++++ b/apps/web/src/graphics/definitions/polygon.ts
+@@ -1,211 +1,211 @@
+-import type { ParamDefinition } from "@/params";
+-import { applyAlignedStroke } from "../stroke";
+-import { STROKE_ALIGN_PARAM, type GraphicStrokeAlign } from "./shared";
+-import type { GraphicDefinition } from "../types";
+-
+-interface Point {
+-	x: number;
+-	y: number;
+-}
+-
+-interface PolygonParams {
+-	fill: string;
+-	stroke: string;
+-	strokeWidth: number;
+-	strokeAlign: GraphicStrokeAlign;
+-	sides: number;
+-	cornerRadius: number;
+-}
+-
+-const POLYGON_PARAMS: ParamDefinition<keyof PolygonParams & string>[] = [
+-	{
+-		key: "fill",
+-		label: "Fill",
+-		type: "color",
+-		default: "#ffffff",
+-	},
+-	{
+-		key: "stroke",
+-		label: "Color",
+-		type: "color",
+-		default: "#000000",
+-		group: "stroke",
+-	},
+-	{
+-		key: "strokeWidth",
+-		label: "Width",
+-		type: "number",
+-		default: 0,
+-		min: 0,
+-		max: 64,
+-		step: 1,
+-		shortLabel: "W",
+-		group: "stroke",
+-	},
+-	STROKE_ALIGN_PARAM,
+-	{
+-		key: "sides",
+-		label: "Sides",
+-		type: "number",
+-		default: 5,
+-		min: 3,
+-		max: 12,
+-		step: 1,
+-		shortLabel: "S",
+-	},
+-	{
+-		key: "cornerRadius",
+-		label: "Corner radius",
+-		type: "number",
+-		default: 0,
+-		min: 0,
+-		max: 50,
+-		step: 1,
+-		shortLabel: "R",
+-	},
+-];
+-
+-function buildPolygonVertices({
+-	centerX,
+-	centerY,
+-	radius,
+-	sides,
+-}: {
+-	centerX: number;
+-	centerY: number;
+-	radius: number;
+-	sides: number;
+-}): Point[] {
+-	return Array.from({ length: sides }, (_, index) => {
+-		const angle = -Math.PI / 2 + (index * Math.PI * 2) / sides;
+-		return {
+-			x: centerX + Math.cos(angle) * radius,
+-			y: centerY + Math.sin(angle) * radius,
+-		};
+-	});
+-}
+-
+-function distance({ a, b }: { a: Point; b: Point }): number {
+-	return Math.hypot(a.x - b.x, a.y - b.y);
+-}
+-
+-function normalize(point: Point): Point {
+-	const length = Math.hypot(point.x, point.y) || 1;
+-	return {
+-		x: point.x / length,
+-		y: point.y / length,
+-	};
+-}
+-
+-function traceRoundedPolygonPath({
+-	path,
+-	vertices,
+-	radius,
+-}: {
+-	path: Path2D;
+-	vertices: Point[];
+-	radius: number;
+-}): void {
+-	if (vertices.length < 3) {
+-		return;
+-	}
+-
+-	if (radius <= 0) {
+-		path.moveTo(vertices[0].x, vertices[0].y);
+-		for (let index = 1; index < vertices.length; index++) {
+-			path.lineTo(vertices[index].x, vertices[index].y);
+-		}
+-		path.closePath();
+-		return;
+-	}
+-
+-	for (let index = 0; index < vertices.length; index++) {
+-		const previous = vertices[(index - 1 + vertices.length) % vertices.length];
+-		const current = vertices[index];
+-		const next = vertices[(index + 1) % vertices.length];
+-		const toPrevious = normalize({
+-			x: previous.x - current.x,
+-			y: previous.y - current.y,
+-		});
+-		const toNext = normalize({
+-			x: next.x - current.x,
+-			y: next.y - current.y,
+-		});
+-		const angle = Math.acos(
+-			Math.max(-1, Math.min(1, toPrevious.x * toNext.x + toPrevious.y * toNext.y)),
+-		);
+-		const maxOffset =
+-			Math.min(distance({ a: previous, b: current }), distance({ a: current, b: next })) / 2;
+-		const tangentOffset = Math.min(radius / Math.tan(angle / 2), maxOffset);
+-		const start = {
+-			x: current.x + toPrevious.x * tangentOffset,
+-			y: current.y + toPrevious.y * tangentOffset,
+-		};
+-		const end = {
+-			x: current.x + toNext.x * tangentOffset,
+-			y: current.y + toNext.y * tangentOffset,
+-		};
+-
+-		if (index === 0) {
+-			path.moveTo(start.x, start.y);
+-		} else {
+-			path.lineTo(start.x, start.y);
+-		}
+-
+-		path.arcTo(
+-			current.x,
+-			current.y,
+-			end.x,
+-			end.y,
+-			Math.min(radius, maxOffset),
+-		);
+-	}
+-
+-	path.closePath();
+-}
+-
+-export const polygonGraphicDefinition: GraphicDefinition = {
+-	id: "polygon",
+-	name: "Polygon",
+-	keywords: ["polygon", "triangle", "pentagon", "hexagon", "diamond"],
+-	params: POLYGON_PARAMS,
+-	render({ ctx, params, width, height }) {
+-		const fill = String(params.fill ?? "#ffffff");
+-		const stroke = String(params.stroke ?? "#000000");
+-		const strokeWidth = Math.max(0, Number(params.strokeWidth ?? 0));
+-		const strokeAlign = (params.strokeAlign ?? "center") as GraphicStrokeAlign;
+-		const sides = Math.max(3, Math.min(12, Math.round(Number(params.sides ?? 5))));
+-		const inset = strokeAlign === "center" ? strokeWidth / 2 : 0;
+-		const radius = Math.max(1, Math.min(width, height) / 2 - inset);
+-		const maxCornerRadius = radius * Math.sin(Math.PI / sides);
+-		const cornerRadiusPercent = Math.max(0, Number(params.cornerRadius ?? 0));
+-		const cornerRadius =
+-			maxCornerRadius * Math.min(cornerRadiusPercent, 50) / 50;
+-		const vertices = buildPolygonVertices({
+-			centerX: width / 2,
+-			centerY: height / 2,
+-			radius,
+-			sides,
+-		});
+-
+-		ctx.clearRect(0, 0, width, height);
+-		const path = new Path2D();
+-		traceRoundedPolygonPath({
+-			path,
+-			vertices,
+-			radius: cornerRadius,
+-		});
+-		ctx.fillStyle = fill;
+-		ctx.fill(path);
+-
+-		if (strokeWidth > 0) {
+-			applyAlignedStroke({
+-				ctx,
+-				path,
+-				strokeWidth,
+-				strokeAlign,
+-				strokeColor: stroke,
+-			});
+-		}
+-	},
+-};
++import type { ParamDefinition } from "@/params";
++import { applyAlignedStroke } from "../stroke";
++import { STROKE_ALIGN_PARAM, type GraphicStrokeAlign } from "./shared";
++import type { GraphicDefinition } from "../types";
++
++interface Point {
++	x: number;
++	y: number;
++}
++
++interface PolygonParams {
++	fill: string;
++	stroke: string;
++	strokeWidth: number;
++	strokeAlign: GraphicStrokeAlign;
++	sides: number;
++	cornerRadius: number;
++}
++
++const POLYGON_PARAMS: ParamDefinition<keyof PolygonParams & string>[] = [
++	{
++		key: "fill",
++		label: "Fill",
++		type: "color",
++		default: "#ffffff",
++	},
++	{
++		key: "stroke",
++		label: "Color",
++		type: "color",
++		default: "#000000",
++		group: "stroke",
++	},
++	{
++		key: "strokeWidth",
++		label: "Width",
++		type: "number",
++		default: 0,
++		min: 0,
++		max: 64,
++		step: 1,
++		shortLabel: "W",
++		group: "stroke",
++	},
++	STROKE_ALIGN_PARAM,
++	{
++		key: "sides",
++		label: "Sides",
++		type: "number",
++		default: 5,
++		min: 3,
++		max: 12,
++		step: 1,
++		shortLabel: "S",
++	},
++	{
++		key: "cornerRadius",
++		label: "Corner radius",
++		type: "number",
++		default: 0,
++		min: 0,
++		max: 50,
++		step: 1,
++		shortLabel: "R",
++	},
++];
++
++function buildPolygonVertices({
++	centerX,
++	centerY,
++	radius,
++	sides,
++}: {
++	centerX: number;
++	centerY: number;
++	radius: number;
++	sides: number;
++}): Point[] {
++	return Array.from({ length: sides }, (_, index) => {
++		const angle = -Math.PI / 2 + (index * Math.PI * 2) / sides;
++		return {
++			x: centerX + Math.cos(angle) * radius,
++			y: centerY + Math.sin(angle) * radius,
++		};
++	});
++}
++
++function distance({ a, b }: { a: Point; b: Point }): number {
++	return Math.hypot(a.x - b.x, a.y - b.y);
++}
++
++function normalize(point: Point): Point {
++	const length = Math.hypot(point.x, point.y) || 1;
++	return {
++		x: point.x / length,
++		y: point.y / length,
++	};
++}
++
++function traceRoundedPolygonPath({
++	path,
++	vertices,
++	radius,
++}: {
++	path: Path2D;
++	vertices: Point[];
++	radius: number;
++}): void {
++	if (vertices.length < 3) {
++		return;
++	}
++
++	if (radius <= 0) {
++		path.moveTo(vertices[0].x, vertices[0].y);
++		for (let index = 1; index < vertices.length; index++) {
++			path.lineTo(vertices[index].x, vertices[index].y);
++		}
++		path.closePath();
++		return;
++	}
++
++	for (let index = 0; index < vertices.length; index++) {
++		const previous = vertices[(index - 1 + vertices.length) % vertices.length];
++		const current = vertices[index];
++		const next = vertices[(index + 1) % vertices.length];
++		const toPrevious = normalize({
++			x: previous.x - current.x,
++			y: previous.y - current.y,
++		});
++		const toNext = normalize({
++			x: next.x - current.x,
++			y: next.y - current.y,
++		});
++		const angle = Math.acos(
++			Math.max(-1, Math.min(1, toPrevious.x * toNext.x + toPrevious.y * toNext.y)),
++		);
++		const maxOffset =
++			Math.min(distance({ a: previous, b: current }), distance({ a: current, b: next })) / 2;
++		const tangentOffset = Math.min(radius / Math.tan(angle / 2), maxOffset);
++		const start = {
++			x: current.x + toPrevious.x * tangentOffset,
++			y: current.y + toPrevious.y * tangentOffset,
++		};
++		const end = {
++			x: current.x + toNext.x * tangentOffset,
++			y: current.y + toNext.y * tangentOffset,
++		};
++
++		if (index === 0) {
++			path.moveTo(start.x, start.y);
++		} else {
++			path.lineTo(start.x, start.y);
++		}
++
++		path.arcTo(
++			current.x,
++			current.y,
++			end.x,
++			end.y,
++			Math.min(radius, maxOffset),
++		);
++	}
++
++	path.closePath();
++}
++
++export const polygonGraphicDefinition: GraphicDefinition = {
++	id: "polygon",
++	name: "Polígono",
++	keywords: ["polygon", "triangle", "pentagon", "hexagon", "diamond"],
++	params: POLYGON_PARAMS,
++	render({ ctx, params, width, height }) {
++		const fill = String(params.fill ?? "#ffffff");
++		const stroke = String(params.stroke ?? "#000000");
++		const strokeWidth = Math.max(0, Number(params.strokeWidth ?? 0));
++		const strokeAlign = (params.strokeAlign ?? "center") as GraphicStrokeAlign;
++		const sides = Math.max(3, Math.min(12, Math.round(Number(params.sides ?? 5))));
++		const inset = strokeAlign === "center" ? strokeWidth / 2 : 0;
++		const radius = Math.max(1, Math.min(width, height) / 2 - inset);
++		const maxCornerRadius = radius * Math.sin(Math.PI / sides);
++		const cornerRadiusPercent = Math.max(0, Number(params.cornerRadius ?? 0));
++		const cornerRadius =
++			maxCornerRadius * Math.min(cornerRadiusPercent, 50) / 50;
++		const vertices = buildPolygonVertices({
++			centerX: width / 2,
++			centerY: height / 2,
++			radius,
++			sides,
++		});
++
++		ctx.clearRect(0, 0, width, height);
++		const path = new Path2D();
++		traceRoundedPolygonPath({
++			path,
++			vertices,
++			radius: cornerRadius,
++		});
++		ctx.fillStyle = fill;
++		ctx.fill(path);
++
++		if (strokeWidth > 0) {
++			applyAlignedStroke({
++				ctx,
++				path,
++				strokeWidth,
++				strokeAlign,
++				strokeColor: stroke,
++			});
++		}
++	},
++};
+diff --git a/apps/web/src/graphics/definitions/rectangle.ts b/apps/web/src/graphics/definitions/rectangle.ts
+index 3cd0a44..fb58a4a 100644
+--- a/apps/web/src/graphics/definitions/rectangle.ts
++++ b/apps/web/src/graphics/definitions/rectangle.ts
+@@ -1,85 +1,85 @@
+-import type { ParamDefinition } from "@/params";
+-import { applyAlignedStroke } from "../stroke";
+-import { STROKE_ALIGN_PARAM, type GraphicStrokeAlign } from "./shared";
+-import type { GraphicDefinition } from "../types";
+-
+-interface RectangleParams {
+-	fill: string;
+-	stroke: string;
+-	strokeWidth: number;
+-	strokeAlign: GraphicStrokeAlign;
+-	cornerRadius: number;
+-}
+-
+-const RECTANGLE_PARAMS: ParamDefinition<keyof RectangleParams & string>[] = [
+-	{
+-		key: "fill",
+-		label: "Fill",
+-		type: "color",
+-		default: "#ffffff",
+-	},
+-	{
+-		key: "stroke",
+-		label: "Color",
+-		type: "color",
+-		default: "#000000",
+-		group: "stroke",
+-	},
+-	{
+-		key: "strokeWidth",
+-		label: "Width",
+-		type: "number",
+-		default: 0,
+-		min: 0,
+-		max: 64,
+-		step: 1,
+-		shortLabel: "W",
+-		group: "stroke",
+-	},
+-	STROKE_ALIGN_PARAM,
+-	{
+-		key: "cornerRadius",
+-		label: "Corner radius",
+-		type: "number",
+-		default: 0,
+-		min: 0,
+-		max: 50,
+-		step: 1,
+-		shortLabel: "R",
+-	},
+-];
+-
+-export const rectangleGraphicDefinition: GraphicDefinition = {
+-	id: "rectangle",
+-	name: "Rectangle",
+-	keywords: ["rectangle", "square", "box"],
+-	params: RECTANGLE_PARAMS,
+-	render({ ctx, params, width, height }) {
+-		const fill = String(params.fill ?? "#ffffff");
+-		const stroke = String(params.stroke ?? "#000000");
+-		const strokeWidth = Math.max(0, Number(params.strokeWidth ?? 0));
+-		const strokeAlign = (params.strokeAlign ?? "center") as GraphicStrokeAlign;
+-		const inset = strokeAlign === "center" ? strokeWidth / 2 : 0;
+-		const drawWidth = Math.max(1, width - inset * 2);
+-		const drawHeight = Math.max(1, height - inset * 2);
+-		const radiusPercent = Math.max(0, Number(params.cornerRadius ?? 0));
+-		const radius =
+-			(Math.min(drawWidth, drawHeight) / 2) * Math.min(radiusPercent, 50) / 50;
+-
+-		ctx.clearRect(0, 0, width, height);
+-		const path = new Path2D();
+-		path.roundRect(inset, inset, drawWidth, drawHeight, radius);
+-		ctx.fillStyle = fill;
+-		ctx.fill(path);
+-
+-		if (strokeWidth > 0) {
+-			applyAlignedStroke({
+-				ctx,
+-				path,
+-				strokeWidth,
+-				strokeAlign,
+-				strokeColor: stroke,
+-			});
+-		}
+-	},
+-};
++import type { ParamDefinition } from "@/params";
++import { applyAlignedStroke } from "../stroke";
++import { STROKE_ALIGN_PARAM, type GraphicStrokeAlign } from "./shared";
++import type { GraphicDefinition } from "../types";
++
++interface RectangleParams {
++	fill: string;
++	stroke: string;
++	strokeWidth: number;
++	strokeAlign: GraphicStrokeAlign;
++	cornerRadius: number;
++}
++
++const RECTANGLE_PARAMS: ParamDefinition<keyof RectangleParams & string>[] = [
++	{
++		key: "fill",
++		label: "Fill",
++		type: "color",
++		default: "#ffffff",
++	},
++	{
++		key: "stroke",
++		label: "Color",
++		type: "color",
++		default: "#000000",
++		group: "stroke",
++	},
++	{
++		key: "strokeWidth",
++		label: "Width",
++		type: "number",
++		default: 0,
++		min: 0,
++		max: 64,
++		step: 1,
++		shortLabel: "W",
++		group: "stroke",
++	},
++	STROKE_ALIGN_PARAM,
++	{
++		key: "cornerRadius",
++		label: "Corner radius",
++		type: "number",
++		default: 0,
++		min: 0,
++		max: 50,
++		step: 1,
++		shortLabel: "R",
++	},
++];
++
++export const rectangleGraphicDefinition: GraphicDefinition = {
++	id: "rectangle",
++	name: "Rectángulo",
++	keywords: ["rectangle", "square", "box"],
++	params: RECTANGLE_PARAMS,
++	render({ ctx, params, width, height }) {
++		const fill = String(params.fill ?? "#ffffff");
++		const stroke = String(params.stroke ?? "#000000");
++		const strokeWidth = Math.max(0, Number(params.strokeWidth ?? 0));
++		const strokeAlign = (params.strokeAlign ?? "center") as GraphicStrokeAlign;
++		const inset = strokeAlign === "center" ? strokeWidth / 2 : 0;
++		const drawWidth = Math.max(1, width - inset * 2);
++		const drawHeight = Math.max(1, height - inset * 2);
++		const radiusPercent = Math.max(0, Number(params.cornerRadius ?? 0));
++		const radius =
++			(Math.min(drawWidth, drawHeight) / 2) * Math.min(radiusPercent, 50) / 50;
++
++		ctx.clearRect(0, 0, width, height);
++		const path = new Path2D();
++		path.roundRect(inset, inset, drawWidth, drawHeight, radius);
++		ctx.fillStyle = fill;
++		ctx.fill(path);
++
++		if (strokeWidth > 0) {
++			applyAlignedStroke({
++				ctx,
++				path,
++				strokeWidth,
++				strokeAlign,
++				strokeColor: stroke,
++			});
++		}
++	},
++};
+diff --git a/apps/web/src/graphics/definitions/star.ts b/apps/web/src/graphics/definitions/star.ts
+index 3aa40fe..2a928db 100644
+--- a/apps/web/src/graphics/definitions/star.ts
++++ b/apps/web/src/graphics/definitions/star.ts
+@@ -1,109 +1,109 @@
+-import type { ParamDefinition } from "@/params";
+-import { applyAlignedStroke } from "../stroke";
+-import { STROKE_ALIGN_PARAM, type GraphicStrokeAlign } from "./shared";
+-import type { GraphicDefinition } from "../types";
+-
+-interface StarParams {
+-	fill: string;
+-	stroke: string;
+-	strokeWidth: number;
+-	strokeAlign: GraphicStrokeAlign;
+-	points: number;
+-	depth: number;
+-}
+-
+-const STAR_PARAMS: ParamDefinition<keyof StarParams & string>[] = [
+-	{
+-		key: "fill",
+-		label: "Fill",
+-		type: "color",
+-		default: "#ffffff",
+-	},
+-	{
+-		key: "stroke",
+-		label: "Color",
+-		type: "color",
+-		default: "#000000",
+-		group: "stroke",
+-	},
+-	{
+-		key: "strokeWidth",
+-		label: "Width",
+-		type: "number",
+-		default: 0,
+-		min: 0,
+-		max: 64,
+-		step: 1,
+-		shortLabel: "W",
+-		group: "stroke",
+-	},
+-	STROKE_ALIGN_PARAM,
+-	{
+-		key: "points",
+-		label: "Points",
+-		type: "number",
+-		default: 5,
+-		min: 3,
+-		max: 12,
+-		step: 1,
+-		shortLabel: "P",
+-	},
+-	{
+-		key: "depth",
+-		label: "Depth",
+-		type: "number",
+-		default: 45,
+-		min: 1,
+-		max: 99,
+-		step: 1,
+-		shortLabel: "D",
+-	},
+-];
+-
+-export const starGraphicDefinition: GraphicDefinition = {
+-	id: "star",
+-	name: "Star",
+-	keywords: ["star", "sparkle", "burst"],
+-	params: STAR_PARAMS,
+-	render({ ctx, params, width, height }) {
+-		const fill = String(params.fill ?? "#ffffff");
+-		const stroke = String(params.stroke ?? "#000000");
+-		const strokeWidth = Math.max(0, Number(params.strokeWidth ?? 0));
+-		const strokeAlign = (params.strokeAlign ?? "center") as GraphicStrokeAlign;
+-		const points = Math.max(3, Math.min(12, Math.round(Number(params.points ?? 5))));
+-		const depth = Math.max(1, Math.min(99, Number(params.depth ?? 45))) / 100;
+-		const inset = strokeAlign === "center" ? strokeWidth / 2 : 0;
+-		const outerRadius = Math.max(1, Math.min(width, height) / 2 - inset);
+-		const innerRadius = outerRadius * depth;
+-		const centerX = width / 2;
+-		const centerY = height / 2;
+-
+-		ctx.clearRect(0, 0, width, height);
+-		const path = new Path2D();
+-		for (let index = 0; index < points * 2; index++) {
+-			const radius = index % 2 === 0 ? outerRadius : innerRadius;
+-			const angle = -Math.PI / 2 + (index * Math.PI) / points;
+-			const x = centerX + Math.cos(angle) * radius;
+-			const y = centerY + Math.sin(angle) * radius;
+-
+-			if (index === 0) {
+-				path.moveTo(x, y);
+-			} else {
+-				path.lineTo(x, y);
+-			}
+-		}
+-		path.closePath();
+-		ctx.fillStyle = fill;
+-		ctx.fill(path);
+-
+-		if (strokeWidth > 0) {
+-			applyAlignedStroke({
+-				ctx,
+-				path,
+-				strokeWidth,
+-				strokeAlign,
+-				strokeColor: stroke,
+-			});
+-		}
+-	},
+-};
++import type { ParamDefinition } from "@/params";
++import { applyAlignedStroke } from "../stroke";
++import { STROKE_ALIGN_PARAM, type GraphicStrokeAlign } from "./shared";
++import type { GraphicDefinition } from "../types";
++
++interface StarParams {
++	fill: string;
++	stroke: string;
++	strokeWidth: number;
++	strokeAlign: GraphicStrokeAlign;
++	points: number;
++	depth: number;
++}
++
++const STAR_PARAMS: ParamDefinition<keyof StarParams & string>[] = [
++	{
++		key: "fill",
++		label: "Fill",
++		type: "color",
++		default: "#ffffff",
++	},
++	{
++		key: "stroke",
++		label: "Color",
++		type: "color",
++		default: "#000000",
++		group: "stroke",
++	},
++	{
++		key: "strokeWidth",
++		label: "Width",
++		type: "number",
++		default: 0,
++		min: 0,
++		max: 64,
++		step: 1,
++		shortLabel: "W",
++		group: "stroke",
++	},
++	STROKE_ALIGN_PARAM,
++	{
++		key: "points",
++		label: "Points",
++		type: "number",
++		default: 5,
++		min: 3,
++		max: 12,
++		step: 1,
++		shortLabel: "P",
++	},
++	{
++		key: "depth",
++		label: "Depth",
++		type: "number",
++		default: 45,
++		min: 1,
++		max: 99,
++		step: 1,
++		shortLabel: "D",
++	},
++];
++
++export const starGraphicDefinition: GraphicDefinition = {
++	id: "star",
++	name: "Estrella",
++	keywords: ["star", "sparkle", "burst"],
++	params: STAR_PARAMS,
++	render({ ctx, params, width, height }) {
++		const fill = String(params.fill ?? "#ffffff");
++		const stroke = String(params.stroke ?? "#000000");
++		const strokeWidth = Math.max(0, Number(params.strokeWidth ?? 0));
++		const strokeAlign = (params.strokeAlign ?? "center") as GraphicStrokeAlign;
++		const points = Math.max(3, Math.min(12, Math.round(Number(params.points ?? 5))));
++		const depth = Math.max(1, Math.min(99, Number(params.depth ?? 45))) / 100;
++		const inset = strokeAlign === "center" ? strokeWidth / 2 : 0;
++		const outerRadius = Math.max(1, Math.min(width, height) / 2 - inset);
++		const innerRadius = outerRadius * depth;
++		const centerX = width / 2;
++		const centerY = height / 2;
++
++		ctx.clearRect(0, 0, width, height);
++		const path = new Path2D();
++		for (let index = 0; index < points * 2; index++) {
++			const radius = index % 2 === 0 ? outerRadius : innerRadius;
++			const angle = -Math.PI / 2 + (index * Math.PI) / points;
++			const x = centerX + Math.cos(angle) * radius;
++			const y = centerY + Math.sin(angle) * radius;
++
++			if (index === 0) {
++				path.moveTo(x, y);
++			} else {
++				path.lineTo(x, y);
++			}
++		}
++		path.closePath();
++		ctx.fillStyle = fill;
++		ctx.fill(path);
++
++		if (strokeWidth > 0) {
++			applyAlignedStroke({
++				ctx,
++				path,
++				strokeWidth,
++				strokeAlign,
++				strokeColor: stroke,
++			});
++		}
++	},
++};
+diff --git a/apps/web/src/media/audio.ts b/apps/web/src/media/audio.ts
+index 7abaf90..4daaee7 100644
+--- a/apps/web/src/media/audio.ts
++++ b/apps/web/src/media/audio.ts
+@@ -833,11 +833,42 @@ function mixAudioChannels({
+ 	const outputStartSample = Math.floor(startTime * sampleRate);
+ 	const renderedLength = Math.ceil(elementDuration * sampleRate);
+ 
++	// DuoFrame: limpieza de voz por clip (graves, puerta suave,
++	// compresión), ecualización simple, fundidos y normalizar.
++	const params = element.timelineElement.params ?? {};
++	const pnum = (key: string, fallback: number) =>
++		typeof params[key] === "number" ? (params[key] as number) : fallback;
++	const clean = Math.max(0, Math.min(100, pnum("audio.clean", 0))) / 100;
++	const bassDb = pnum("audio.bass", 0);
++	const trebleDb = pnum("audio.treble", 0);
++	const fadeIn = Math.max(0, pnum("audio.fadeIn", 0));
++	const fadeOut = Math.max(0, pnum("audio.fadeOut", 0));
++	const normalize = params["audio.normalize"] === true;
++	let normalizeGain = 1;
++	if (normalize) {
++		let peak = 0;
++		for (let c = 0; c < buffer.numberOfChannels; c++) {
++			const data = buffer.getChannelData(c);
++			for (let i = 0; i < data.length; i += 16) {
++				peak = Math.max(peak, Math.abs(data[i]));
++			}
++		}
++		if (peak > 0.01) normalizeGain = Math.min(4, 0.89 / peak);
++	}
+ 	const outputChannels = 2;
+ 	for (let channel = 0; channel < outputChannels; channel++) {
+ 		const outputData = outputBuffer.getChannelData(channel);
+ 		const sourceChannel = Math.min(channel, buffer.numberOfChannels - 1);
+ 		const sourceData = buffer.getChannelData(sourceChannel);
++		// Estado DSP por canal: pasa-altos (quita retumbo), graves/agudos
++		// por separación de banda simple y envolvente para la puerta.
++		let lowState = 0;
++		let bassState = 0;
++		let envelope = 0;
++		const hpAlpha = clean > 0 ? Math.exp((-2 * Math.PI * (55 + clean * 90)) / sampleRate) : 0;
++		const bassAlpha = Math.exp((-2 * Math.PI * 220) / sampleRate);
++		const bassGain = Math.pow(10, bassDb / 20) - 1;
++		const trebleGain = Math.pow(10, trebleDb / 20) - 1;
+ 
+ 		for (let i = 0; i < renderedLength; i++) {
+ 			const outputIndex = outputStartSample + i;
+@@ -858,10 +889,38 @@ function mixAudioChannels({
+ 						localTime: clipTime,
+ 					})
+ 				: element.volume;
+-			outputData[outputIndex] +=
+-				(sourceData[lowerIndex] * (1 - fraction) +
+-					sourceData[upperIndex] * fraction) *
+-				gain;
++			let sample =
++				sourceData[lowerIndex] * (1 - fraction) +
++				sourceData[upperIndex] * fraction;
++			if (clean > 0 || bassDb !== 0 || trebleDb !== 0) {
++				lowState = hpAlpha * lowState + (1 - hpAlpha) * sample;
++				const highPassed = clean > 0 ? sample - lowState * clean : sample;
++				bassState = bassAlpha * bassState + (1 - bassAlpha) * highPassed;
++				sample =
++					highPassed +
++					bassState * bassGain +
++					(highPassed - bassState) * trebleGain;
++			}
++			if (clean > 0) {
++				envelope = Math.max(Math.abs(sample), envelope * 0.9995);
++				const threshold = 0.008 + clean * 0.035;
++				const gate = envelope >= threshold ? 1 : Math.max(0.08, envelope / threshold);
++				sample *= 1 - clean * 0.85 + clean * 0.85 * gate;
++				// Compresión suave para que la voz no brinque de volumen.
++				const knee = 0.55;
++				if (Math.abs(sample) > knee) {
++					sample =
++						Math.sign(sample) *
++						(knee + (Math.abs(sample) - knee) / (1 + clean * 2.2));
++				}
++			}
++			let fade = 1;
++			if (fadeIn > 0 && clipTime < fadeIn) fade = Math.min(fade, clipTime / fadeIn);
++			const remaining = elementDuration - clipTime;
++			if (fadeOut > 0 && remaining < fadeOut) {
++				fade = Math.min(fade, Math.max(0, remaining) / fadeOut);
++			}
++			outputData[outputIndex] += sample * gain * fade * normalizeGain;
+ 		}
+ 	}
+ }
+diff --git a/apps/web/src/params/registry.ts b/apps/web/src/params/registry.ts
+index 9e363c8..3de8f7e 100644
+--- a/apps/web/src/params/registry.ts
++++ b/apps/web/src/params/registry.ts
+@@ -96,7 +96,7 @@ const BLEND_MODE_OPTIONS: Array<{ value: BlendMode; label: string }> = [
+ const visualElementParams: ElementParamDefinition[] = [
+ 	{
+ 		key: "transform.positionX",
+-		label: "Position X",
++		label: "Posición X",
+ 		type: "number",
+ 		default: DEFAULTS.element.transform.position.x,
+ 		min: -100_000,
+@@ -104,7 +104,7 @@ const visualElementParams: ElementParamDefinition[] = [
+ 	},
+ 	{
+ 		key: "transform.positionY",
+-		label: "Position Y",
++		label: "Posición Y",
+ 		type: "number",
+ 		default: DEFAULTS.element.transform.position.y,
+ 		min: -100_000,
+@@ -112,7 +112,7 @@ const visualElementParams: ElementParamDefinition[] = [
+ 	},
+ 	{
+ 		key: "transform.scaleX",
+-		label: "Scale X",
++		label: "Zoom X",
+ 		type: "number",
+ 		default: DEFAULTS.element.transform.scaleX,
+ 		min: MIN_TRANSFORM_SCALE,
+@@ -120,7 +120,7 @@ const visualElementParams: ElementParamDefinition[] = [
+ 	},
+ 	{
+ 		key: "transform.scaleY",
+-		label: "Scale Y",
++		label: "Zoom Y",
+ 		type: "number",
+ 		default: DEFAULTS.element.transform.scaleY,
+ 		min: MIN_TRANSFORM_SCALE,
+@@ -128,7 +128,7 @@ const visualElementParams: ElementParamDefinition[] = [
+ 	},
+ 	{
+ 		key: "transform.rotate",
+-		label: "Rotate",
++		label: "Rotación",
+ 		type: "number",
+ 		default: DEFAULTS.element.transform.rotate,
+ 		min: -360,
+@@ -137,7 +137,7 @@ const visualElementParams: ElementParamDefinition[] = [
+ 	},
+ 	{
+ 		key: "opacity",
+-		label: "Opacity",
++		label: "Opacidad",
+ 		type: "number",
+ 		default: DEFAULTS.element.opacity,
+ 		min: 0,
+@@ -146,7 +146,7 @@ const visualElementParams: ElementParamDefinition[] = [
+ 	},
+ 	{
+ 		key: "blendMode",
+-		label: "Blend Mode",
++		label: "Mezcla",
+ 		type: "select",
+ 		default: DEFAULTS.element.blendMode,
+ 		keyframable: false,
+@@ -157,7 +157,7 @@ const visualElementParams: ElementParamDefinition[] = [
+ const audioElementParams: ElementParamDefinition[] = [
+ 	{
+ 		key: "volume",
+-		label: "Volume",
++		label: "Volumen",
+ 		type: "number",
+ 		default: DEFAULTS.element.volume,
+ 		min: VOLUME_DB_MIN,
+@@ -166,7 +166,7 @@ const audioElementParams: ElementParamDefinition[] = [
+ 	},
+ 	{
+ 		key: "muted",
+-		label: "Muted",
++		label: "Silenciar",
+ 		type: "boolean",
+ 		default: false,
+ 		keyframable: false,
+@@ -176,21 +176,21 @@ const audioElementParams: ElementParamDefinition[] = [
+ const textElementParams: ElementParamDefinition[] = [
+ 	{
+ 		key: "content",
+-		label: "Content",
++		label: "Texto",
+ 		type: "text",
+ 		default: "Default text",
+ 		keyframable: false,
+ 	},
+ 	{
+ 		key: "fontFamily",
+-		label: "Font Family",
++		label: "Fuente",
+ 		type: "font",
+ 		default: "Arial",
+ 		keyframable: false,
+ 	},
+ 	{
+ 		key: "fontSize",
+-		label: "Font Size",
++		label: "Tamaño",
+ 		type: "number",
+ 		default: 15,
+ 		min: 1,
+@@ -204,53 +204,53 @@ const textElementParams: ElementParamDefinition[] = [
+ 	},
+ 	{
+ 		key: "textAlign",
+-		label: "Text Align",
++		label: "Alineación",
+ 		type: "select",
+ 		default: "center",
+ 		keyframable: false,
+ 		options: [
+-			{ value: "left", label: "Left" },
+-			{ value: "center", label: "Center" },
+-			{ value: "right", label: "Right" },
++			{ value: "left", label: "Izquierda" },
++			{ value: "center", label: "Centro" },
++			{ value: "right", label: "Derecha" },
+ 		],
+ 	},
+ 	{
+ 		key: "fontWeight",
+-		label: "Font Weight",
++		label: "Grosor",
+ 		type: "select",
+ 		default: "normal",
+ 		keyframable: false,
+ 		options: [
+ 			{ value: "normal", label: "Normal" },
+-			{ value: "bold", label: "Bold" },
++			{ value: "bold", label: "Negrita" },
+ 		],
+ 	},
+ 	{
+ 		key: "fontStyle",
+-		label: "Font Style",
++		label: "Estilo",
+ 		type: "select",
+ 		default: "normal",
+ 		keyframable: false,
+ 		options: [
+ 			{ value: "normal", label: "Normal" },
+-			{ value: "italic", label: "Italic" },
++			{ value: "italic", label: "Cursiva" },
+ 		],
+ 	},
+ 	{
+ 		key: "textDecoration",
+-		label: "Text Decoration",
++		label: "Decoración",
+ 		type: "select",
+ 		default: "none",
+ 		keyframable: false,
+ 		options: [
+-			{ value: "none", label: "None" },
+-			{ value: "underline", label: "Underline" },
+-			{ value: "line-through", label: "Line Through" },
++			{ value: "none", label: "Ninguna" },
++			{ value: "underline", label: "Subrayado" },
++			{ value: "line-through", label: "Tachado" },
+ 		],
+ 	},
+ 	{
+ 		key: "letterSpacing",
+-		label: "Letter Spacing",
++		label: "Espacio letras",
+ 		type: "number",
+ 		default: DEFAULTS.text.letterSpacing,
+ 		min: -100,
+@@ -258,7 +258,7 @@ const textElementParams: ElementParamDefinition[] = [
+ 	},
+ 	{
+ 		key: "lineHeight",
+-		label: "Line Height",
++		label: "Alto de línea",
+ 		type: "number",
+ 		default: DEFAULTS.text.lineHeight,
+ 		min: 0.1,
+@@ -266,21 +266,21 @@ const textElementParams: ElementParamDefinition[] = [
+ 	},
+ 	{
+ 		key: "background.enabled",
+-		label: "Background Enabled",
++		label: "Fondo activado",
+ 		type: "boolean",
+ 		default: DEFAULTS.text.background.enabled,
+ 		keyframable: false,
+ 	},
+ 	{
+ 		key: "background.color",
+-		label: "Background Color",
++		label: "Color de fondo",
+ 		type: "color",
+ 		default: DEFAULTS.text.background.color,
+ 		dependencies: [{ param: "background.enabled", equals: true }],
+ 	},
+ 	{
+ 		key: "background.cornerRadius",
+-		label: "Background Radius",
++		label: "Esquinas del fondo",
+ 		type: "number",
+ 		default: DEFAULTS.text.background.cornerRadius,
+ 		min: CORNER_RADIUS_MIN,
+@@ -290,7 +290,7 @@ const textElementParams: ElementParamDefinition[] = [
+ 	},
+ 	{
+ 		key: "background.paddingX",
+-		label: "Background Padding X",
++		label: "Relleno fondo X",
+ 		type: "number",
+ 		default: DEFAULTS.text.background.paddingX,
+ 		min: 0,
+@@ -299,7 +299,7 @@ const textElementParams: ElementParamDefinition[] = [
+ 	},
+ 	{
+ 		key: "background.paddingY",
+-		label: "Background Padding Y",
++		label: "Relleno fondo Y",
+ 		type: "number",
+ 		default: DEFAULTS.text.background.paddingY,
+ 		min: 0,
+@@ -308,7 +308,7 @@ const textElementParams: ElementParamDefinition[] = [
+ 	},
+ 	{
+ 		key: "background.offsetX",
+-		label: "Background Offset X",
++		label: "Mover fondo X",
+ 		type: "number",
+ 		default: DEFAULTS.text.background.offsetX,
+ 		min: -100_000,
+@@ -317,7 +317,7 @@ const textElementParams: ElementParamDefinition[] = [
+ 	},
+ 	{
+ 		key: "background.offsetY",
+-		label: "Background Offset Y",
++		label: "Mover fondo Y",
+ 		type: "number",
+ 		default: DEFAULTS.text.background.offsetY,
+ 		min: -100_000,
+@@ -326,6 +326,64 @@ const textElementParams: ElementParamDefinition[] = [
+ 	},
+ ];
+ 
++
++/* DuoFrame: ajustes de color, transición y limpieza de audio.
++   Se guardan en params del elemento y los aplica el render/export. */
++const colorElementParams: ElementParamDefinition[] = [
++	{ key: "color.brightness", label: "Brillo", type: "number", default: 100, min: 0, max: 200, step: 1, keyframable: false },
++	{ key: "color.contrast", label: "Contraste", type: "number", default: 100, min: 0, max: 200, step: 1, keyframable: false },
++	{ key: "color.saturation", label: "Saturación", type: "number", default: 100, min: 0, max: 300, step: 1, keyframable: false },
++	{ key: "color.temperature", label: "Temperatura", type: "number", default: 0, min: -100, max: 100, step: 1, keyframable: false },
++	{ key: "color.hue", label: "Tono", type: "number", default: 0, min: -180, max: 180, step: 1, keyframable: false },
++	{ key: "color.sharpness", label: "Nitidez", type: "number", default: 0, min: 0, max: 100, step: 1, keyframable: false },
++	{ key: "color.vignette", label: "Viñeta", type: "number", default: 0, min: 0, max: 100, step: 1, keyframable: false },
++];
++
++const transitionElementParams: ElementParamDefinition[] = [
++	{
++		key: "transition.in",
++		label: "Transición de entrada",
++		type: "select",
++		default: "none",
++		keyframable: false,
++		options: [
++			{ value: "none", label: "Ninguna" },
++			{ value: "fade", label: "Fundido" },
++			{ value: "slide-left", label: "Deslizar ←" },
++			{ value: "slide-right", label: "Deslizar →" },
++			{ value: "slide-up", label: "Subir ↑" },
++			{ value: "zoom", label: "Zoom" },
++			{ value: "pop", label: "Pop" },
++		],
++	},
++	{ key: "transition.inDuration", label: "Duración entrada (s)", type: "number", default: 0.5, min: 0.1, max: 3, step: 0.1, keyframable: false },
++	{
++		key: "transition.out",
++		label: "Transición de salida",
++		type: "select",
++		default: "none",
++		keyframable: false,
++		options: [
++			{ value: "none", label: "Ninguna" },
++			{ value: "fade", label: "Fundido" },
++			{ value: "slide-left", label: "Deslizar ←" },
++			{ value: "slide-right", label: "Deslizar →" },
++			{ value: "slide-down", label: "Bajar ↓" },
++			{ value: "zoom", label: "Zoom" },
++		],
++	},
++	{ key: "transition.outDuration", label: "Duración salida (s)", type: "number", default: 0.5, min: 0.1, max: 3, step: 0.1, keyframable: false },
++];
++
++const audioCleanParams: ElementParamDefinition[] = [
++	{ key: "audio.clean", label: "Solo tu voz · limpieza", type: "number", default: 0, min: 0, max: 100, step: 1, keyframable: false },
++	{ key: "audio.bass", label: "Graves", type: "number", default: 0, min: -12, max: 12, step: 1, keyframable: false },
++	{ key: "audio.treble", label: "Agudos", type: "number", default: 0, min: -12, max: 12, step: 1, keyframable: false },
++	{ key: "audio.fadeIn", label: "Fundido entrada (s)", type: "number", default: 0, min: 0, max: 5, step: 0.1, keyframable: false },
++	{ key: "audio.fadeOut", label: "Fundido salida (s)", type: "number", default: 0, min: 0, max: 5, step: 0.1, keyframable: false },
++	{ key: "audio.normalize", label: "Normalizar volumen", type: "boolean", default: false, keyframable: false },
++];
++
+ export const elementParamRegistry = new DefinitionRegistry<
+ 	ElementType,
+ 	readonly ElementParamDefinition[]
+@@ -333,22 +391,22 @@ export const elementParamRegistry = new DefinitionRegistry<
+ 
+ elementParamRegistry.register({
+ 	key: "video",
+-	definition: [...visualElementParams, ...audioElementParams],
++	definition: [...visualElementParams, ...colorElementParams, ...transitionElementParams, ...audioElementParams, ...audioCleanParams],
+ });
+-elementParamRegistry.register({ key: "image", definition: visualElementParams });
++elementParamRegistry.register({ key: "image", definition: [...visualElementParams, ...colorElementParams, ...transitionElementParams] });
+ elementParamRegistry.register({
+ 	key: "text",
+-	definition: [...textElementParams, ...visualElementParams],
++	definition: [...textElementParams, ...visualElementParams, ...transitionElementParams],
+ });
+ elementParamRegistry.register({
+ 	key: "sticker",
+-	definition: visualElementParams,
++	definition: [...visualElementParams, ...transitionElementParams],
+ });
+ elementParamRegistry.register({
+ 	key: "graphic",
+-	definition: visualElementParams,
++	definition: [...visualElementParams, ...transitionElementParams],
+ });
+-elementParamRegistry.register({ key: "audio", definition: audioElementParams });
++elementParamRegistry.register({ key: "audio", definition: [...audioElementParams, ...audioCleanParams] });
+ elementParamRegistry.register({ key: "effect", definition: [] });
+ 
+ export function getElementParams({
 diff --git a/apps/web/src/preview/components/toolbar.tsx b/apps/web/src/preview/components/toolbar.tsx
-index 1a5ce1b..b318c04 100644
+index 1a5ce1b..9fffac2 100644
 --- a/apps/web/src/preview/components/toolbar.tsx
 +++ b/apps/web/src/preview/components/toolbar.tsx
 @@ -25,6 +25,7 @@ import { usePreviewViewport } from "./preview-viewport";
  import { GridPopover } from "./guide-popover";
  import { usePreviewStore } from "@/preview/preview-store";
  import type { MediaTime } from "@/wasm";
-+import { DUO_FORMATS, ensureDuoSettings, type DuoFormatId } from "@/project/duo";
++import { ensureDuoSettings, switchDuoFormat, type DuoFormatId } from "@/project/duo";
  
  export function PreviewToolbar({
  	onToggleFullscreen,
@@ -6194,7 +9721,25 @@ index 1a5ce1b..b318c04 100644
  			<div className="justify-self-end flex items-center gap-2.5">
  				<ZoomSelect />
  				<Separator orientation="vertical" className="h-4" />
-@@ -144,3 +145,23 @@ function PlayPauseButton() {
+@@ -102,7 +103,7 @@ function ZoomSelect() {
+ 	const { isAtFit, zoomPercent, fitToScreen, setViewportPercent } =
+ 		usePreviewViewport();
+ 
+-	const displayLabel = isAtFit ? "Fit" : `${zoomPercent}%`;
++	const displayLabel = isAtFit ? "Ajustar" : `${zoomPercent}%`;
+ 
+ 	const onValueChange = (value: string) => {
+ 		if (value === "fit") {
+@@ -119,7 +120,7 @@ function ZoomSelect() {
+ 		>
+ 			<SelectTrigger className="tabular-nums">{displayLabel}</SelectTrigger>
+ 			<SelectContent>
+-				<SelectItem value="fit">Fit</SelectItem>
++				<SelectItem value="fit">Ajustar a pantalla</SelectItem>
+ 				<SelectSeparator />
+ 				{PREVIEW_ZOOM_PRESETS.map((preset) => (
+ 					<SelectItem key={preset} value={String(preset)}>
+@@ -144,3 +145,31 @@ function PlayPauseButton() {
  		</Button>
  	);
  }
@@ -6205,8 +9750,16 @@ index 1a5ce1b..b318c04 100644
 +	if (!activeProject) return null;
 +	const duo = ensureDuoSettings(activeProject.settings.duo);
 +	const setFormat = (format: DuoFormatId) => {
-+		const next = { ...duo, activeFormat: format };
-+		editor.project.updateSettings({ settings: { duo: next, canvasSize: next.canvases[format], canvasSizeMode: "preset" } });
++		if (format === duo.activeFormat) return;
++		// Encuadre independiente: se guarda el de este formato y se
++		// restaura el del otro; ajustar el 9:16 no mueve el 16:9.
++		const tracks = editor.scenes.getActiveScene().tracks;
++		const { duo: next, updates } = switchDuoFormat({ tracks, duo, target: format });
++		editor.timeline.updateElements({ updates, pushHistory: false });
++		editor.project.updateSettings({
++			settings: { duo: next, canvasSize: next.canvases[format], canvasSizeMode: "preset" },
++			pushHistory: false,
++		});
 +	};
 +	return (
 +		<div className="flex rounded-full border p-0.5" aria-label="Formato duo">
@@ -6220,17 +9773,21 @@ index 1a5ce1b..b318c04 100644
 +}
 diff --git a/apps/web/src/project/duo.ts b/apps/web/src/project/duo.ts
 new file mode 100644
-index 0000000..f3a7dc2
+index 0000000..2689fa1
 --- /dev/null
 +++ b/apps/web/src/project/duo.ts
-@@ -0,0 +1,38 @@
-+import type { TCanvasSize, TDuoSettings } from "./types";
+@@ -0,0 +1,230 @@
++import type { TCanvasSize, TDuoSettings, TDuoTransform } from "./types";
++import type { SceneTracks, TimelineElement } from "@/timeline/types";
 +
 +export const DUO_FORMATS = {
 +	h: { id: "h", label: "Horizontal 16:9", width: 1920, height: 1080 },
 +	v: { id: "v", label: "Vertical 9:16", width: 1080, height: 1920 },
 +} as const;
 +export type DuoFormatId = keyof typeof DUO_FORMATS;
++export type { TDuoTransform };
++
++const VISUAL_TYPES = new Set(["video", "image", "text", "sticker", "graphic"]);
 +
 +export function defaultDuoSettings(): TDuoSettings {
 +	return {
@@ -6240,6 +9797,7 @@ index 0000000..f3a7dc2
 +			h: { width: DUO_FORMATS.h.width, height: DUO_FORMATS.h.height },
 +			v: { width: DUO_FORMATS.v.width, height: DUO_FORMATS.v.height },
 +		},
++		transforms: { h: {}, v: {} },
 +	};
 +}
 +
@@ -6250,6 +9808,10 @@ index 0000000..f3a7dc2
 +		enabled: duo.enabled ?? true,
 +		activeFormat: duo.activeFormat === "v" ? "v" : "h",
 +		canvases: { h: duo.canvases?.h ?? base.canvases.h, v: duo.canvases?.v ?? base.canvases.v },
++		transforms: {
++			h: { ...(duo.transforms?.h ?? {}) },
++			v: { ...(duo.transforms?.v ?? {}) },
++		},
 +	};
 +}
 +
@@ -6262,24 +9824,217 @@ index 0000000..f3a7dc2
 +		suffix: format === "h" ? "-horizontal-16-9" : "-vertical-9-16",
 +	}));
 +}
++
++function num(value: unknown, fallback: number): number {
++	return typeof value === "number" && Number.isFinite(value) ? value : fallback;
++}
++
++export function readElementTransform(element: TimelineElement): TDuoTransform {
++	const p = element.params ?? {};
++	return {
++		positionX: num(p["transform.positionX"], 0),
++		positionY: num(p["transform.positionY"], 0),
++		scaleX: num(p["transform.scaleX"], 1),
++		scaleY: num(p["transform.scaleY"], 1),
++		rotate: num(p["transform.rotate"], 0),
++	};
++}
++
++export function transformToParams(t: TDuoTransform): Record<string, number> {
++	return {
++		"transform.positionX": t.positionX,
++		"transform.positionY": t.positionY,
++		"transform.scaleX": t.scaleX,
++		"transform.scaleY": t.scaleY,
++		"transform.rotate": t.rotate,
++	};
++}
++
++function allTracks(tracks: SceneTracks) {
++	return [...tracks.overlay, tracks.main, ...tracks.audio];
++}
++
++/** Foto del encuadre actual de cada elemento visual, por id. */
++export function collectDuoTransforms(tracks: SceneTracks): Record<string, TDuoTransform> {
++	const out: Record<string, TDuoTransform> = {};
++	for (const track of allTracks(tracks)) {
++		for (const element of track.elements) {
++			if (VISUAL_TYPES.has(element.type)) out[element.id] = readElementTransform(element);
++		}
++	}
++	return out;
++}
++
++function defaultTargetTransform({
++	element,
++	isMain,
++	from,
++	to,
++	duo,
++}: {
++	element: TimelineElement;
++	isMain: boolean;
++	from: DuoFormatId;
++	to: DuoFormatId;
++	duo: TDuoSettings;
++}): TDuoTransform {
++	// El clip principal arranca completo (sin zoom heredado del otro
++	// formato): así ajustar el vertical nunca mete zoom al horizontal.
++	if (isMain && (element.type === "video" || element.type === "image")) {
++		return { positionX: 0, positionY: 0, scaleX: 1, scaleY: 1, rotate: 0 };
++	}
++	const current = readElementTransform(element);
++	const fromSize = duo.canvases[from];
++	const toSize = duo.canvases[to];
++	return {
++		...current,
++		positionX: current.positionX * (toSize.width / fromSize.width),
++		positionY: current.positionY * (toSize.height / fromSize.height),
++	};
++}
++
++export interface DuoSwitchUpdate {
++	trackId: string;
++	elementId: string;
++	patch: { params: Record<string, number> };
++}
++
++/**
++ * Cambia de formato guardando el encuadre del formato actual y
++ * restaurando el del destino.
++ */
++export function switchDuoFormat({
++	tracks,
++	duo,
++	target,
++}: {
++	tracks: SceneTracks;
++	duo?: TDuoSettings | null;
++	target: DuoFormatId;
++}): { duo: TDuoSettings; updates: DuoSwitchUpdate[] } {
++	const settings = ensureDuoSettings(duo);
++	const from = settings.activeFormat;
++	const existing = new Set<string>();
++	for (const track of allTracks(tracks)) {
++		for (const element of track.elements) existing.add(element.id);
++	}
++	const prune = (map: Record<string, TDuoTransform>) =>
++		Object.fromEntries(Object.entries(map).filter(([id]) => existing.has(id)));
++	const transforms = {
++		h: prune(settings.transforms?.h ?? {}),
++		v: prune(settings.transforms?.v ?? {}),
++	};
++	transforms[from] = collectDuoTransforms(tracks);
++
++	const updates: DuoSwitchUpdate[] = [];
++	if (target !== from) {
++		for (const track of allTracks(tracks)) {
++			const isMain = track.id === tracks.main.id;
++			for (const element of track.elements) {
++				if (!VISUAL_TYPES.has(element.type)) continue;
++				const stored = transforms[target][element.id];
++				const next =
++					stored ??
++					defaultTargetTransform({ element, isMain, from, to: target, duo: settings });
++				transforms[target][element.id] = next;
++				updates.push({
++					trackId: track.id,
++					elementId: element.id,
++					patch: { params: transformToParams(next) },
++				});
++			}
++		}
++	}
++	return {
++		duo: { ...settings, activeFormat: target, transforms },
++		updates,
++	};
++}
++
++/** Aplica un encuadre guardado a una copia de las pistas (exportación). */
++export function applyDuoTransformsToTracks({
++	tracks,
++	transforms,
++}: {
++	tracks: SceneTracks;
++	transforms?: Record<string, TDuoTransform> | null;
++}): SceneTracks {
++	if (!transforms || Object.keys(transforms).length === 0) return tracks;
++	const mapTrack = (track: SceneTracks["overlay"][number] | SceneTracks["main"] | SceneTracks["audio"][number]) => ({
++		...track,
++		elements: track.elements.map((element) => {
++			const t = transforms[element.id];
++			if (!t || !VISUAL_TYPES.has(element.type)) return element;
++			return { ...element, params: { ...element.params, ...transformToParams(t) } };
++		}),
++	});
++	return {
++		overlay: tracks.overlay.map(mapTrack) as SceneTracks["overlay"],
++		main: mapTrack(tracks.main) as SceneTracks["main"],
++		audio: tracks.audio.map(mapTrack) as SceneTracks["audio"],
++	};
++}
++
++/**
++ * Encuadre efectivo para exportar un formato: el activo usa lo que se
++ * ve en pantalla; el otro usa su encuadre guardado.
++ */
++export function duoTransformsForExport({
++	tracks,
++	duo,
++	format,
++}: {
++	tracks: SceneTracks;
++	duo?: TDuoSettings | null;
++	format: DuoFormatId;
++}): Record<string, TDuoTransform> {
++	const settings = ensureDuoSettings(duo);
++	if (format === settings.activeFormat) return collectDuoTransforms(tracks);
++	const stored = settings.transforms?.[format] ?? {};
++	const out: Record<string, TDuoTransform> = { ...stored };
++	for (const track of allTracks(tracks)) {
++		const isMain = track.id === tracks.main.id;
++		for (const element of track.elements) {
++			if (!VISUAL_TYPES.has(element.type) || out[element.id]) continue;
++			out[element.id] = defaultTargetTransform({
++				element,
++				isMain,
++				from: settings.activeFormat,
++				to: format,
++				duo: settings,
++			});
++		}
++	}
++	return out;
++}
 diff --git a/apps/web/src/project/types.ts b/apps/web/src/project/types.ts
-index dca2d78..2d08e7a 100644
+index dca2d78..6e5f160 100644
 --- a/apps/web/src/project/types.ts
 +++ b/apps/web/src/project/types.ts
-@@ -26,6 +26,12 @@ export interface TProjectMetadata {
+@@ -26,6 +26,22 @@ export interface TProjectMetadata {
  	updatedAt: Date;
  }
  
++export interface TDuoTransform {
++	positionX: number;
++	positionY: number;
++	scaleX: number;
++	scaleY: number;
++	rotate: number;
++}
++
 +export interface TDuoSettings {
 +	enabled: boolean;
 +	activeFormat: "h" | "v";
 +	canvases: { h: TCanvasSize; v: TCanvasSize };
++	/** Encuadre independiente por formato, por id de elemento. */
++	transforms?: { h: Record<string, TDuoTransform>; v: Record<string, TDuoTransform> };
 +}
 +
  export interface TProjectSettings {
  	fps: FrameRate;
  	canvasSize: TCanvasSize;
-@@ -33,6 +39,7 @@ export interface TProjectSettings {
+@@ -33,6 +49,7 @@ export interface TProjectSettings {
  	lastCustomCanvasSize?: TCanvasSize | null;
  	originalCanvasSize?: TCanvasSize | null;
  	background: TBackground;
@@ -6287,6 +10042,351 @@ index dca2d78..2d08e7a 100644
  }
  
  export interface TTimelineViewState {
+diff --git a/apps/web/src/rendering/duo-visual.ts b/apps/web/src/rendering/duo-visual.ts
+new file mode 100644
+index 0000000..9363c5e
+--- /dev/null
++++ b/apps/web/src/rendering/duo-visual.ts
+@@ -0,0 +1,142 @@
++import type { ParamValues } from "@/params";
++import type { Transform } from "./index";
++
++/* DuoFrame: ajustes de color y transiciones por clip.
++   Viven en params del elemento; el render los aplica igual en
++   vista previa y en exportación. */
++
++function num(params: ParamValues, key: string, fallback: number): number {
++	const v = params[key];
++	return typeof v === "number" && Number.isFinite(v) ? v : fallback;
++}
++
++export interface DuoColorAdjust {
++	filter: string;
++	vignette: number;
++	isDefault: boolean;
++}
++
++export function colorAdjustFromParams(params: ParamValues): DuoColorAdjust {
++	const brightness = num(params, "color.brightness", 100);
++	const contrast = num(params, "color.contrast", 100);
++	const saturation = num(params, "color.saturation", 100);
++	const temperature = num(params, "color.temperature", 0);
++	const hue = num(params, "color.hue", 0);
++	const sharpness = num(params, "color.sharpness", 0);
++	const vignette = num(params, "color.vignette", 0);
++	const parts: string[] = [];
++	if (brightness !== 100) parts.push(`brightness(${brightness / 100})`);
++	// La nitidez se aproxima con contraste local extra, honesto y visible.
++	const effectiveContrast = contrast + sharpness * 0.35;
++	if (effectiveContrast !== 100) parts.push(`contrast(${effectiveContrast / 100})`);
++	if (saturation !== 100) parts.push(`saturate(${saturation / 100})`);
++	if (temperature > 0) parts.push(`sepia(${Math.min(0.65, temperature / 140)})`);
++	if (temperature < 0) parts.push(`hue-rotate(${temperature * 0.35}deg) saturate(${1 + temperature / 400})`);
++	if (hue !== 0) parts.push(`hue-rotate(${hue}deg)`);
++	return {
++		filter: parts.join(" "),
++		vignette: Math.max(0, Math.min(100, vignette)),
++		isDefault: parts.length === 0 && vignette === 0,
++	};
++}
++
++function easeOutCubic(t: number): number {
++	return 1 - Math.pow(1 - t, 3);
++}
++function easeOutBack(t: number): number {
++	const c = 1.70158;
++	return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2);
++}
++
++export function applyTransition({
++	transform,
++	opacity,
++	params,
++	localTimeSeconds,
++	durationSeconds,
++	canvasWidth,
++	canvasHeight,
++}: {
++	transform: Transform;
++	opacity: number;
++	params: ParamValues;
++	localTimeSeconds: number;
++	durationSeconds: number;
++	canvasWidth: number;
++	canvasHeight: number;
++}): { transform: Transform; opacity: number } {
++	let nextTransform = transform;
++	let nextOpacity = opacity;
++	const apply = (kind: string, rawProgress: number, entering: boolean) => {
++		const p = Math.max(0, Math.min(1, rawProgress));
++		if (p >= 1 || kind === "none") return;
++		const e = kind === "pop" ? easeOutBack(p) : easeOutCubic(p);
++		const rest = 1 - e;
++		const dir = entering ? 1 : -1;
++		switch (kind) {
++			case "fade":
++				nextOpacity *= e;
++				break;
++			case "slide-left":
++				nextTransform = {
++					...nextTransform,
++					position: { ...nextTransform.position, x: nextTransform.position.x + dir * rest * canvasWidth * 0.6 },
++				};
++				nextOpacity *= Math.min(1, p * 1.6);
++				break;
++			case "slide-right":
++				nextTransform = {
++					...nextTransform,
++					position: { ...nextTransform.position, x: nextTransform.position.x - dir * rest * canvasWidth * 0.6 },
++				};
++				nextOpacity *= Math.min(1, p * 1.6);
++				break;
++			case "slide-up":
++				nextTransform = {
++					...nextTransform,
++					position: { ...nextTransform.position, y: nextTransform.position.y + rest * canvasHeight * 0.45 },
++				};
++				nextOpacity *= Math.min(1, p * 1.6);
++				break;
++			case "slide-down":
++				nextTransform = {
++					...nextTransform,
++					position: { ...nextTransform.position, y: nextTransform.position.y - rest * canvasHeight * 0.45 },
++				};
++				nextOpacity *= Math.min(1, p * 1.6);
++				break;
++			case "zoom": {
++				const scale = 0.55 + 0.45 * e;
++				nextTransform = {
++					...nextTransform,
++					scaleX: nextTransform.scaleX * scale,
++					scaleY: nextTransform.scaleY * scale,
++				};
++				nextOpacity *= Math.min(1, p * 1.8);
++				break;
++			}
++			case "pop": {
++				const scale = Math.max(0.01, e);
++				nextTransform = {
++					...nextTransform,
++					scaleX: nextTransform.scaleX * scale,
++					scaleY: nextTransform.scaleY * scale,
++				};
++				nextOpacity *= Math.min(1, p * 2.2);
++				break;
++			}
++		}
++	};
++	const inKind = String(params["transition.in"] ?? "none");
++	const inDuration = Math.max(0.05, num(params, "transition.inDuration", 0.5));
++	if (inKind !== "none" && localTimeSeconds < inDuration) {
++		apply(inKind, localTimeSeconds / inDuration, true);
++	}
++	const outKind = String(params["transition.out"] ?? "none");
++	const outDuration = Math.max(0.05, num(params, "transition.outDuration", 0.5));
++	const remaining = durationSeconds - localTimeSeconds;
++	if (outKind !== "none" && remaining < outDuration) {
++		apply(outKind, Math.max(0, remaining) / outDuration, false);
++	}
++	return { transform: nextTransform, opacity: Math.max(0, Math.min(1, nextOpacity)) };
++}
+diff --git a/apps/web/src/services/renderer/compositor/frame-descriptor.ts b/apps/web/src/services/renderer/compositor/frame-descriptor.ts
+index d5ab88c..7925bed 100644
+--- a/apps/web/src/services/renderer/compositor/frame-descriptor.ts
++++ b/apps/web/src/services/renderer/compositor/frame-descriptor.ts
+@@ -240,13 +240,43 @@ async function collectVisualSourceNode({
+ 			: (node.resolved as ResolvedVisualSourceNodeState).sourceHeight;
+ 
+ 	const textureId = `${path}:source`;
+-	textures.set(textureId, {
+-		kind: "external",
+-		id: textureId,
+-		source,
+-		width: sourceWidth,
+-		height: sourceHeight,
+-	});
++	const colorAdjust = node.resolved.colorAdjust;
++	if (colorAdjust && !colorAdjust.isDefault) {
++		// Ajuste de color DuoFrame: se dibuja la fuente con filtro
++		// Canvas2D (y viñeta) antes de subirla como textura.
++		textures.set(textureId, {
++			kind: "rendered",
++			id: textureId,
++			contentHash: `${textureId}:${colorAdjust.filter}:${colorAdjust.vignette}:${sourceWidth}x${sourceHeight}:${Date.now()}`,
++			width: sourceWidth,
++			height: sourceHeight,
++			draw: (ctx) => {
++				ctx.save();
++				if (colorAdjust.filter) ctx.filter = colorAdjust.filter;
++				ctx.drawImage(source as CanvasImageSource, 0, 0, sourceWidth, sourceHeight);
++				ctx.restore();
++				if (colorAdjust.vignette > 0) {
++					const radius = Math.max(sourceWidth, sourceHeight) * 0.72;
++					const gradient = ctx.createRadialGradient(
++						sourceWidth / 2, sourceHeight / 2, radius * 0.45,
++						sourceWidth / 2, sourceHeight / 2, radius,
++					);
++					gradient.addColorStop(0, "rgba(0,0,0,0)");
++					gradient.addColorStop(1, `rgba(0,0,0,${(colorAdjust.vignette / 100) * 0.75})`);
++					ctx.fillStyle = gradient;
++					ctx.fillRect(0, 0, sourceWidth, sourceHeight);
++				}
++			},
++		});
++	} else {
++		textures.set(textureId, {
++			kind: "external",
++			id: textureId,
++			source,
++			width: sourceWidth,
++			height: sourceHeight,
++		});
++	}
+ 
+ 	const transform = computeVisualTransform({
+ 		renderer,
+diff --git a/apps/web/src/services/renderer/nodes/visual-node.ts b/apps/web/src/services/renderer/nodes/visual-node.ts
+index b9bf170..6f6e24c 100644
+--- a/apps/web/src/services/renderer/nodes/visual-node.ts
++++ b/apps/web/src/services/renderer/nodes/visual-node.ts
+@@ -2,6 +2,8 @@ import { BaseNode } from "./base-node";
+ import type { Effect, EffectPass } from "@/effects/types";
+ import type { Mask } from "@/masks/types";
+ import type { BlendMode, Transform } from "@/rendering";
++import type { ParamValues } from "@/params";
++import type { DuoColorAdjust } from "@/rendering/duo-visual";
+ import type { RetimeConfig, VisualElement } from "@/timeline";
+ 
+ export interface VisualNodeParams {
+@@ -16,6 +18,8 @@ export interface VisualNodeParams {
+ 	blendMode?: BlendMode;
+ 	effects?: Effect[];
+ 	masks?: Mask[];
++	/** Params del elemento (color/transición DuoFrame). */
++	elementParams?: ParamValues;
+ }
+ 
+ export interface ResolvedVisualNodeState {
+@@ -23,6 +27,7 @@ export interface ResolvedVisualNodeState {
+ 	transform: Transform;
+ 	opacity: number;
+ 	effectPasses: EffectPass[][];
++	colorAdjust?: DuoColorAdjust;
+ }
+ 
+ export interface ResolvedVisualSourceNodeState extends ResolvedVisualNodeState {
+diff --git a/apps/web/src/services/renderer/resolve.ts b/apps/web/src/services/renderer/resolve.ts
+index 5335de2..7d6ea01 100644
+--- a/apps/web/src/services/renderer/resolve.ts
++++ b/apps/web/src/services/renderer/resolve.ts
+@@ -19,6 +19,8 @@ import {
+ } from "@/text/measure-element";
+ import { resolveColorAtTime, resolveOpacityAtTime } from "@/animation/values";
+ import { resolveTransformAtTime } from "@/rendering/animation-values";
++import { applyTransition, colorAdjustFromParams } from "@/rendering/duo-visual";
++import { TICKS_PER_SECOND } from "@/wasm";
+ import { videoCache } from "@/services/video-cache/service";
+ import type { CanvasRenderer } from "./canvas-renderer";
+ import type { AnyBaseNode } from "./nodes/base-node";
+@@ -149,16 +151,25 @@ function resolveVisualState({
+ 		elementStartTime: params.timeOffset,
+ 		elementDuration: params.duration,
+ 	});
+-	const transform = resolveTransformAtTime({
++	const baseTransform = resolveTransformAtTime({
+ 		baseTransform: params.transform,
+ 		animations: params.animations,
+ 		localTime,
+ 	});
+-	const opacity = resolveOpacityAtTime({
++	const baseOpacity = resolveOpacityAtTime({
+ 		baseOpacity: params.opacity,
+ 		animations: params.animations,
+ 		localTime,
+ 	});
++	const { transform, opacity } = applyTransition({
++		transform: baseTransform,
++		opacity: baseOpacity,
++		params: params.elementParams ?? {},
++		localTimeSeconds: localTime / TICKS_PER_SECOND,
++		durationSeconds: params.duration / TICKS_PER_SECOND,
++		canvasWidth: context.renderer.width,
++		canvasHeight: context.renderer.height,
++	});
+ 	const containScale = Math.min(
+ 		context.renderer.width / sourceWidth,
+ 		context.renderer.height / sourceHeight,
+@@ -174,6 +185,7 @@ function resolveVisualState({
+ 		localTime,
+ 		transform,
+ 		opacity,
++		colorAdjust: colorAdjustFromParams(params.elementParams ?? {}),
+ 		effectPasses: resolveEffectPassGroups({
+ 			effects: params.effects,
+ 			animations: params.animations,
+@@ -332,8 +344,7 @@ function resolveTextNode({
+ 		elementDuration: node.params.duration,
+ 	});
+ 	const background = buildTextBackgroundFromElement({ element: node.params });
+-
+-	return {
++	const textTransition = applyTransition({
+ 		transform: resolveTransformAtTime({
+ 			baseTransform: node.params.transform,
+ 			animations: node.params.animations,
+@@ -344,6 +355,16 @@ function resolveTextNode({
+ 			animations: node.params.animations,
+ 			localTime,
+ 		}),
++		params: node.params.params,
++		localTimeSeconds: localTime / TICKS_PER_SECOND,
++		durationSeconds: node.params.duration / TICKS_PER_SECOND,
++		canvasWidth: context.renderer.width,
++		canvasHeight: context.renderer.height,
++	});
++
++	return {
++		transform: textTransition.transform,
++		opacity: textTransition.opacity,
+ 		textColor: resolveColorAtTime({
+ 			baseColor:
+ 				typeof node.params.params.color === "string"
+diff --git a/apps/web/src/services/renderer/scene-builder.ts b/apps/web/src/services/renderer/scene-builder.ts
+index 431b826..123e0ce 100644
+--- a/apps/web/src/services/renderer/scene-builder.ts
++++ b/apps/web/src/services/renderer/scene-builder.ts
+@@ -81,6 +81,7 @@ function buildTrackNodes({
+ 							opacity: readOpacityFromParams({ params: element.params }),
+ 							blendMode: readBlendModeFromParams({ params: element.params }),
+ 							effects: element.effects ?? [],
++						elementParams: element.params,
+ 							masks: element.masks ?? [],
+ 						}),
+ 					);
+@@ -98,6 +99,7 @@ function buildTrackNodes({
+ 							opacity: readOpacityFromParams({ params: element.params }),
+ 							blendMode: readBlendModeFromParams({ params: element.params }),
+ 							effects: element.effects ?? [],
++						elementParams: element.params,
+ 							masks: element.masks ?? [],
+ 							...(isPreview && {
+ 								maxSourceSize: PREVIEW_MAX_IMAGE_SIZE,
+@@ -137,6 +139,7 @@ function buildTrackNodes({
+ 						opacity: readOpacityFromParams({ params: element.params }),
+ 						blendMode: readBlendModeFromParams({ params: element.params }),
+ 						effects: element.effects ?? [],
++						elementParams: element.params,
+ 					}),
+ 				);
+ 			}
+@@ -155,6 +158,7 @@ function buildTrackNodes({
+ 						opacity: readOpacityFromParams({ params: element.params }),
+ 						blendMode: readBlendModeFromParams({ params: element.params }),
+ 						effects: element.effects ?? [],
++						elementParams: element.params,
+ 						masks: element.masks ?? [],
+ 					}),
+ 				);
 diff --git a/apps/web/src/services/storage/migrations/runner.ts b/apps/web/src/services/storage/migrations/runner.ts
 index eed8071..e0e25ee 100644
 --- a/apps/web/src/services/storage/migrations/runner.ts
@@ -6448,6 +10548,872 @@ index 2bd201b..0000000
 -		invertOnDark: true,
 -	},
 -];
+diff --git a/apps/web/src/sounds/components/assets-view.tsx b/apps/web/src/sounds/components/assets-view.tsx
+index fc7528c..9a2bb89 100644
+--- a/apps/web/src/sounds/components/assets-view.tsx
++++ b/apps/web/src/sounds/components/assets-view.tsx
+@@ -1,563 +1,270 @@
+-"use client";
+-
+-import { useEffect, useState } from "react";
+-import { Button } from "@/components/ui/button";
+-import {
+-	Dialog,
+-	DialogContent,
+-	DialogDescription,
+-	DialogFooter,
+-	DialogHeader,
+-	DialogTitle,
+-	DialogTrigger,
+-} from "@/components/ui/dialog";
+-import {
+-	DropdownMenu,
+-	DropdownMenuCheckboxItem,
+-	DropdownMenuContent,
+-	DropdownMenuTrigger,
+-} from "@/components/ui/dropdown-menu";
+-import { Input } from "@/components/ui/input";
+-import { ScrollArea } from "@/components/ui/scroll-area";
+-import { Separator } from "@/components/ui/separator";
+-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+-import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
+-import { useSoundSearch } from "@/sounds/use-sound-search";
+-import { useSoundsStore } from "@/sounds/sounds-store";
+-import type { SavedSound, SoundEffect } from "@/sounds/types";
+-import { cn } from "@/utils/ui";
+-import {
+-	FavouriteIcon,
+-	FilterMailIcon,
+-	PauseIcon,
+-	PlayIcon,
+-	PlusSignIcon,
+-} from "@hugeicons/core-free-icons";
+-import { HugeiconsIcon } from "@hugeicons/react";
+-
+-export function SoundsView() {
+-	return (
+-		<div className="flex h-full flex-col">
+-			<Tabs defaultValue="sound-effects" className="flex h-full flex-col">
+-				<div className="px-3 pt-4 pb-0">
+-					<TabsList>
+-						<TabsTrigger value="sound-effects">Sound effects</TabsTrigger>
+-						<TabsTrigger value="saved">Saved</TabsTrigger>
+-					</TabsList>
+-				</div>
+-				<Separator className="my-4" />
+-				<TabsContent
+-					value="sound-effects"
+-					className="mt-0 flex min-h-0 flex-1 flex-col p-5 pt-0"
+-				>
+-					<SoundEffectsView />
+-				</TabsContent>
+-				<TabsContent
+-					value="saved"
+-					className="mt-0 flex min-h-0 flex-1 flex-col p-5 pt-0"
+-				>
+-					<SavedSoundsView />
+-				</TabsContent>
+-			</Tabs>
+-		</div>
+-	);
+-}
+-
+-function SoundEffectsView() {
+-	const {
+-		topSoundEffects,
+-		isLoading,
+-		searchQuery,
+-		setSearchQuery,
+-		scrollPosition,
+-		setScrollPosition,
+-		loadSavedSounds,
+-		showCommercialOnly,
+-		toggleCommercialFilter,
+-		hasLoaded,
+-		setTopSoundEffects,
+-		setLoading,
+-		setError,
+-		setHasLoaded,
+-		setCurrentPage,
+-		setHasNextPage,
+-		setTotalCount,
+-	} = useSoundsStore();
+-	const {
+-		results: searchResults,
+-		isLoading: isSearching,
+-		loadMore,
+-		hasNextPage,
+-		isLoadingMore,
+-	} = useSoundSearch({
+-		query: searchQuery,
+-		commercialOnly: showCommercialOnly,
+-	});
+-
+-	const [playingId, setPlayingId] = useState<number | null>(null);
+-	const [audioElement, setAudioElement] = useState<HTMLAudioElement | null>(
+-		null,
+-	);
+-
+-	const { scrollAreaRef, handleScroll } = useInfiniteScroll({
+-		onLoadMore: loadMore,
+-		hasMore: hasNextPage,
+-		isLoading: isLoadingMore || isSearching,
+-	});
+-
+-	useEffect(() => {
+-		loadSavedSounds();
+-	}, [loadSavedSounds]);
+-
+-	useEffect(() => {
+-		if (hasLoaded) {
+-			return;
+-		}
+-
+-		let shouldIgnore = false;
+-
+-		const fetchTopSounds = async () => {
+-			try {
+-				if (!shouldIgnore) {
+-					setLoading({ loading: true });
+-					setError({ error: null });
+-				}
+-
+-				const response = await fetch(
+-					"/api/sounds/search?page_size=50&sort=downloads",
+-				);
+-
+-				if (!shouldIgnore) {
+-					if (!response.ok) {
+-						throw new Error(`Failed to fetch: ${response.status}`);
+-					}
+-
+-					const data = await response.json();
+-					setTopSoundEffects({ sounds: data.results });
+-					setHasLoaded({ loaded: true });
+-
+-					setCurrentPage({ page: 1 });
+-					setHasNextPage({ hasNext: !!data.next });
+-					setTotalCount({ count: data.count });
+-				}
+-			} catch (error) {
+-				if (!shouldIgnore) {
+-					console.error("Failed to fetch top sounds:", error);
+-					setError({
+-						error:
+-							error instanceof Error ? error.message : "Failed to load sounds",
+-					});
+-				}
+-			} finally {
+-				if (!shouldIgnore) {
+-					setLoading({ loading: false });
+-				}
+-			}
+-		};
+-
+-		const timeoutId = setTimeout(fetchTopSounds, 100, {});
+-
+-		return () => {
+-			shouldIgnore = true;
+-			clearTimeout(timeoutId);
+-		};
+-	}, [
+-		hasLoaded,
+-		setTopSoundEffects,
+-		setLoading,
+-		setError,
+-		setHasLoaded,
+-		setCurrentPage,
+-		setHasNextPage,
+-		setTotalCount,
+-	]);
+-
+-	useEffect(() => {
+-		if (!scrollAreaRef.current || scrollPosition <= 0) {
+-			return;
+-		}
+-
+-		const restoreScrollPosition = () => {
+-			scrollAreaRef.current?.scrollTo({ top: scrollPosition });
+-		};
+-
+-		const timeoutId = setTimeout(restoreScrollPosition, 100, {});
+-
+-		return () => clearTimeout(timeoutId);
+-	}, [scrollPosition, scrollAreaRef]);
+-
+-	const handleScrollWithPosition = ({
+-		currentTarget,
+-	}: React.UIEvent<HTMLDivElement>) => {
+-		const { scrollTop } = currentTarget;
+-		setScrollPosition({ position: scrollTop });
+-		handleScroll({ currentTarget } as React.UIEvent<HTMLDivElement>);
+-	};
+-
+-	const displayedSounds = searchQuery ? searchResults : topSoundEffects;
+-
+-	const playSound = ({ sound }: { sound: SoundEffect }) => {
+-		if (playingId === sound.id) {
+-			audioElement?.pause();
+-			setPlayingId(null);
+-			return;
+-		}
+-
+-		audioElement?.pause();
+-
+-		if (sound.previewUrl) {
+-			const audio = new Audio(sound.previewUrl);
+-			audio.addEventListener("ended", () => {
+-				setPlayingId(null);
+-			});
+-			audio.addEventListener("error", () => {
+-				setPlayingId(null);
+-			});
+-			audio.play().catch((error) => {
+-				console.error("Failed to play sound preview:", error);
+-				setPlayingId(null);
+-			});
+-
+-			setAudioElement(audio);
+-			setPlayingId(sound.id);
+-		}
+-	};
+-
+-	return (
+-		<div className="mt-1 flex h-full flex-col gap-5">
+-			<div className="flex items-center gap-3">
+-				<Input
+-					placeholder="Search sound effects"
+-					className="w-full"
+-					containerClassName="w-full"
+-					value={searchQuery}
+-					onChange={({ currentTarget }) =>
+-						setSearchQuery({ query: currentTarget.value })
+-					}
+-					showClearIcon
+-					onClear={() => setSearchQuery({ query: "" })}
+-				/>
+-				<DropdownMenu>
+-					<DropdownMenuTrigger asChild>
+-						<Button
+-							variant="text"
+-							size="icon"
+-							className={cn(showCommercialOnly && "text-primary")}
+-						>
+-							<HugeiconsIcon icon={FilterMailIcon} />
+-						</Button>
+-					</DropdownMenuTrigger>
+-					<DropdownMenuContent align="end" className="w-56">
+-						<DropdownMenuCheckboxItem
+-							checked={showCommercialOnly}
+-							onCheckedChange={() => toggleCommercialFilter()}
+-						>
+-							Show only commercially licensed
+-						</DropdownMenuCheckboxItem>
+-						<div className="text-muted-foreground px-2 py-1.5 text-xs">
+-							{showCommercialOnly
+-								? "Only showing sounds licensed for commercial use"
+-								: "Showing all sounds regardless of license"}
+-						</div>
+-					</DropdownMenuContent>
+-				</DropdownMenu>
+-			</div>
+-
+-			<div className="relative h-full overflow-hidden">
+-				<ScrollArea
+-					className="h-full flex-1"
+-					ref={scrollAreaRef}
+-					onScrollCapture={handleScrollWithPosition}
+-				>
+-					<div className="flex flex-col gap-4">
+-						{isLoading && !searchQuery && (
+-							<div className="text-muted-foreground text-sm">
+-								Loading sounds...
+-							</div>
+-						)}
+-						{isSearching && searchQuery && (
+-							<div className="text-muted-foreground text-sm">Searching...</div>
+-						)}
+-						{displayedSounds.map((sound) => (
+-							<AudioItem
+-								key={sound.id}
+-								sound={sound}
+-								isPlaying={playingId === sound.id}
+-								onPlay={playSound}
+-							/>
+-						))}
+-						{!isLoading && !isSearching && displayedSounds.length === 0 && (
+-							<div className="text-muted-foreground text-sm">
+-								{searchQuery ? "No sounds found" : "No sounds available"}
+-							</div>
+-						)}
+-						{isLoadingMore && (
+-							<div className="text-muted-foreground py-4 text-center text-sm">
+-								Loading more sounds...
+-							</div>
+-						)}
+-					</div>
+-				</ScrollArea>
+-			</div>
+-		</div>
+-	);
+-}
+-
+-function SavedSoundsView() {
+-	const {
+-		savedSounds,
+-		isLoadingSavedSounds,
+-		savedSoundsError,
+-		loadSavedSounds,
+-		clearSavedSounds,
+-	} = useSoundsStore();
+-
+-	const [playingId, setPlayingId] = useState<number | null>(null);
+-	const [audioElement, setAudioElement] = useState<HTMLAudioElement | null>(
+-		null,
+-	);
+-
+-	const [showClearDialog, setShowClearDialog] = useState(false);
+-
+-	useEffect(() => {
+-		loadSavedSounds();
+-	}, [loadSavedSounds]);
+-
+-	const playSound = ({ sound }: { sound: SoundEffect }) => {
+-		if (playingId === sound.id) {
+-			audioElement?.pause();
+-			setPlayingId(null);
+-			return;
+-		}
+-
+-		audioElement?.pause();
+-
+-		if (sound.previewUrl) {
+-			const audio = new Audio(sound.previewUrl);
+-			audio.addEventListener("ended", () => {
+-				setPlayingId(null);
+-			});
+-			audio.addEventListener("error", () => {
+-				setPlayingId(null);
+-			});
+-			audio.play().catch((error) => {
+-				console.error("Failed to play sound preview:", error);
+-				setPlayingId(null);
+-			});
+-
+-			setAudioElement(audio);
+-			setPlayingId(sound.id);
+-		}
+-	};
+-
+-	const convertToSoundEffect = ({
+-		savedSound,
+-	}: {
+-		savedSound: SavedSound;
+-	}): SoundEffect => ({
+-		id: savedSound.id,
+-		name: savedSound.name,
+-		description: "",
+-		url: "",
+-		previewUrl: savedSound.previewUrl,
+-		downloadUrl: savedSound.downloadUrl,
+-		duration: savedSound.duration,
+-		filesize: 0,
+-		type: "audio",
+-		channels: 0,
+-		bitrate: 0,
+-		bitdepth: 0,
+-		samplerate: 0,
+-		username: savedSound.username,
+-		tags: savedSound.tags,
+-		license: savedSound.license,
+-		created: savedSound.savedAt,
+-		downloads: 0,
+-		rating: 0,
+-		ratingCount: 0,
+-	});
+-
+-	if (isLoadingSavedSounds) {
+-		return (
+-			<div className="flex h-full items-center justify-center">
+-				<div className="text-muted-foreground text-sm">
+-					Loading saved sounds...
+-				</div>
+-			</div>
+-		);
+-	}
+-
+-	if (savedSoundsError) {
+-		return (
+-			<div className="flex h-full items-center justify-center">
+-				<div className="text-destructive text-sm">
+-					Error: {savedSoundsError}
+-				</div>
+-			</div>
+-		);
+-	}
+-
+-	if (savedSounds.length === 0) {
+-		return (
+-			<div className="bg-background flex h-full flex-col items-center justify-center gap-3 p-4">
+-				<HugeiconsIcon
+-					icon={FavouriteIcon}
+-					className="text-muted-foreground size-10"
+-				/>
+-				<div className="flex flex-col gap-2 text-center">
+-					<p className="text-lg font-medium">No saved sounds</p>
+-					<p className="text-muted-foreground text-sm text-balance">
+-						Click the heart icon on any sound to save it here
+-					</p>
+-				</div>
+-			</div>
+-		);
+-	}
+-
+-	return (
+-		<div className="mt-1 flex h-full flex-col gap-5">
+-			<div className="flex items-center justify-between">
+-				<p className="text-muted-foreground text-sm">
+-					{savedSounds.length} saved{" "}
+-					{savedSounds.length === 1 ? "sound" : "sounds"}
+-				</p>
+-				<Dialog open={showClearDialog} onOpenChange={setShowClearDialog}>
+-					<DialogTrigger asChild>
+-						<Button
+-							variant="text"
+-							size="sm"
+-							className="text-muted-foreground hover:text-destructive h-auto !opacity-100"
+-						>
+-							Clear all
+-						</Button>
+-					</DialogTrigger>
+-					<DialogContent>
+-						<DialogHeader>
+-							<DialogTitle>Clear all saved sounds?</DialogTitle>
+-							<DialogDescription>
+-								This will permanently remove all {savedSounds.length} saved
+-								sounds from your collection. This action cannot be undone.
+-							</DialogDescription>
+-						</DialogHeader>
+-						<DialogFooter>
+-							<Button variant="text" onClick={() => setShowClearDialog(false)}>
+-								Cancel
+-							</Button>
+-							<Button
+-								variant="destructive"
+-								onClick={async ({
+-									stopPropagation,
+-								}: React.MouseEvent<HTMLButtonElement>) => {
+-									stopPropagation();
+-									await clearSavedSounds();
+-									setShowClearDialog(false);
+-								}}
+-							>
+-								Clear all sounds
+-							</Button>
+-						</DialogFooter>
+-					</DialogContent>
+-				</Dialog>
+-			</div>
+-
+-			<div className="relative h-full overflow-hidden">
+-				<ScrollArea className="h-full flex-1">
+-					<div className="flex flex-col gap-4">
+-						{savedSounds.map((sound) => (
+-							<AudioItem
+-								key={sound.id}
+-								sound={convertToSoundEffect({ savedSound: sound })}
+-								isPlaying={playingId === sound.id}
+-								onPlay={playSound}
+-							/>
+-						))}
+-					</div>
+-				</ScrollArea>
+-			</div>
+-		</div>
+-	);
+-}
+-
+-interface AudioItemProps {
+-	sound: SoundEffect;
+-	isPlaying: boolean;
+-	onPlay: ({ sound }: { sound: SoundEffect }) => void;
+-}
+-
+-function AudioItem({ sound, isPlaying, onPlay }: AudioItemProps) {
+-	const { addSoundToTimeline, isSoundSaved, toggleSavedSound } =
+-		useSoundsStore();
+-	const isSaved = isSoundSaved({ soundId: sound.id });
+-
+-	const handleClick = () => {
+-		onPlay({ sound });
+-	};
+-
+-	const handleSaveClick = ({
+-		stopPropagation,
+-	}: React.MouseEvent<HTMLButtonElement>) => {
+-		stopPropagation();
+-		toggleSavedSound({ soundEffect: sound });
+-	};
+-
+-	const handleAddToTimeline = async ({
+-		stopPropagation,
+-	}: React.MouseEvent<HTMLButtonElement>) => {
+-		stopPropagation();
+-		await addSoundToTimeline({ sound });
+-	};
+-
+-	return (
+-		<div className="group flex items-center gap-3 opacity-100 hover:opacity-75">
+-			<button
+-				type="button"
+-				className="flex min-w-0 flex-1 items-center gap-3 text-left"
+-				onClick={handleClick}
+-			>
+-				<div className="bg-accent relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md">
+-					<div className="from-primary/20 absolute inset-0 bg-gradient-to-br to-transparent" />
+-					{isPlaying ? (
+-						<HugeiconsIcon icon={PauseIcon} className="size-5" />
+-					) : (
+-						<HugeiconsIcon icon={PlayIcon} className="size-5" />
+-					)}
+-				</div>
+-
+-				<div className="min-w-0 flex-1 overflow-hidden">
+-					<p className="truncate text-sm font-medium">{sound.name}</p>
+-					<span className="text-muted-foreground block truncate text-xs">
+-						{sound.username}
+-					</span>
+-				</div>
+-			</button>
+-
+-			<div className="flex items-center gap-3 pr-2">
+-				<Button
+-					variant="text"
+-					size="icon"
+-					className="text-muted-foreground hover:text-foreground w-auto !opacity-100"
+-					onClick={handleAddToTimeline}
+-					title="Add to timeline"
+-				>
+-					<HugeiconsIcon icon={PlusSignIcon} />
+-				</Button>
+-				<Button
+-					variant="text"
+-					size="icon"
+-					className={`hover:text-foreground w-auto !opacity-100 ${
+-						isSaved
+-							? "text-red-500 hover:text-red-600"
+-							: "text-muted-foreground"
+-					}`}
+-					onClick={handleSaveClick}
+-					title={isSaved ? "Remove from saved" : "Save sound"}
+-				>
+-					<HugeiconsIcon
+-						icon={FavouriteIcon}
+-						className={`${isSaved ? "fill-current" : ""}`}
+-					/>
+-				</Button>
+-			</div>
+-		</div>
+-	);
+-}
++"use client";
++
++import { useRef, useState } from "react";
++import { Button } from "@/components/ui/button";
++import { PanelView } from "@/components/editor/panels/assets/views/base-panel";
++import { useEditor } from "@/editor/use-editor";
++import { buildLibraryAudioElement } from "@/timeline/element-utils";
++import { mediaTimeFromSeconds } from "@/wasm";
++import { PauseIcon, PlayIcon, PlusSignIcon } from "@hugeicons/core-free-icons";
++import { HugeiconsIcon } from "@hugeicons/react";
++
++/* DuoFrame: efectos de sonido generados en la PC (sin internet y
++   sin licencias). Se guardan dentro del proyecto como audio WAV. */
++
++const SAMPLE_RATE = 22050;
++
++type SfxDef = {
++	id: string;
++	name: string;
++	seconds: number;
++	sample: (t: number, total: number) => number;
++};
++
++function noise(seed: number) {
++	let state = seed >>> 0;
++	return () => {
++		state = (state * 1664525 + 1013904223) >>> 0;
++		return state / 0xffffffff * 2 - 1;
++	};
++}
++
++const SFX: SfxDef[] = [
++	{
++		id: "pop",
++		name: "Pop",
++		seconds: 0.22,
++		sample: (t) => Math.sin(2 * Math.PI * (620 - t * 1800) * t) * Math.exp(-t * 22),
++	},
++	{
++		id: "ding",
++		name: "Ding · acierto",
++		seconds: 0.9,
++		sample: (t) =>
++			(Math.sin(2 * Math.PI * 1318 * t) * 0.7 + Math.sin(2 * Math.PI * 1975 * t) * 0.3) *
++			Math.exp(-t * 5),
++	},
++	{
++		id: "whoosh",
++		name: "Whoosh · transición",
++		seconds: 0.6,
++		sample: (() => {
++			const rand = noise(12345);
++			let low = 0;
++			return (t: number, total: number) => {
++				const envelope = Math.sin(Math.PI * (t / total)) ** 2;
++				low = low * 0.82 + rand() * 0.18;
++				return low * 2.4 * envelope;
++			};
++		})(),
++	},
++	{
++		id: "riser",
++		name: "Subida · tensión",
++		seconds: 1.1,
++		sample: (t, total) =>
++			Math.sin(2 * Math.PI * (180 + (t / total) ** 2 * 900) * t) * (0.15 + 0.75 * (t / total)),
++	},
++	{
++		id: "hit",
++		name: "Golpe · impacto",
++		seconds: 0.5,
++		sample: (() => {
++			const rand = noise(777);
++			return (t: number) =>
++				(Math.sin(2 * Math.PI * (120 - t * 120) * t) * 0.9 + rand() * 0.25 * Math.exp(-t * 30)) *
++				Math.exp(-t * 9);
++		})(),
++	},
++	{
++		id: "error",
++		name: "Error · no",
++		seconds: 0.45,
++		sample: (t) =>
++			Math.sign(Math.sin(2 * Math.PI * (220 - t * 160) * t)) * 0.32 * Math.exp(-t * 4),
++	},
++	{
++		id: "success",
++		name: "Logro · 3 notas",
++		seconds: 0.8,
++		sample: (t) => {
++			const notes = [659, 880, 1318];
++			const index = Math.min(2, Math.floor(t / 0.16));
++			const local = t - index * 0.16;
++			return Math.sin(2 * Math.PI * notes[index] * t) * Math.exp(-local * 6) * 0.8;
++		},
++	},
++	{
++		id: "click",
++		name: "Clic",
++		seconds: 0.12,
++		sample: (t) => Math.sin(2 * Math.PI * 1800 * t) * Math.exp(-t * 60),
++	},
++	{
++		id: "notify",
++		name: "Notificación",
++		seconds: 0.55,
++		sample: (t) => {
++			const freq = t < 0.18 ? 880 : 1174;
++			return Math.sin(2 * Math.PI * freq * t) * Math.exp(-t * 7) * 0.75;
++		},
++	},
++	{
++		id: "applause",
++		name: "Aplauso corto",
++		seconds: 1.2,
++		sample: (() => {
++			const rand = noise(4242);
++			return (t: number, total: number) => {
++				const bursts = Math.max(0, Math.sin(t * 55)) ** 6;
++				const envelope = Math.sin(Math.PI * Math.min(1, t / total)) ** 1.5;
++				return rand() * bursts * envelope * 0.9;
++			};
++		})(),
++	},
++	{
++		id: "cash",
++		name: "Dinero · caja",
++		seconds: 0.7,
++		sample: (t) =>
++			(Math.sin(2 * Math.PI * 1568 * t) * 0.5 +
++				Math.sin(2 * Math.PI * 2093 * t) * 0.35 +
++				Math.sin(2 * Math.PI * 2637 * t) * 0.25) *
++			Math.exp(-t * 8),
++	},
++	{
++		id: "scratch",
++		name: "Freno · scratch",
++		seconds: 0.5,
++		sample: (() => {
++			const rand = noise(99);
++			let low = 0;
++			return (t: number) => {
++				low = low * 0.55 + rand() * 0.45;
++				return low * Math.sin(Math.PI * Math.min(1, t / 0.5)) * 1.6;
++			};
++		})(),
++	},
++];
++
++const wavCache = new Map<string, string>();
++
++function wavDataUrl(def: SfxDef): string {
++	const cached = wavCache.get(def.id);
++	if (cached) return cached;
++	const frames = Math.floor(SAMPLE_RATE * def.seconds);
++	const bytes = new Uint8Array(44 + frames * 2);
++	const view = new DataView(bytes.buffer);
++	const writeText = (offset: number, text: string) => {
++		for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i));
++	};
++	writeText(0, "RIFF");
++	view.setUint32(4, 36 + frames * 2, true);
++	writeText(8, "WAVEfmt ");
++	view.setUint32(16, 16, true);
++	view.setUint16(20, 1, true);
++	view.setUint16(22, 1, true);
++	view.setUint32(24, SAMPLE_RATE, true);
++	view.setUint32(28, SAMPLE_RATE * 2, true);
++	view.setUint16(32, 2, true);
++	view.setUint16(34, 16, true);
++	writeText(36, "data");
++	view.setUint32(40, frames * 2, true);
++	for (let i = 0; i < frames; i++) {
++		const value = Math.max(-1, Math.min(1, def.sample(i / SAMPLE_RATE, def.seconds)));
++		view.setInt16(44 + i * 2, Math.round(value * 32767 * 0.85), true);
++	}
++	let binary = "";
++	for (let i = 0; i < bytes.length; i += 8192) {
++		binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
++	}
++	const url = `data:audio/wav;base64,${btoa(binary)}`;
++	wavCache.set(def.id, url);
++	return url;
++}
++
++export function SoundsView() {
++	const editor = useEditor();
++	const audioRef = useRef<HTMLAudioElement | null>(null);
++	const [playingId, setPlayingId] = useState<string | null>(null);
++
++	const preview = (def: SfxDef) => {
++		audioRef.current?.pause();
++		if (playingId === def.id) {
++			setPlayingId(null);
++			return;
++		}
++		const audio = new Audio(wavDataUrl(def));
++		audioRef.current = audio;
++		setPlayingId(def.id);
++		audio.onended = () => setPlayingId(null);
++		void audio.play();
++	};
++
++	const addToTimeline = async (def: SfxDef) => {
++		const sourceUrl = wavDataUrl(def);
++		let buffer: AudioBuffer | undefined;
++		try {
++			const response = await fetch(sourceUrl);
++			const arrayBuffer = await response.arrayBuffer();
++			const context = new AudioContext();
++			buffer = await context.decodeAudioData(arrayBuffer);
++			void context.close();
++		} catch {
++			buffer = undefined;
++		}
++		const element = buildLibraryAudioElement({
++			sourceUrl,
++			name: def.name,
++			duration: mediaTimeFromSeconds({ seconds: def.seconds }),
++			startTime: editor.playback.getCurrentTime(),
++			buffer,
++		});
++		editor.timeline.insertElement({
++			placement: { mode: "auto", trackType: "audio" },
++			element,
++		});
++	};
++
++	return (
++		<PanelView title="Sonidos">
++			<div className="grid gap-1.5">
++				{SFX.map((def) => (
++					<div
++						key={def.id}
++						className="bg-accent/50 flex items-center gap-2 rounded-md px-2 py-1.5"
++					>
++						<Button
++							size="icon"
++							variant="ghost"
++							className="size-7 shrink-0"
++							onClick={() => preview(def)}
++							aria-label={`Escuchar ${def.name}`}
++						>
++							<HugeiconsIcon
++								icon={playingId === def.id ? PauseIcon : PlayIcon}
++								size={15}
++							/>
++						</Button>
++						<span className="min-w-0 flex-1 truncate text-sm">{def.name}</span>
++						<span className="text-muted-foreground text-xs">
++							{def.seconds.toFixed(1)}s
++						</span>
++						<Button
++							size="sm"
++							variant="secondary"
++							onClick={() => void addToTimeline(def)}
++						>
++							<HugeiconsIcon icon={PlusSignIcon} size={14} />
++							Agregar
++						</Button>
++					</div>
++				))}
++			</div>
++			<p className="text-muted-foreground px-1 pt-3 text-xs leading-relaxed">
++				Efectos generados en tu PC, sin internet. Se agregan donde está
++				la barra y salen en la exportación dúo.
++			</p>
++		</PanelView>
++	);
++}
+diff --git a/apps/web/src/stickers/categories.ts b/apps/web/src/stickers/categories.ts
+index e8a8b71..1a8c222 100644
+--- a/apps/web/src/stickers/categories.ts
++++ b/apps/web/src/stickers/categories.ts
+@@ -1,7 +1,7 @@
+ export const STICKER_CATEGORIES = {
+-	all: "All",
++	all: "Todo",
+ 	// v0.4.0
+ 	// logos: "Logos",
+-	flags: "Flags",
+-	shapes: "Shapes",
++	flags: "Banderas",
++	shapes: "Formas y símbolos",
+ };
+diff --git a/apps/web/src/stickers/components/assets-view.tsx b/apps/web/src/stickers/components/assets-view.tsx
+index aab84c1..a34e154 100644
+--- a/apps/web/src/stickers/components/assets-view.tsx
++++ b/apps/web/src/stickers/components/assets-view.tsx
+@@ -55,7 +55,7 @@ export function StickersView() {
+ 				<Input
+ 					size="sm"
+ 					variant="default"
+-					placeholder="Search..."
++					placeholder="Buscar stickers..."
+ 					value={searchQuery}
+ 					onChange={(e) => {
+ 						setSearchQuery({ query: e.target.value });
 diff --git a/apps/web/src/stickers/providers/index.ts b/apps/web/src/stickers/providers/index.ts
 index 56b3f6c..b0ea6ef 100644
 --- a/apps/web/src/stickers/providers/index.ts
@@ -6460,6 +11426,353 @@ index 56b3f6c..b0ea6ef 100644
 +		stickersRegistry.register({ key: provider.id, definition: provider });
  	}
  }
+diff --git a/apps/web/src/subtitles/components/assets-view.tsx b/apps/web/src/subtitles/components/assets-view.tsx
+index 84480fa..63bbb39 100644
+--- a/apps/web/src/subtitles/components/assets-view.tsx
++++ b/apps/web/src/subtitles/components/assets-view.tsx
+@@ -85,7 +85,7 @@ function processingReducer(
+ 
+ export function Captions() {
+ 	const [selectedLanguage, setSelectedLanguage] =
+-		useState<TranscriptionLanguage>("auto");
++		useState<TranscriptionLanguage>("es" as TranscriptionLanguage);
+ 	const [processing, dispatch] = useReducer(processingReducer, IDLE_STATE);
+ 	const containerRef = useRef<HTMLDivElement>(null);
+ 	const fileInputRef = useRef<HTMLInputElement>(null);
+@@ -101,10 +101,10 @@ export function Captions() {
+ 		if (progress.status === "loading-model") {
+ 			dispatch({
+ 				type: "update_step",
+-				step: `Loading model ${Math.round(progress.progress)}%`,
++				step: `Cargando modelo ${Math.round(progress.progress)}%`,
+ 			});
+ 		} else if (progress.status === "transcribing") {
+-			dispatch({ type: "update_step", step: "Transcribing..." });
++			dispatch({ type: "update_step", step: "Escuchando tu voz..." });
+ 		}
+ 	};
+ 
+@@ -118,7 +118,7 @@ export function Captions() {
+ 	};
+ 
+ 	const handleGenerateTranscript = async () => {
+-		dispatch({ type: "start", step: "Extracting audio..." });
++		dispatch({ type: "start", step: "Sacando el audio..." });
+ 		try {
+ 			const audioBlob = await extractTimelineAudio({
+ 				tracks: editor.scenes.getActiveScene().tracks,
+@@ -126,7 +126,7 @@ export function Captions() {
+ 				totalDuration: editor.timeline.getTotalDuration(),
+ 			});
+ 
+-			dispatch({ type: "update_step", step: "Preparing audio..." });
++			dispatch({ type: "update_step", step: "Preparando el audio..." });
+ 			const { samples } = await decodeAudioToFloat32({
+ 				audioBlob,
+ 				sampleRate: DEFAULT_TRANSCRIPTION_SAMPLE_RATE,
+@@ -138,11 +138,11 @@ export function Captions() {
+ 				onProgress: handleProgress,
+ 			});
+ 
+-			dispatch({ type: "update_step", step: "Generating captions..." });
++			dispatch({ type: "update_step", step: "Creando subtítulos..." });
+ 			const captionChunks = buildCaptionChunks({ segments: result.segments });
+ 
+ 			if (!insertCaptions({ captions: captionChunks })) {
+-				dispatch({ type: "fail", error: "No captions were generated" });
++				dispatch({ type: "fail", error: "No se generaron subtítulos" });
+ 				return;
+ 			}
+ 
+@@ -154,17 +154,31 @@ export function Captions() {
+ 				error:
+ 					error instanceof Error
+ 						? error.message
+-						: "An unexpected error occurred",
++						: "Pasó un error inesperado",
+ 			});
+ 		}
+ 	};
+ 
++
++	const applyCaptionStyle = (params: Record<string, string | number | boolean>) => {
++		const scene = editor.scenes.getActiveScene();
++		const updates: Array<{ trackId: string; elementId: string; patch: { params: Record<string, string | number | boolean> } }> = [];
++		for (const track of [...scene.tracks.overlay, scene.tracks.main]) {
++			for (const element of track.elements) {
++				if (element.type === "text") {
++					updates.push({ trackId: track.id, elementId: element.id, patch: { params } });
++				}
++			}
++		}
++		if (updates.length > 0) editor.timeline.updateElements({ updates });
++	};
++
+ 	const handleImportClick = () => {
+ 		fileInputRef.current?.click();
+ 	};
+ 
+ 	const handleImportFile = async ({ file }: { file: File }) => {
+-		dispatch({ type: "start", step: "Reading subtitle file..." });
++		dispatch({ type: "start", step: "Leyendo el archivo..." });
+ 		try {
+ 			const input = await file.text();
+ 			const result = parseSubtitleFile({
+@@ -175,22 +189,22 @@ export function Captions() {
+ 			if (result.captions.length === 0) {
+ 				dispatch({
+ 					type: "fail",
+-					error: "No valid subtitle cues were found in the subtitle file",
++					error: "No se encontraron subtítulos válidos en el archivo",
+ 				});
+ 				return;
+ 			}
+ 
+-			dispatch({ type: "update_step", step: "Importing subtitles..." });
++			dispatch({ type: "update_step", step: "Importando subtítulos..." });
+ 
+ 			if (!insertCaptions({ captions: result.captions })) {
+-				dispatch({ type: "fail", error: "No captions were generated" });
++				dispatch({ type: "fail", error: "No se generaron subtítulos" });
+ 				return;
+ 			}
+ 
+ 			const nextWarnings = [...result.warnings];
+ 			if (result.skippedCueCount > 0) {
+ 				nextWarnings.unshift(
+-					`Imported ${result.captions.length} subtitle cue(s) and skipped ${result.skippedCueCount} malformed cue(s).`,
++					`Se importaron ${result.captions.length} subtítulos y se saltaron ${result.skippedCueCount} con error.`,
+ 				);
+ 			}
+ 
+@@ -202,7 +216,7 @@ export function Captions() {
+ 				error:
+ 					error instanceof Error
+ 						? error.message
+-						: "An unexpected error occurred",
++						: "Pasó un error inesperado",
+ 			});
+ 		}
+ 	};
+@@ -239,7 +253,7 @@ export function Captions() {
+ 
+ 	return (
+ 		<PanelView
+-			title="Captions"
++			title="Subtítulos"
+ 			contentClassName="px-0 flex flex-col h-full"
+ 			actions={
+ 				<TooltipProvider>
+@@ -268,7 +282,7 @@ export function Captions() {
+ 							className="items-center justify-center gap-1.5"
+ 						>
+ 							<HugeiconsIcon icon={CloudUploadIcon} />
+-							Import
++							Importar .srt
+ 						</Button>
+ 					</div>
+ 				</TooltipProvider>
+@@ -289,16 +303,16 @@ export function Captions() {
+ 			>
+ 				<SectionContent className="flex flex-col gap-4 h-full pt-1">
+ 					<SectionFields>
+-						<SectionField label="Language">
++						<SectionField label="Idioma">
+ 							<Select
+ 								value={selectedLanguage}
+ 								onValueChange={(value) => handleLanguageChange({ value })}
+ 							>
+ 								<SelectTrigger>
+-									<SelectValue placeholder="Select a language" />
++									<SelectValue placeholder="Elige idioma" />
+ 								</SelectTrigger>
+ 								<SelectContent>
+-									<SelectItem value="auto">Auto detect</SelectItem>
++									<SelectItem value="auto">Automático</SelectItem>
+ 									{TRANSCRIPTION_LANGUAGES.map((language) => (
+ 										<SelectItem key={language.code} value={language.code}>
+ 											{language.name}
+@@ -309,6 +323,26 @@ export function Captions() {
+ 						</SectionField>
+ 					</SectionFields>
+ 
++					<div>
++						<p className="text-muted-foreground mb-2 text-xs">
++							Estilo para todos los subtítulos ya creados
++						</p>
++						<div className="flex flex-wrap gap-1.5">
++							<Button size="sm" variant="secondary" onClick={() => applyCaptionStyle({ fontFamily: "Arial", fontSize: 20, fontWeight: "bold", color: "#ffffff", "background.enabled": true, "background.color": "#000000" })}>
++								Caja negra
++							</Button>
++							<Button size="sm" variant="secondary" onClick={() => applyCaptionStyle({ fontFamily: "Impact", fontSize: 24, fontWeight: "bold", color: "#ffd400", "background.enabled": false })}>
++								Impacto
++							</Button>
++							<Button size="sm" variant="secondary" onClick={() => applyCaptionStyle({ fontFamily: "Arial", fontSize: 22, fontWeight: "bold", color: "#c4b5fd", "background.enabled": false })}>
++								Neón
++							</Button>
++							<Button size="sm" variant="secondary" onClick={() => applyCaptionStyle({ fontFamily: "Verdana", fontSize: 18, color: "#ffffff", "background.enabled": false })}>
++								Limpio
++							</Button>
++						</div>
++					</div>
++
+ 					<Button
+ 						type="button"
+ 						className="mt-auto w-full"
+@@ -316,7 +350,7 @@ export function Captions() {
+ 						disabled={isProcessing || activeDiagnostics.length > 0}
+ 					>
+ 						{isProcessing && <Spinner className="mr-1" />}
+-						{isProcessing ? processing.step : "Generate transcript"}
++						{isProcessing ? processing.step : "Crear subtítulos"}
+ 					</Button>
+ 					{error && (
+ 						<div className="bg-destructive/10 border-destructive/20 rounded-md border p-3">
+diff --git a/apps/web/src/text/components/assets-view.tsx b/apps/web/src/text/components/assets-view.tsx
+index 036bc89..b483744 100644
+--- a/apps/web/src/text/components/assets-view.tsx
++++ b/apps/web/src/text/components/assets-view.tsx
+@@ -4,19 +4,67 @@ import { useEditor } from "@/editor/use-editor";
+ import { DEFAULTS } from "@/timeline/defaults";
+ import { buildTextElement } from "@/timeline/element-utils";
+ import type { MediaTime } from "@/wasm";
++import type { ParamValues } from "@/params";
++
++/* DuoFrame: plantillas de texto listas para creador. Al agregar,
++   se selecciona y en Detalles se cambia fuente, tamaño y color. */
++const TEXT_PRESETS: Array<{
++	name: string;
++	preview: string;
++	style: React.CSSProperties;
++	params: ParamValues;
++}> = [
++	{
++		name: "Título grande",
++		preview: "TÍTULO",
++		style: { fontFamily: "Arial Black, Arial", fontWeight: 900, fontSize: 20, color: "#ffffff" },
++		params: { content: "Pon tu título", fontFamily: "Arial", fontSize: 34, fontWeight: "bold", color: "#ffffff", "transition.in": "pop", "transition.inDuration": 0.4 },
++	},
++	{
++		name: "Impacto amarillo",
++		preview: "¡MIRA ESTO!",
++		style: { fontFamily: "Impact, Arial Black", fontSize: 19, color: "#ffd400", letterSpacing: 0.5 },
++		params: { content: "¡MIRA ESTO!", fontFamily: "Impact", fontSize: 36, fontWeight: "bold", color: "#ffd400", "background.enabled": true, "background.color": "#000000", "transition.in": "pop", "transition.inDuration": 0.35 },
++	},
++	{
++		name: "Neón",
++		preview: "NEÓN",
++		style: { fontFamily: "Arial", fontWeight: 800, fontSize: 20, color: "#c4b5fd", textShadow: "0 0 10px #8b5cf6, 0 0 22px #8b5cf6" },
++		params: { content: "Texto neón", fontFamily: "Arial", fontSize: 30, fontWeight: "bold", color: "#c4b5fd", "transition.in": "fade", "transition.inDuration": 0.5 },
++	},
++	{
++		name: "Subtítulo caja",
++		preview: "Así se lee",
++		style: { fontFamily: "Arial", fontWeight: 700, fontSize: 15, color: "#ffffff", background: "rgba(0,0,0,.75)", padding: "3px 8px", borderRadius: 6 },
++		params: { content: "Así se lee tu subtítulo", fontFamily: "Arial", fontSize: 18, fontWeight: "bold", color: "#ffffff", "background.enabled": true, "background.color": "#000000", "transform.positionY": 360 },
++	},
++	{
++		name: "Pregunta",
++		preview: "¿Qué opinas?",
++		style: { fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: 17, color: "#ffffff" },
++		params: { content: "¿Qué opinas?", fontFamily: "Georgia", fontSize: 26, fontStyle: "italic", color: "#ffffff", "transition.in": "slide-up", "transition.inDuration": 0.45 },
++	},
++	{
++		name: "Nombre / usuario",
++		preview: "@tu usuario",
++		style: { fontFamily: "Verdana", fontSize: 14, color: "#a5f3fc" },
++		params: { content: "@tu usuario", fontFamily: "Verdana", fontSize: 16, color: "#a5f3fc", "transform.positionY": 430 },
++	},
++];
+ 
+ export function TextView() {
+ 	const editor = useEditor();
+ 
+-	const handleAddToTimeline = ({ currentTime }: { currentTime: MediaTime }) => {
+-		const activeScene = editor.scenes.getActiveScene();
+-		if (!activeScene) return;
+-
++	const addPreset = (preset: (typeof TEXT_PRESETS)[number]) => {
++		const currentTime = editor.playback.getCurrentTime();
+ 		const element = buildTextElement({
+-			raw: DEFAULTS.text.element,
++			raw: {
++				...DEFAULTS.text.element,
++				name: preset.name,
++				params: { ...DEFAULTS.text.element.params, ...preset.params },
++			},
+ 			startTime: currentTime,
+ 		});
+-
+ 		editor.timeline.insertElement({
+ 			element,
+ 			placement: { mode: "auto" },
+@@ -24,24 +72,35 @@ export function TextView() {
+ 	};
+ 
+ 	return (
+-		<PanelView title="Text">
+-			<DraggableItem
+-				name="Default text"
+-				preview={
+-					<div className="bg-accent flex size-full items-center justify-center rounded">
+-						<span className="text-xs select-none">Default text</span>
+-					</div>
+-				}
+-				dragData={{
+-					id: "temp-text-id",
+-					type: DEFAULTS.text.element.type,
+-					name: DEFAULTS.text.element.name,
+-					content: "Default text",
+-				}}
+-				aspectRatio={1}
+-				onAddToTimeline={handleAddToTimeline}
+-				shouldShowLabel={false}
+-			/>
++		<PanelView title="Texto">
++			<div className="grid gap-2" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))" }}>
++				{TEXT_PRESETS.map((preset) => (
++					<DraggableItem
++						key={preset.name}
++						name={preset.name}
++						preview={
++							<div className="bg-accent flex size-full items-center justify-center rounded px-1 text-center">
++								<span className="select-none" style={preset.style}>
++									{preset.preview}
++								</span>
++							</div>
++						}
++						dragData={{
++							id: `duo-text-${preset.name}`,
++							type: DEFAULTS.text.element.type,
++							name: preset.name,
++							content: String(preset.params.content ?? preset.name),
++						}}
++						aspectRatio={1}
++						onAddToTimeline={() => addPreset(preset)}
++						shouldShowLabel
++					/>
++				))}
++			</div>
++			<p className="text-muted-foreground px-1 pt-3 text-xs leading-relaxed">
++				Toca una plantilla para agregarla donde está la barra. Después
++				cambia la fuente, el tamaño y el color en Detalles.
++			</p>
+ 		</PanelView>
+ 	);
+ }
+diff --git a/apps/web/src/transcription/languages.ts b/apps/web/src/transcription/languages.ts
+index e567814..ec4f359 100644
+--- a/apps/web/src/transcription/languages.ts
++++ b/apps/web/src/transcription/languages.ts
+@@ -1,6 +1,6 @@
+ export const LANGUAGES = [
+-	{ code: "en", name: "English" },
+-	{ code: "es", name: "Spanish" },
++	{ code: "en", name: "Inglés" },
++	{ code: "es", name: "Español" },
+ 	{ code: "it", name: "Italian" },
+ 	{ code: "fr", name: "French" },
+ 	{ code: "de", name: "German" },
 diff --git a/apps/web/wrangler.jsonc b/apps/web/wrangler.jsonc
 deleted file mode 100644
 index 7162e58..0000000
