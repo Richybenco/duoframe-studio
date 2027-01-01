@@ -1689,7 +1689,7 @@ button:hover,.catRow:hover,.toolBtn:hover{background:var(--duo-grey2)!important;
  <p class="small" style="margin-top:10px">Estás controlando el switch a distancia. La grabación se guarda en la PC principal.</p>
 </div>
 
-<footer>DuoFrame Studio 0.6.8 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome.</footer>
+<footer>DuoFrame Studio 0.7.7 · El video viaja directo de tu celular a tu PC. Los subtítulos automáticos en vivo usan el servicio de voz de Chrome.</footer>
 
 <video id="sourceVideo" autoplay playsinline muted class="hide"></video>
 <video id="editVideo" playsinline class="hide"></video>
@@ -1697,7 +1697,7 @@ button:hover,.catRow:hover,.toolBtn:hover{background:var(--duo-grey2)!important;
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script id="duo052-config">
-/* DuoFrame 0.6.8 — configuración temprana: servidor de licencias + ICE.
+/* DuoFrame 0.7.7 — configuración temprana: servidor de licencias + ICE.
    DUOFRAME_LICENSE_API se puede fijar con window.DUOFRAME_CONFIG.licenseApi,
    con localStorage "duoframe_license_api" o desde Licencias y créditos.
    Sin servidor: STUN público por defecto y misma Wi-Fi como respaldo.
@@ -1705,7 +1705,7 @@ button:hover,.catRow:hover,.toolBtn:hover{background:var(--duo-grey2)!important;
    en memoria; nunca se guardan en localStorage). */
 (function(){
 "use strict";
-window.DUOFRAME_VERSION="0.6.8";
+window.DUOFRAME_VERSION="0.7.7";
 function cleanApi(v){
   v=String(v||"").trim().replace(/\/+$/,"");
   if(!v)return "";
@@ -1786,7 +1786,7 @@ async function refreshTurn(){
   return window.__duo052Turn;
 }
 window.DuoFrameConfig={
-  version:"0.6.8",
+  version:"0.7.7",
   get licenseApi(){return window.DUOFRAME_LICENSE_API||"";},
   setLicenseApi:function(v){
     var clean=cleanApi(v);
@@ -1811,6 +1811,85 @@ window.DuoFrameRTC.turnStatus=function(){return window.__duo052Turn;};
 if(api)refreshTurn();
 })();
 </script>
+<!-- DuoFrame 0.7.7 — QR WiFi local directo: sin TURN/nube para video y archivos -->
+<script id="duo74-early">
+/* Se inserta justo después de duo052-config, ANTES de crear cualquier Peer.
+   Modo WiFi (defecto en QR cámara/recibir): iceServers=[] => solo candidatos
+   host de la red local. Sin STUN, sin TURN, sin relay: el video y los
+   archivos viajan directo celular<->PC por la WiFi. La señalización PeerJS
+   (mensajes pequeños para presentarse) sí usa internet; el video no.
+   Modo Internet: STUN+TURN de siempre, para otra red/invitados remotos. */
+(function(){
+"use strict";
+var p=new URLSearchParams(location.search);
+var remote=!!(p.get("guest")||p.get("monitor"));
+var mode;
+if(p.get("wifi")==="1")mode="wifi";
+else if(p.get("wifi")==="0")mode="internet";
+else if(remote)mode="internet";
+else{try{mode=localStorage.getItem("duo74Route")||"wifi";}catch(e){mode="wifi";}}
+if(mode!=="wifi"&&mode!=="internet")mode="wifi";
+try{localStorage.setItem("duo74Route",mode);}catch(e){}
+var origIce=window.__duo052IceServers;
+window.__duo74Mode=mode;
+window.__duo052IceServers=function(){return mode==="wifi"?[]:(origIce?origIce():[]);};
+if(window.DuoFrameRTC)window.DuoFrameRTC.iceServers=window.__duo052IceServers;
+window.__duo74RouteInfo={mode:mode,route:mode==="wifi"?"Buscando ruta WiFi local…":"Ruta Internet (STUN/TURN)",localType:"",remoteType:"",rttMs:null,mbps:null};
+var pcs=[];
+var NativePC=window.RTCPeerConnection;
+if(NativePC&&!window.__duo74Wrapped){
+ window.__duo74Wrapped=true;
+ var Wrapped=function(cfg){
+  cfg=Object.assign({},cfg||{});
+  if(mode==="wifi")cfg.iceServers=[];
+  cfg.bundlePolicy="max-bundle";
+  cfg.rtcpMuxPolicy="require";
+  var pc=new NativePC(cfg);
+  pcs.push(pc);
+  pc.addEventListener("connectionstatechange",function(){
+   if(pc.connectionState==="closed"||pc.connectionState==="failed"){
+    var i=pcs.indexOf(pc);if(i>=0)pcs.splice(i,1);
+   }
+  });
+  return pc;
+ };
+ Wrapped.prototype=NativePC.prototype;
+ if(NativePC.generateCertificate)Wrapped.generateCertificate=NativePC.generateCertificate.bind(NativePC);
+ window.RTCPeerConnection=Wrapped;
+}
+var lastBytes=0,lastT=0;
+async function pollRoute(){
+ var pc=pcs.filter(function(x){return x.connectionState==="connected"||x.iceConnectionState==="connected"||x.iceConnectionState==="completed";})[0]||pcs[0];
+ if(!pc)return;
+ try{
+  var stats=await pc.getStats(),pair=null,local=null,remoteC=null,bytes=0;
+  stats.forEach(function(r){
+   if(r.type==="transport"&&r.selectedCandidatePairId)pair=stats.get(r.selectedCandidatePairId);
+   if(r.type==="inbound-rtp"||r.type==="outbound-rtp")bytes+=r.bytesReceived||r.bytesSent||0;
+  });
+  if(!pair)stats.forEach(function(r){if(r.type==="candidate-pair"&&(r.nominated||r.selected)&&r.state==="succeeded")pair=r;});
+  if(pair){local=stats.get(pair.localCandidateId);remoteC=stats.get(pair.remoteCandidateId);}
+  if(local||remoteC){
+   var lt=local?local.candidateType:"",rt=remoteC?remoteC.candidateType:"";
+   var route=(lt==="host"&&rt==="host")?"WiFi local directa · sin nube":
+     (lt==="relay"||rt==="relay")?"Relay por servidor (nube)":
+     "Internet directa (sin relay)";
+   var now=performance.now(),mbps=null;
+   if(lastBytes&&now>lastT&&bytes>lastBytes)mbps=((bytes-lastBytes)*8)/((now-lastT)/1000)/1000000;
+   lastBytes=bytes;lastT=now;
+   window.__duo74RouteInfo={mode:mode,route:route,localType:lt,remoteType:rt,
+    rttMs:pair&&pair.currentRoundTripTime!=null?Math.round(pair.currentRoundTripTime*1000):null,
+    mbps:mbps?Math.round(mbps*10)/10:null};
+   try{window.dispatchEvent(new CustomEvent("duo74-route",{detail:window.__duo74RouteInfo}));}catch(e){}
+  }
+ }catch(e){}
+}
+setInterval(pollRoute,1500);
+window.__duo74={mode:mode,pcs:pcs,pollRoute:pollRoute,
+ setMode:function(m){try{localStorage.setItem("duo74Route",m);}catch(e){}
+  var u=new URL(location.href);u.searchParams.set("wifi",m==="wifi"?"1":"0");location.href=u.toString();}};
+})();
+</script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -1821,6 +1900,7 @@ const receiveCode=((params.get("receive")||params.get("recibir"))||"").toUpperCa
 const isReceive=!!receiveCode;
 const guestCode=(params.get("guest")||"").toUpperCase();
 const monitorCode=(params.get("monitor")||"").toUpperCase();
+const obsCode=(params.get("obs")||"").toUpperCase(); /* 0.7.7 salida OBS ?obs=CODIGO */
 const camCode=((params.get("cam")||guestCode)||"").toUpperCase();
 const isGuest=!!guestCode;
 const isCam=!!camCode;
@@ -2248,6 +2328,7 @@ function setupPeer(){
   });
   peer.on("connection",conn=>{
     const meta=conn.metadata||{};
+    if(meta.role==="obs"){if(window.__duo75HandleObs)window.__duo75HandleObs(conn,meta);return;}
     if(meta.role==="monitor"){
       monitorConn=conn;
       conn.on("open",()=>{
@@ -3293,7 +3374,7 @@ function initReceive(){
   });
   connect();
 }
-if(isReceive)initReceive();else if(monitorCode)initMonitor();else if(isCam)initCamera();else initStudio();
+if(isReceive)initReceive();else if(monitorCode)initMonitor();else if(obsCode){document.body.classList.add("duo75Obs");}else if(isCam)initCamera();else initStudio();
 
 /* v2.2 paneles desplegables */
 /* Desplegables: solo uno abierto por panel, sin tira larga */
@@ -3595,7 +3676,7 @@ function edRenderTimeline(){
   const inner=$("edTlInner");
   inner.style.width=Math.max(100,dur*edTlPx/6)+"%";
   ["laneVideo","laneOverlays","laneSubs","laneVoice","laneMusic"].forEach(id=>{$(id).innerHTML="";});
-  if(!dur){edBlock($("laneVideo"),0,100,"video","Graba o carga un video");return;}
+  if(!dur){return;}
   const start=+__v("trimStart","0")||0,end=+__v("trimEnd","0")||dur;
   const vb=edBlock($("laneVideo"),start/dur*100,(end-start)/dur*100,"video","Video principal "+fmtTime(end-start));
   ["left","right"].forEach(side=>{
@@ -4514,12 +4595,7 @@ edRenderTimeline=function(){
   const lanes={video:$("laneVideo"),overlays:$("laneOverlays"),subs:$("laneSubs"),voice:$("laneVoice"),music:$("laneMusic")};
   Object.values(lanes).forEach(l=>{if(l)l.innerHTML="";});
   const ruler=$("edRuler");if(ruler)ruler.innerHTML="";
-  if(!durSrc){
-    $("edTlInner").style.width="100%";
-    const b=document.createElement("div");b.className="edBlock video";
-    b.style.left="0";b.style.width="320px";b.textContent="Arrastra el material aquí y empieza a crear";
-    lanes.video.appendChild(b);return;
-  }
+  if(!durSrc){$("edTlInner").style.width="100%";return;}
   edEnsureSegs();
   const outDur=edOutDur(),laneW=Math.max(420,outDur*edTlPx+60);
   $("edTlInner").style.width=(132+laneW)+"px";
@@ -9074,7 +9150,7 @@ const LS={lic:"duoframe_license",trial:"duoframe_trial_start",wm:"duoframe_water
 const STRIPE_YEAR="https://buy.stripe.com/7sYbJ1dugg9gfa7cepaR202";
 const STRIPE_MONTH="https://buy.stripe.com/dRm28r9e08GObXV6U5aR203";
 /* Servidor configurable: window.DUOFRAME_CONFIG.licenseApi o
-   localStorage "duoframe_license_api" (ver capa 0.6.8 / Licencias).
+   localStorage "duoframe_license_api" (ver capa 0.7.7 / Licencias).
    Vacío = validación local; con servidor, /validate, /register y /turn. */
 window.DUOFRAME_LICENSE_API=window.DUOFRAME_LICENSE_API||"";
 const ALPH="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -9978,6 +10054,7 @@ else init();
 const $=id=>document.getElementById(id);
 let state={filters:[],tracks:{}};
 try{state=Object.assign(state,JSON.parse(localStorage.getItem("duo47")||"{}"));}catch(e){}
+state.filters=[];try{localStorage.setItem("duo47",JSON.stringify(state));}catch(e){}
 let pendingFilter=null,selFilter=null,thumbCache={};
 function save(){try{localStorage.setItem("duo47",JSON.stringify(state));}catch(e){}}
 function filterIdByName(name){try{return Object.keys(DUO33_FILTER_NAMES).find(k=>DUO33_FILTER_NAMES[k]===name)||null;}catch(e){return null;}}
@@ -9991,12 +10068,13 @@ function outRange(){
   }catch(e){return{start:0,end:10};}
 }
 function applyFilterLayer(id){
+  const _v=$("edVideoH");if(!_v||!_v.src){if(typeof setStatus==="function")setStatus("Primero importa un clip; el filtro se crea solo al aplicarlo.","err");return null;}
   if(!id){if(typeof setStatus==="function")setStatus("Primero toca un filtro para seleccionarlo.","err");return null;}
   const r=outRange();
   const layer={id:"F"+Math.random().toString(36).slice(2,8),filter:id,
     name:(typeof DUO33_FILTER_NAMES!=="undefined"&&DUO33_FILTER_NAMES[id])||id,
     start:r.start,end:r.end,opacity:100};
-  state.filters.push(layer);selFilter=layer.id;save();renderFilterLayers();previewFilters();inspector(layer);
+  state.filters.push(layer);selFilter=layer.id;save();if(typeof edRenderTimeline==="function")edRenderTimeline();renderFilterLayers();previewFilters();inspector(layer);
   if(typeof setStatus==="function")setStatus("Filtro "+layer.name+" aplicado como capa sobre el clip seleccionado. Puedes apilar más filtros.","ok");
   return layer;
 }
@@ -10174,7 +10252,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 (function(){"use strict";
 const $=id=>document.getElementById(id);
 const esc48=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let extraSubs=[];try{extraSubs=JSON.parse(localStorage.getItem("duo48ExtraSubs")||"[]");}catch(e){}
+let extraSubs=[];try{localStorage.removeItem("duo48ExtraSubs");}catch(e){}
 function saveExtra(){try{localStorage.setItem("duo48ExtraSubs",JSON.stringify(extraSubs));}catch(e){}}
 /* ---- remapeo fuente -> salida segun cortes ---- */
 function remapCues(cues,segs){
@@ -10305,7 +10383,9 @@ function ensureTracks(){
         '<div class="edTrackLane" id="lane'+name[0].toUpperCase()+name.slice(1)+'"></div>';
       inner.insertBefore(tr,videoTrack);}
     return tr;};
-  mk("filters","Filtros");mk("video3","Video 3");mk("video2","Video 2");
+  if(window.__duo47&&__duo47.state.filters.length)mk("filters","Filtros");
+  if(typeof edLayers!=="undefined"&&edLayers.some(l=>l.track===3))mk("video3","Video 3");
+  if(typeof edLayers!=="undefined"&&edLayers.some(l=>l.track===2))mk("video2","Video 2");
   /* mover capas de filtro v4.7 a su pista, arriba del video */
   const lane=$("laneFilters");
   document.querySelectorAll(".duo47Filter").forEach((b,i)=>{
@@ -10491,10 +10571,10 @@ function cleanEmptyTimeline(){
   if(empty)empty.style.display=any?"none":"";
 }
 function init(){
-  const ver=document.querySelector(".ver");if(ver)ver.textContent="0.6.8";
+  const ver=document.querySelector(".ver");if(ver)ver.textContent="0.7.7";
   document.querySelectorAll("body *").forEach(el=>{
     if(el.children.length===0&&/v4\.7/.test(el.textContent||""))
-      el.textContent=el.textContent.replace(/v4\.7/g,"0.6.8");});
+      el.textContent=el.textContent.replace(/v4\.7/g,"0.7.7");});
   /* editor de subtitulos en el panel Subtitulos */
   const subPane=document.querySelector('.toolPane[data-pane="subs"]');
   if(subPane&&!$("duo48SubEditor")){
@@ -10516,7 +10596,7 @@ window.__duo48={remapCues,outCues,extraSubs:()=>extraSubs,addExtraTrack,activate
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
 </script>
-<style>/* DuoFrame 0.6.8 cuentas */
+<style>/* DuoFrame 0.7.7 cuentas */
 #duo48AcctBtn{background:#0f766e;color:#fff;border:0;border-radius:999px;padding:7px 14px;font-weight:900;cursor:pointer;margin-right:8px}
 #duo48AcctModal{position:fixed;inset:0;background:rgba(2,6,23,.72);z-index:30000;display:none;align-items:center;justify-content:center;padding:16px}
 #duo48AcctModal.open{display:flex}
@@ -10531,13 +10611,13 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 .duo48Small{font-size:13px;color:#94a3b8;line-height:1.45}.duo48Msg{min-height:20px;font-size:14px;margin:8px 0}
 </style>
 <script>
-/* DuoFrame 0.6.8 — cuentas locales + clave de licencia.
+/* DuoFrame 0.7.7 — cuentas locales + clave de licencia.
    Base de datos local (localStorage) por ahora; la sincronización con
    servidor (licencias/ Worker) viene después y será la autoridad.
    Cuenta dueña pre-sembrada: Pro permanente. */
 (function(){
 "use strict";
-var VERSION="0.6.8",OWNER="blksheeptam@gmail.com";
+var VERSION="0.7.7",OWNER="blksheeptam@gmail.com";
 var DB="duoframe_accounts_v1",SES="duoframe_session";
 function $(id){return document.getElementById(id);}
 function db(){try{return JSON.parse(localStorage.getItem(DB)||"{}");}catch(e){return {};}}
@@ -10668,9 +10748,9 @@ setInterval(install,2000);
 })();
 </script>
 <script>
-/* DuoFrame 0.6.8 — actualización automática al iniciar (web).
+/* DuoFrame 0.7.7 — actualización automática al iniciar (web).
    Cada cambio: subir versión aquí + version.json. */
-(function(){var CUR="0.6.8";
+(function(){var CUR="0.7.7";
 function cmp(a,b){var x=a.split("."),y=b.split(".");for(var i=0;i<3;i++){var d=(+x[i]||0)-(+y[i]||0);if(d)return d;}return 0;}
 try{
  if(sessionStorage.getItem("duo_upd")==CUR)return;
@@ -10715,7 +10795,7 @@ const pc=$('edPhoneCode'); if(pc&&!$('duo051PhoneInfo')){const s=document.create
 })();
 </script>
 <style>
-/* DuoFrame 0.6.8 */
+/* DuoFrame 0.7.7 */
 #duo052CreditsBtn{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:999px;padding:7px 12px;font-weight:800;cursor:pointer;margin-right:8px}
 #duo052Modal{position:fixed;inset:0;background:rgba(2,6,23,.72);z-index:30001;display:none;align-items:center;justify-content:center;padding:16px}
 #duo052Modal.open{display:flex}
@@ -10729,7 +10809,7 @@ const pc=$('edPhoneCode'); if(pc&&!$('duo051PhoneInfo')){const s=document.create
 #duo052Fallback{width:100%;margin-top:8px;background:#b45309;color:#fff;border:0;border-radius:10px;padding:11px;font-weight:900;cursor:pointer}
 </style>
 <script id="duo052">
-/* DuoFrame 0.6.8 — capa de licencias, exportación y conexión.
+/* DuoFrame 0.7.7 — capa de licencias, exportación y conexión.
    - IA comercial segura y créditos visibles (ver tarjetas IA + este panel).
    - Exportación: watchdog, fragmento/ETA, cancelar y reintento 720p.
    - Registro: POST /register solo si hay servidor configurado; sin
@@ -10739,7 +10819,7 @@ const pc=$('edPhoneCode'); if(pc&&!$('duo051PhoneInfo')){const s=document.create
      interrumpido (no se promete reanudar a mitad de archivo). */
 (function(){
 "use strict";
-var VERSION="0.6.8";
+var VERSION="0.7.7";
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s||"").replace(/[&<>\"]/g,function(c){
   return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
@@ -11122,7 +11202,7 @@ else init();
 setInterval(function(){stampVersion();installCreditsBtn();cleanCatalogs();rtcNote();},2500);
 })();
 </script>
-<style>/* DuoFrame 0.6.8 */
+<style>/* DuoFrame 0.7.7 */
 :root{--duo53HeadW:132px}
 .edMenuBar .edMenu{display:none!important}
 #duo53Bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 12px;background:#171a20;border-bottom:1px solid #2c3038;color:#dfe3ea}
@@ -11177,11 +11257,11 @@ setInterval(function(){stampVersion();installCreditsBtn();cleanCatalogs();rtcNot
 .duo47Filter .duo53Edge.l{left:0}.duo47Filter .duo53Edge.r{right:0}
 </style>
 <script id="duo053">
-/* DuoFrame 0.6.8 — timeline profesional, capas, velocidad, carga con logo */
+/* DuoFrame 0.7.7 — timeline profesional, capas, velocidad, carga con logo */
 (function(){"use strict";
-const $=id=>document.getElementById(id), V="0.6.8";
+const $=id=>document.getElementById(id), V="0.7.7";
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let extraTracks=[];try{extraTracks=JSON.parse(localStorage.getItem("duo53Tracks")||"[]");}catch(e){}
+let extraTracks=[];try{localStorage.removeItem("duo53Tracks");}catch(e){}
 function saveTracks(){try{localStorage.setItem("duo53Tracks",JSON.stringify(extraTracks));}catch(e){}}
 /* ---------- carga con logo transparente + % ---------- */
 function loadUI(){
@@ -11748,7 +11828,7 @@ else init();
 </script>
 
 
-<style>/* DuoFrame capas extra editables (0.6.8) */
+<style>/* DuoFrame capas extra editables (0.7.7) */
 .duo48Block{cursor:grab;user-select:none;touch-action:none}
 .duo48Block:active{cursor:grabbing}
 .duo48Block .duoXEdge{position:absolute;top:0;bottom:0;width:10px;cursor:ew-resize;z-index:3}
@@ -12138,7 +12218,7 @@ else init();
 </script>
 
 <style>
-/* DuoFrame 0.6.8 premium simple */
+/* DuoFrame 0.7.7 premium simple */
 :root{--duo54bg:#17191d;--duo54panel:#22252b;--duo54line:#343943;--duo54green:#20e38a;--duo54txt:#f4f6f8;--duo54mut:#a7adb8}
 button:hover{filter:none!important;background:#333842!important}
 .duo54Bar{position:sticky;top:0;z-index:9000;display:flex;gap:6px;align-items:center;padding:7px 10px;background:#17191df2;border-bottom:1px solid var(--duo54line);backdrop-filter:blur(8px)}
@@ -12160,7 +12240,7 @@ button:hover{filter:none!important;background:#333842!important}
 .duo54LayerBtn.on{outline:2px solid var(--duo54green)}
 body.duo54Light{--bg:#eef1f4;--panel:#fff;--panel2:#e7ebef;--line:#ccd3da;--txt:#171a1f;--mut:#5d6672}
 </style>
-<div class="duo54Bar" id="duo54Bar"><b>DuoFrame <span style="color:var(--duo54green)">0.6.8</span></b>
+<div class="duo54Bar" id="duo54Bar"><b>DuoFrame <span style="color:var(--duo54green)">0.7.7</span></b>
 <button id="duo54Archivo" title="Archivo">Archivo ▾</button>
 <button id="duo54PrefsBtn" title="Preferencias">⚙ Preferencias</button>
 <button id="duo54ThumbBtn" title="Crear miniatura">🖼 Miniatura</button>
@@ -12168,7 +12248,7 @@ body.duo54Light{--bg:#eef1f4;--panel:#fff;--panel2:#e7ebef;--line:#ccd3da;--txt:
 <button id="duo54SaveVideo" class="duo54Green" title="Guardar video">Guardar video</button>
 <button id="duo54SaveSubs" title="Guardar subtítulos">Guardar subtítulos</button></div>
 <script>
-/* DuoFrame 0.6.8 */
+/* DuoFrame 0.7.7 */
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
@@ -12223,7 +12303,7 @@ function preferences(){
  $("pReset").onclick=()=>{localStorage.removeItem("duo54Prefs");location.reload();};
  function field(label,key,inner){return `<div class="duo54Field"><label>${label}</label>${inner}</div>`;}
 }
-function applyLayout(){/* los paneles arrastrables de 0.6.8 conservan su tamaño; el espacio elegido queda guardado */}
+function applyLayout(){/* los paneles arrastrables de 0.7.7 conservan su tamaño; el espacio elegido queda guardado */}
 $("duo54PrefsBtn").onclick=preferences;
 /* Miniatura */
 let thumbImg=null,thumbLayers=[{type:"text",text:"PON TU TÍTULO",x:.5,y:.82,size:64,color:"#ffffff"}],thumbSel=0,thumbFmt="h";
@@ -12292,7 +12372,7 @@ window.__duo54={preferences,thumb,publication,qrImport,saveVideo,saveSubs};
 
 
 <style id="duo55css">
-/* DuoFrame 0.6.8 — una sola barra, gris premium, verde acento */
+/* DuoFrame 0.7.7 — una sola barra, gris premium, verde acento */
 :root{--d55bg:#14161a;--d55panel:#1e2127;--d55panel2:#262a31;--d55line:#343943;--d55txt:#f2f4f7;--d55mut:#9aa3b1;--d55green:#20e38a}
 body{background:var(--d55bg)!important;color:var(--d55txt)}
 header,#duo53Bar,.edMenuBar,.duo54Bar,footer,.edFootNote{display:none!important}
@@ -12336,10 +12416,10 @@ button:hover{background:#343842!important;filter:none!important}
 @media(max-width:980px){#duo55Bar{overflow-x:auto}#duo55Bar .brand{display:none}}
 </style>
 <script id="duo055">
-/* DuoFrame 0.6.8 */
+/* DuoFrame 0.7.7 */
 (function(){"use strict";
 const $=id=>document.getElementById(id),esc=s=>String(s==null?"":s).replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-window.DUOFRAME_VERSION="0.6.8";
+window.DUOFRAME_VERSION="0.7.7";
 function clickId(id){const e=$(id);if(e)e.click();}
 function clickText(txt){const b=[...document.querySelectorAll("button")].find(x=>x.offsetParent!==null&&x.textContent.trim().startsWith(txt))||[...document.querySelectorAll("button")].find(x=>x.textContent.trim().startsWith(txt));if(b)b.click();}
 function menuAct(act){const b=document.querySelector('.edMenuDrop button[data-act="'+act+'"]');if(b)b.click();}
@@ -12368,7 +12448,7 @@ function openMenu(name,btn){const old=document.querySelector(".duo55Menu");close
   b.onclick=()=>{closeMenu();it[2]();setTimeout(syncBar,60);};m.appendChild(b);});
  document.body.appendChild(m);const r=btn.getBoundingClientRect();m.style.left=Math.min(r.left,innerWidth-275)+"px";m.style.top=(r.bottom+5)+"px";}
 function buildBar(){if($("duo55Bar"))return;const bar=document.createElement("div");bar.id="duo55Bar";
- bar.innerHTML='<div class="brand">Duo<span>Frame</span> <small>0.6.8</small></div>'+
+ bar.innerHTML='<div class="brand">Duo<span>Frame</span> <small>0.7.7</small></div>'+
  Object.keys(MENUS).map(n=>'<button data-menu="'+n+'">'+n+'</button>').join("")+
  '<div class="tabs"><button data-mode="modeGrabar">Grabar</button><button data-mode="modePodcast">Podcast</button><button data-mode="modeEditor">Editor</button></div><div class="sp"></div>'+
  '<button id="duo55Undo" title="Deshacer (Ctrl+Z)">↩</button><button id="duo55Redo" title="Rehacer (Ctrl+Y)">↪</button>'+
@@ -12459,7 +12539,7 @@ function cleanupText(){document.querySelectorAll("button").forEach(b=>{
  if(/Probar programa completo gratis/.test(b.textContent))b.textContent="Activar Pro";
  if(/Versión web ligera/.test(b.textContent))b.remove();});
  document.querySelectorAll(".edFootNote,footer").forEach(e=>e.remove());
- const v=document.querySelector(".ver");if(v)v.textContent="0.6.8";}
+ const v=document.querySelector(".ver");if(v)v.textContent="0.7.7";}
 function cleanEmptyTimeline(){
   let any=false;
   document.querySelectorAll("#edTimeline .edTrack").forEach(tr=>{
@@ -12485,7 +12565,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 
 
 <style id="duo56css">
-/* DuoFrame 0.6.8 — simple, premium, poco texto */
+/* DuoFrame 0.7.7 — simple, premium, poco texto */
 :root{--d56green:#20e38a;--d56line:#343943;--d56panel:#1e2127}
 p.edSmall,.recNote,.edTlHint,#edSourceInfo,#projNote,.edLightNote{display:none!important}
 .edPaneHead{font-size:.78rem!important;letter-spacing:.08em;text-transform:uppercase;color:#9aa3b1!important;margin:2px 0 10px!important}
@@ -12510,10 +12590,10 @@ button:hover{background:#343842!important}
 .duo56Info{display:inline-grid;place-items:center;width:17px;height:17px;border:1px solid #6b7280;border-radius:50%;font-size:10px;color:#cfd4dc;vertical-align:middle;margin-left:6px;cursor:help}
 </style>
 <script id="duo056">
-/* DuoFrame 0.6.8 */
+/* DuoFrame 0.7.7 */
 (function(){"use strict";
 const $=id=>document.getElementById(id);
-window.DUOFRAME_VERSION="0.6.8";
+window.DUOFRAME_VERSION="0.7.7";
 function clickId(id){const e=$(id);if(e)e.click();}
 function clickText(t){const b=[...document.querySelectorAll("button")].find(x=>x.textContent.trim().startsWith(t));if(b)b.click();}
 function tool(n){const b=document.querySelector('#edToolBar button[data-tool="'+n+'"]');if(b)b.click();}
@@ -12534,8 +12614,8 @@ function decorateMenu(m){
   b.onclick=()=>{m.remove();fn();}; m.appendChild(b);});
 }
 function clean(){
- const brand=document.querySelector("#duo55Bar .brand small"); if(brand)brand.textContent="0.6.8";
- const v=document.querySelector(".ver"); if(v)v.textContent="0.6.8";
+ const brand=document.querySelector("#duo55Bar .brand small"); if(brand)brand.textContent="0.7.7";
+ const v=document.querySelector(".ver"); if(v)v.textContent="0.7.7";
  document.querySelectorAll('#edToolBar button[data-tool="media"]').forEach(b=>{b.innerHTML="<i>＋</i>Importar";b.title="Importar clips";});
  const head=document.querySelector('.toolPane[data-pane="media"] .edPaneHead');
  if(head&&!head.dataset.duo56){head.dataset.duo56="1";head.innerHTML='Clips <span class="duo56Info" title="Arrastra videos, fotos o audios. Todo lo demás está en Archivo, Edición, Ver, Ventana y Ayuda.">i</span>';}
@@ -12577,7 +12657,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 
 
 <style id="duo57css">
-/* DuoFrame 0.6.8 — editor profesional: rail corto, sliders finos, sin scrollbars feas */
+/* DuoFrame 0.7.7 — editor profesional: rail corto, sliders finos, sin scrollbars feas */
 #status{max-height:26px!important;overflow:hidden!important;font-size:.72rem!important;padding:4px 12px!important;background:#17191d!important;color:#9aa3b1!important;border:0!important;border-radius:0!important;margin:0!important}
 .edMenuBar{display:none!important}
 #duo55Undo,#duo55Redo{display:none!important}
@@ -12614,10 +12694,10 @@ input[type=range]::-moz-range-thumb{width:9px;height:9px;border-radius:50%;backg
 @media(max-width:1100px){#edToolBar{position:static!important;width:auto;flex-direction:row!important}#editorDuo .edMain,#editorDuo .edTimelineWrap{margin-left:0}}
 </style>
 <script id="duo057">
-/* DuoFrame 0.6.8 */
+/* DuoFrame 0.7.7 */
 (function(){"use strict";
 const $=id=>document.getElementById(id);
-window.DUOFRAME_VERSION="0.6.8";
+window.DUOFRAME_VERSION="0.7.7";
 function refresh(){try{edRenderLayers();edRenderTimeline();edRenderInspector();}catch(e){}}
 /* undo/redo junto a la linea de tiempo, al inicio de sus herramientas */
 function placeUndo(){const tools=document.querySelector(".edTlTools");if(!tools)return;
@@ -12687,8 +12767,8 @@ function segDrag(){
     }catch(err){}};
    addEventListener("pointermove",move);addEventListener("pointerup",done);});});}
 function clean(){
- const brand=document.querySelector("#duo55Bar .brand small");if(brand)brand.textContent="0.6.8";
- const v=document.querySelector(".ver");if(v)v.textContent="0.6.8";
+ const brand=document.querySelector("#duo55Bar .brand small");if(brand)brand.textContent="0.7.7";
+ const v=document.querySelector(".ver");if(v)v.textContent="0.7.7";
  placeUndo();hierarchy();filterDelete();segDrag();layerOrderBtns();
  const media=document.querySelector('#edToolBar button[data-tool="media"]');
  if(media&&!media.dataset.duo57){media.dataset.duo57="1";media.innerHTML="<i>＋</i>Importar";media.title="Importar clips";}
@@ -12716,7 +12796,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 
 
 <style id="duo58css">
-/* DuoFrame 0.6.8 — paneles laterales tipo CapCut, monitores iguales, zoom Ambos/Separados */
+/* DuoFrame 0.7.7 — paneles laterales tipo CapCut, monitores iguales, zoom Ambos/Separados */
 :root{--d58green:#20e38a;--d58line:#343943;--d58panel:#1e2127;--d58panel2:#262a31;--d58txt:#f2f4f7;--d58mut:#9aa3b1}
 /* sin textos grandes */
 #editorDuo h1,#editorDuo h2,#editorDuo h3{font-size:15px!important}
@@ -12788,10 +12868,10 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 }
 </style>
 <script id="duo058">
-/* DuoFrame 0.6.8 — paneles CapCut, monitores iguales, zoom Ambos/Separados */
+/* DuoFrame 0.7.7 — paneles CapCut, monitores iguales, zoom Ambos/Separados */
 (function(){"use strict";
 const $=id=>document.getElementById(id);
-window.DUOFRAME_VERSION="0.6.8";
+window.DUOFRAME_VERSION="0.7.7";
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 let st={mode:"ambos",sel:"h",h:{z:100,x:0,y:0},v:{z:100,x:0,y:0}};
 try{const s=JSON.parse(localStorage.getItem("duo58Zoom")||"null");if(s&&s.h&&s.v)st=Object.assign(st,s);}catch(e){}
@@ -12929,9 +13009,9 @@ function timelineLabels(){
   if(b&&b.textContent.trim()!==txt)b.textContent=txt;});
 }
 function cleanVersion(){
- const brand=document.querySelector("#duo55Bar .brand small");if(brand)brand.textContent="0.6.8";
- const v=document.querySelector(".ver");if(v)v.textContent="0.6.8";
- document.querySelectorAll(".duo54Bar b span").forEach(e=>e.textContent="0.6.8");
+ const brand=document.querySelector("#duo55Bar .brand small");if(brand)brand.textContent="0.7.7";
+ const v=document.querySelector(".ver");if(v)v.textContent="0.7.7";
+ document.querySelectorAll(".duo54Bar b span").forEach(e=>e.textContent="0.7.7");
 }
 function cleanEmptyTimeline(){
   let any=false;
@@ -12964,7 +13044,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 
 
 <style id="duo59css">
-/* DuoFrame 0.6.8 — menú compacto tipo CapCut + atajos */
+/* DuoFrame 0.7.7 — menú compacto tipo CapCut + atajos */
 #duo55Bar{height:42px;padding:4px 10px!important;gap:6px!important}
 #duo55Bar .brand{font-size:15px!important;margin-right:2px!important}
 #duo55Bar .brand small{color:#8b93a1;font-size:11px}
@@ -12993,10 +13073,10 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 @media(max-width:700px){.duo59Grid{grid-template-columns:1fr}#duo55Bar .brand{display:none}}
 </style>
 <script id="duo059">
-/* DuoFrame 0.6.8 — menú compacto + atajos editables */
+/* DuoFrame 0.7.7 — menú compacto + atajos editables */
 (function(){"use strict";
 const $=id=>document.getElementById(id);
-window.DUOFRAME_VERSION="0.6.8";
+window.DUOFRAME_VERSION="0.7.7";
 function clickId(id){const e=$(id);if(e)e.click();}
 function clickText(t){const b=[...document.querySelectorAll("button")].find(x=>x.textContent.trim().startsWith(t));if(b)b.click();}
 function menuAct(a){const b=document.querySelector('.edMenuDrop button[data-act="'+a+'"]');if(b)b.click();}
@@ -13012,7 +13092,7 @@ const MENUS={
 };
 const TOP=["Archivo","Editar","Diseño","Más","Ayuda","Cuenta"];
 function closeMenus(){document.querySelectorAll(".duo59Menu").forEach(e=>e.remove());}
-/* 0.6.8: submenus fijos al clic. Nada se abre ni se cierra con hover:
+/* 0.7.7: submenus fijos al clic. Nada se abre ni se cierra con hover:
    quedan abiertos hasta elegir una opcion, tocar fuera, Esc o
    volver a tocar el mismo padre. Cada nivel se cierra por separado,
    asi Importar no borra el submenu de Archivo que lo contiene. */
@@ -13127,7 +13207,7 @@ function compactBar(){
  const bar=$("duo55Bar");if(!bar||$("duo59MenuBtn"))return;
  bar.querySelectorAll("[data-menu]").forEach(b=>b.remove());
  const brand=bar.querySelector(".brand");
- if(brand){brand.innerHTML='Duo<span>Frame</span> <small>0.6.8</small>';
+ if(brand){brand.innerHTML='Duo<span>Frame</span> <small>0.7.7</small>';
   const btn=document.createElement("button");btn.id="duo59MenuBtn";btn.textContent="Menú ⌄";
   btn.onclick=e=>{e.stopPropagation();openTop(btn);};
   brand.after(btn);}
@@ -13135,9 +13215,9 @@ function compactBar(){
  document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeMenus();$("duo59Shortcuts")?.remove();}});
 }
 function clean(){
- const v=document.querySelector(".ver");if(v)v.textContent="0.6.8";
- const b=document.querySelector("#duo55Bar .brand small");if(b)b.textContent="0.6.8";
- document.querySelectorAll(".duo54Bar b span").forEach(e=>e.textContent="0.6.8");
+ const v=document.querySelector(".ver");if(v)v.textContent="0.7.7";
+ const b=document.querySelector("#duo55Bar .brand small");if(b)b.textContent="0.7.7";
+ document.querySelectorAll(".duo54Bar b span").forEach(e=>e.textContent="0.7.7");
 }
 function cleanEmptyTimeline(){
   let any=false;
@@ -13188,7 +13268,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 </style>
 <div id="duo60Home" class="hide" role="main" aria-label="Inicio DuoFrame">
  <div class="duo60Wrap">
-  <aside class="duo60Side"><div class="duo60Logo">Duo<span>Frame</span></div><div class="duo60Ver">Studio 0.6.8</div>
+  <aside class="duo60Side"><div class="duo60Logo">Duo<span>Frame</span></div><div class="duo60Ver">Studio 0.7.7</div>
    <button class="on" data-home="inicio">⌂ Inicio</button><button data-home="editor">✂ Editor</button><button data-home="grabar">● Grabar duo</button><button data-home="podcast">◉ Podcast</button>
    <small>Herramientas</small><button data-home="clips">⚡ Clips / AutoClip</button><button data-home="ia">✦ IA gratis</button><button data-home="thumb">▣ Miniaturas</button><button data-home="pub">✎ Publicación</button>
    <small>Cuenta</small><button data-home="cuenta">◎ Cuenta / Pro</button><button data-home="soporte">? Soporte</button><small>Ajustes</small><button data-home="ajustes">⚙ Configuración</button><button data-home="atajos">⌨ Atajos de teclado</button>
@@ -13210,9 +13290,9 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 </div>
 <div id="duo60Panel" class="duo60Panel hide"><div class="duo60Box" id="duo60Box"></div></div>
 <script>
-/* DuoFrame 0.6.8 — Inicio + herramientas */
+/* DuoFrame 0.7.7 — Inicio + herramientas */
 (function(){
-"use strict";window.DUOFRAME_VERSION="0.6.8";
+"use strict";window.DUOFRAME_VERSION="0.7.7";
 const $=id=>document.getElementById(id), esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const params=new URLSearchParams(location.search);
 const phoneMode=["cam","guest","receive","recibir","monitor"].some(k=>params.has(k));
@@ -13309,9 +13389,9 @@ function addHomeBtn(){
  const b=document.createElement("button");b.id="duo60HomeBtn";b.textContent="⌂ Inicio";b.title="Volver al inicio";b.onclick=showHome;
  const brand=bar.querySelector(".brand");if(brand)brand.after(b);else bar.prepend(b);
 }
-function clean(){const v=document.querySelector(".ver");if(v)v.textContent="0.6.8";
- const b=document.querySelector("#duo55Bar .brand small");if(b)b.textContent="0.6.8";
- document.querySelectorAll(".duo54Bar b span").forEach(e=>e.textContent="0.6.8");}
+function clean(){const v=document.querySelector(".ver");if(v)v.textContent="0.7.7";
+ const b=document.querySelector("#duo55Bar .brand small");if(b)b.textContent="0.7.7";
+ document.querySelectorAll(".duo54Bar b span").forEach(e=>e.textContent="0.7.7");}
 window.__duo60={showHome,hideHome,clipsPanel,iaPanel,thumbPanel};
 function cleanEmptyTimeline(){
   let any=false;
@@ -13360,11 +13440,11 @@ input[type=range]{accent-color:var(--pro-green);height:4px}
 .primary,.duo54Green,#duo55Bar .save{box-shadow:0 8px 24px #20e38a33}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
-<script>/* DuoFrame 0.6.8 acabado pro */(function(){document.title="DuoFrame Studio 0.6.8";})();</script>
+<script>/* DuoFrame 0.7.7 acabado pro */(function(){document.title="DuoFrame Studio 0.7.7";})();</script>
 
 
 <style id="duo61css">
-/* DuoFrame 0.6.8 — correcciones editor */
+/* DuoFrame 0.7.7 — correcciones editor */
 .edCenter{overflow:hidden!important}
 .edMonitors{align-items:flex-start!important;flex:none!important}
 .edStageH,.edStageV{height:var(--duo61MonH,300px)!important;max-height:none!important;flex:none!important}
@@ -13392,7 +13472,7 @@ input[type=range]{accent-color:var(--pro-green);height:4px}
 #duo61EmptyTl{padding:22px;text-align:center;color:#7c8598;font-size:13px}
 </style>
 <script id="duo61">
-/* DuoFrame 0.6.8: filtros sin duplicar, iconos clasicos, play/espacio,
+/* DuoFrame 0.7.7: filtros sin duplicar, iconos clasicos, play/espacio,
    monitores misma altura, arrastrar fragmento, sin pantalla negra. */
 (function(){"use strict";
 const $=id=>document.getElementById(id);
@@ -13571,7 +13651,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 
 
 <style id="duo63css">
-/* DuoFrame 0.6.8 — layout fijo: paneles y monitores nunca se enciman */
+/* DuoFrame 0.7.7 — layout fijo: paneles y monitores nunca se enciman */
 #editorDuo{position:relative!important;overflow:hidden!important;box-sizing:border-box!important}
 #edToolBar{left:0!important;top:0!important;bottom:0!important;width:68px!important;box-sizing:border-box!important;z-index:30!important}
 #editorDuo .edMain,#editorDuo .edTimelineWrap{
@@ -13639,10 +13719,10 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 }
 </style>
 <script id="duo63">
-/* DuoFrame 0.6.8 — ajuste estable de monitores al centro real */
+/* DuoFrame 0.7.7 — ajuste estable de monitores al centro real */
 (function(){"use strict";
 const $=id=>document.getElementById(id);
-window.DUOFRAME_VERSION="0.6.8";
+window.DUOFRAME_VERSION="0.7.7";
 let raf=0,lastH=0;
 function clampPanelVars(){
   const root=document.documentElement,cs=getComputedStyle(root);
@@ -13683,10 +13763,10 @@ function fit63(){
 }
 function queueFit(){if(!raf)raf=requestAnimationFrame(fit63);}
 function cleanVersion(){
-  const brand=document.querySelector("#duo55Bar .brand small");if(brand)brand.textContent="0.6.8";
-  const v=document.querySelector(".ver");if(v)v.textContent="0.6.8";
-  document.querySelectorAll(".duo54Bar b span").forEach(e=>e.textContent="0.6.8");
-  document.title="DuoFrame Studio 0.6.8";
+  const brand=document.querySelector("#duo55Bar .brand small");if(brand)brand.textContent="0.7.7";
+  const v=document.querySelector(".ver");if(v)v.textContent="0.7.7";
+  document.querySelectorAll(".duo54Bar b span").forEach(e=>e.textContent="0.7.7");
+  document.title="DuoFrame Studio 0.7.7";
 }
 function init(){
   clampPanelVars();cleanVersion();queueFit();
@@ -13710,7 +13790,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 </script>
 
 
-<style>/* DuoFrame 0.6.8 — timeline normal: filmstrip y capas alineadas */
+<style>/* DuoFrame 0.7.7 — timeline normal: filmstrip y capas alineadas */
 #edTimeline .edTrack{display:flex!important;gap:0!important;margin:0 0 3px!important;align-items:stretch!important}
 #edTimeline .edTrackName{flex:0 0 var(--duo53HeadW,132px)!important;width:var(--duo53HeadW,132px)!important;box-sizing:border-box!important}
 #edTimeline .edTrackLane{flex:none!important;box-sizing:border-box!important;position:relative!important;overflow:hidden!important}
@@ -13723,10 +13803,10 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 #laneVideo .duo47Label{position:absolute;left:6px;bottom:3px;z-index:3;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(0,0,0,.58);color:#fff;padding:1px 6px;border-radius:4px;font-size:11px}
 </style>
 <script id="duo64">
-/* DuoFrame 0.6.8 — frames normales tipo editor, una sola escala para todas las capas */
+/* DuoFrame 0.7.7 — frames normales tipo editor, una sola escala para todas las capas */
 (function(){"use strict";
 const $=id=>document.getElementById(id);
-window.DUOFRAME_VERSION="0.6.8";
+window.DUOFRAME_VERSION="0.7.7";
 const FRAME_W=54,cache=new Map();let manualZoom=false,clipSig="",fitting=false,genToken=0;
 function px(){try{return edTlPx||40;}catch(e){return 40;}}
 function outDur(){try{return edOutDur()||0;}catch(e){return 0;}}
@@ -13804,9 +13884,9 @@ function install(){
     };
     fn.__duo64=true;edRenderTimeline=fn;
   }
-  const brand=document.querySelector("#duo55Bar .brand small");if(brand)brand.textContent="0.6.8";
-  document.querySelectorAll(".ver").forEach(e=>e.textContent="0.6.8");
-  document.title="DuoFrame Studio 0.6.8";
+  const brand=document.querySelector("#duo55Bar .brand small");if(brand)brand.textContent="0.7.7";
+  document.querySelectorAll(".ver").forEach(e=>e.textContent="0.7.7");
+  document.title="DuoFrame Studio 0.7.7";
   try{if(typeof edRenderTimeline==="function")edRenderTimeline();}catch(e){after();}
   window.__duo64={align,filmstrip,fitZoom};
 }
@@ -13817,7 +13897,7 @@ else setTimeout(install,50);
 
 
 <style id="duo65css">
-/* DuoFrame 0.6.8 — AutoClip incrustado con potencial viral */
+/* DuoFrame 0.7.7 — AutoClip incrustado con potencial viral */
 #duo60Panel .duo60Box{max-width:1080px}
 .duo65Head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
 .duo65Head h2{margin:0}.duo65Head p{color:#9aa8b3;margin:6px 0 0}
@@ -13849,9 +13929,9 @@ else setTimeout(install,50);
 @media(max-width:760px){.duo65Controls{grid-template-columns:1fr 1fr}.duo65Stage{grid-template-columns:1fr}}
 </style>
 <script>
-/* DuoFrame 0.6.8 — AutoClip incrustado, análisis local y % viral */
+/* DuoFrame 0.7.7 — AutoClip incrustado, análisis local y % viral */
 (function(){
-"use strict";window.DUOFRAME_VERSION="0.6.8";
+"use strict";window.DUOFRAME_VERSION="0.7.7";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let file=null,dur=0,url="",scores=[],results=[],stopAt=0,analyzed=false;
@@ -14035,11 +14115,11 @@ document.addEventListener("click",e=>{
  if(b){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();openPanel();}
 },true);
 function clean(){
- const brand=document.querySelector("#duo55Bar .brand small");if(brand)brand.textContent="0.6.8";
- document.querySelectorAll(".ver").forEach(e=>e.textContent="0.6.8");
- document.querySelectorAll(".duo54Bar b span").forEach(e=>e.textContent="0.6.8");
- const hv=document.querySelector(".duo60Ver");if(hv)hv.textContent="Studio 0.6.8";
- document.title="DuoFrame Studio 0.6.8";
+ const brand=document.querySelector("#duo55Bar .brand small");if(brand)brand.textContent="0.7.7";
+ document.querySelectorAll(".ver").forEach(e=>e.textContent="0.7.7");
+ document.querySelectorAll(".duo54Bar b span").forEach(e=>e.textContent="0.7.7");
+ const hv=document.querySelector(".duo60Ver");if(hv)hv.textContent="Studio 0.7.7";
+ document.title="DuoFrame Studio 0.7.7";
  if(window.__duo60)window.__duo60.clipsPanel=openPanel;
 }
 window.__duo65={openPanel,scan,scoreCandidates};
@@ -14050,7 +14130,7 @@ setInterval(clean,2000);
 </script>
 
 <style>
-/* DuoFrame 0.6.8 — Miniatura real: foto base + IA local de composición */
+/* DuoFrame 0.7.7 — Miniatura real: foto base + IA local de composición */
 .duo66Modal{position:fixed;inset:0;z-index:12000;background:rgba(5,8,10,.78);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(8px)}
 .duo66Card{width:min(1180px,100%);max-height:94vh;overflow:auto;background:#191d22;color:#f4f6f8;border:1px solid #343b45;border-radius:20px;padding:20px;box-shadow:0 28px 90px #000}
 .duo66Head{display:flex;align-items:center;gap:12px;margin-bottom:14px}.duo66Head h2{margin:0;font-size:24px}.duo66Head p{margin:3px 0 0;color:#aeb7c2;font-size:13px}.duo66Head button{margin-left:auto}
@@ -14072,13 +14152,13 @@ setInterval(clean,2000);
 .duo66Mini{font-size:12px;color:#93a0ad;line-height:1.45}.duo66Seg{display:flex;gap:6px}.duo66Seg button{flex:1}
 </style>
 <script>
-/* DuoFrame 0.6.8 — Miniatura real con foto base.
+/* DuoFrame 0.7.7 — Miniatura real con foto base.
    La IA local recorta el sujeto (MODNet, Apache-2.0, bajo demanda) y compone
    sobre una extensión desenfocada de LA MISMA foto. Nunca inventa un fondo
    de círculos ni escribe el prompt sobre la imagen. Sin foto/fotograma no crea. */
 (function(){
 "use strict";
-window.DUOFRAME_VERSION="0.6.8";
+window.DUOFRAME_VERSION="0.7.7";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -14417,11 +14497,11 @@ function openThumb(){
 function install(){
  if(window.__duo54)window.__duo54.thumb=openThumb;
  const b=$("duo54ThumbBtn");if(b)b.onclick=openThumb;
- const brand=document.querySelector("#duo55Bar .brand small");if(brand)brand.textContent="0.6.8";
- document.querySelectorAll(".ver").forEach(e=>e.textContent="0.6.8");
- document.querySelectorAll(".duo54Bar b span").forEach(e=>e.textContent="0.6.8");
- const hv=document.querySelector(".duo60Ver");if(hv)hv.textContent="Studio 0.6.8";
- document.title="DuoFrame Studio 0.6.8";
+ const brand=document.querySelector("#duo55Bar .brand small");if(brand)brand.textContent="0.7.7";
+ document.querySelectorAll(".ver").forEach(e=>e.textContent="0.7.7");
+ document.querySelectorAll(".duo54Bar b span").forEach(e=>e.textContent="0.7.7");
+ const hv=document.querySelector(".duo60Ver");if(hv)hv.textContent="Studio 0.7.7";
+ document.title="DuoFrame Studio 0.7.7";
 }
 window.__duo66={openThumb,createAI,titleFromPrompt,renderTo};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(install,90));
@@ -14431,7 +14511,7 @@ setInterval(install,2000);
 </script>
 
 <style>
-/* ===== DuoFrame 0.6.8 Grabar premium: un solo estilo oscuro ===== */
+/* ===== DuoFrame 0.7.7 Grabar premium: un solo estilo oscuro ===== */
 body.studio:not(.podcast):not(.editorMode){--duo67Bg:#14161a;--duo67Panel:#1a1d23;--duo67Card:#22262f;--duo67Line:#303641;--duo67Txt:#eef1f6;--duo67Mut:#9aa3b5;--duo67Acc:#00d8a6}
 body.studio:not(.podcast):not(.editorMode) #recToolBar{background:var(--duo67Panel)!important;border:1px solid var(--duo67Line)!important;border-radius:12px!important;box-shadow:none!important;padding:4px 8px!important;align-items:center}
 body.studio:not(.podcast):not(.editorMode) #recToolBar button{color:var(--duo67Mut)!important;background:transparent!important}
@@ -14511,7 +14591,7 @@ body.studio:not(.podcast):not(.editorMode) [data-rec-pane="guion"] #script{width
 .duo67SaveNote{font-size:.74rem;color:#9aa3b5;line-height:1.45;margin-top:8px}
 </style>
 <script>
-/* DuoFrame 0.6.8 — Grabar premium */
+/* DuoFrame 0.7.7 — Grabar premium */
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
@@ -14732,15 +14812,1682 @@ function install(){
  }
 
  paintFrame();syncHandles();
- const brand=document.querySelector("#duo55Bar .brand small");if(brand)brand.textContent="0.6.8";
- document.querySelectorAll(".ver").forEach(e=>e.textContent="0.6.8");
- const hv=document.querySelector(".duo60Ver");if(hv)hv.textContent="Studio 0.6.8";
- document.title="DuoFrame Studio 0.6.8";
+ const brand=document.querySelector("#duo55Bar .brand small");if(brand)brand.textContent="0.7.7";
+ document.querySelectorAll(".ver").forEach(e=>e.textContent="0.7.7");
+ const hv=document.querySelector(".duo60Ver");if(hv)hv.textContent="Studio 0.7.7";
+ document.title="DuoFrame Studio 0.7.7";
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(install,140));
 else setTimeout(install,140);
 setTimeout(install,900);
 window.__duo67={get state(){return state;},save,syncHandles};
+})();
+</script>
+
+<style id="duo69css">
+/* DuoFrame 0.7.7 — timeline vacío de verdad: sin pistas ni bloques fantasma */
+#edTimeline .edTrack.duo69Empty{display:none!important}
+#duo69Empty{padding:26px 16px;text-align:center;color:#7c8598;font-size:13px}
+#edTimeline.duo69NoClip #edRuler,#edTimeline.duo69NoClip #edPlayhead{display:none!important}
+</style>
+<script id="duo69">
+/* DuoFrame 0.7.7 — capas fantasma de raíz.
+   Regla: el contenido del timeline pertenece al proyecto abierto.
+   Nada global guardado crea capas; una capa nace solo con acción explícita. */
+(function(){"use strict";
+const $=id=>document.getElementById(id);
+let lastGesture=0,pruning=false;
+["pointerdown","keydown","change"].forEach(ev=>
+  document.addEventListener(ev,()=>{lastGesture=Date.now();},true));
+function explicit(){return Date.now()-lastGesture<4000;}
+function hasClip(){
+  try{if(editBlob||lastBlobs)return true;}catch(e){}
+  const v=$("edVideoH");return !!(v&&v.src);
+}
+function clearGlobalOrphans(){
+  try{const st=JSON.parse(localStorage.getItem("duo47")||"{}");st.filters=[];
+    localStorage.setItem("duo47",JSON.stringify(st));}catch(e){}
+  try{localStorage.removeItem("duo48ExtraSubs");localStorage.removeItem("duo53Tracks");}catch(e){}
+  try{if(window.__duo47)__duo47.state.filters.length=0;}catch(e){}
+  document.querySelectorAll(".duo47Filter").forEach(e=>e.remove());
+}
+function removeDynamicEmpty(){
+  document.querySelectorAll('#edTimeline .edTrack[data-track="filters"],'+
+    '#edTimeline .edTrack[data-track="video2"],#edTimeline .edTrack[data-track="video3"],'+
+    '#edTimeline .edTrack[data-track^="duo53-"]').forEach(tr=>{
+    const lane=tr.querySelector(".edTrackLane");
+    const has=lane&&lane.querySelector(".edBlock,.duo47Filter,.duo48Block,.duo55LayerBlock,.kfDiamond");
+    if(!has)tr.remove();});
+}
+function pruneTimeline(){
+  if(pruning)return;pruning=true;
+  try{
+    removeDynamicEmpty();
+    const tl=$("edTimeline"),inner=$("edTlInner");if(!tl||!inner)return;
+    const clip=hasClip();let visible=0;
+    tl.classList.toggle("duo69NoClip",!clip);
+    tl.querySelectorAll(".edTrack").forEach(tr=>{
+      const lane=tr.querySelector(".edTrackLane");
+      const has=!!(clip&&lane&&lane.querySelector(
+        ".edBlock,.duo47Filter,.duo48Block,.duo55LayerBlock,.kfDiamond"));
+      tr.classList.toggle("duo69Empty",!has);
+      tr.classList.toggle("duo61EmptyTrack",!has);
+      if(has)visible++;
+    });
+    let empty=$("duo69Empty");
+    if(!visible&&!empty){empty=document.createElement("div");empty.id="duo69Empty";
+      empty.textContent="Importa un clip para empezar";inner.appendChild(empty);}
+    if(empty)empty.style.display=visible?"none":"";
+    const old=$("duo61EmptyTl");if(old)old.style.display="none";
+    tl.dataset.duo69VisibleTracks=String(visible);
+  }finally{pruning=false;}
+}
+function resetProjectContent(){
+  clearGlobalOrphans();
+  try{edLayers=[];edSel=null;}catch(e){}
+  try{edSegs=[];edVoiceSegs=[];edSelSeg=null;edSegKey="";edPlayOut=0;}catch(e){}
+  try{edCuts=[];}catch(e){}
+  try{duo33AudioItems=[];duo33Effects=[];duo33Sel=null;}catch(e){}
+  try{edMusic=null;edSfx=null;}catch(e){}
+  ["subs","titleText","text2","overlayText"].forEach(id=>{const e=$(id);if(e)e.value="";});
+  document.querySelectorAll(".edLayerHost,.edSubHost").forEach(h=>h.innerHTML="");
+  document.querySelectorAll('#edTimeline .edTrack[data-track="filters"],'+
+    '#edTimeline .edTrack[data-track="video2"],#edTimeline .edTrack[data-track="video3"],'+
+    '#edTimeline .edTrack[data-track^="duo53-"]').forEach(tr=>tr.remove());
+  document.querySelectorAll("#edTimeline .edTrackLane").forEach(l=>l.innerHTML="");
+  const ruler=$("edRuler");if(ruler)ruler.innerHTML="";
+  try{edRenderLayers();}catch(e){}
+  try{edRenderTimeline();}catch(e){}
+  pruneTimeline();
+}
+function install(){
+  clearGlobalOrphans();
+  /* Nueva línea de tiempo / proyecto nuevo: vacío garantizado. */
+  try{if(typeof duoNewProject==="function"&&!duoNewProject.__duo69){
+    const orig=duoNewProject;
+    const fn=function(){const r=orig.apply(this,arguments);resetProjectContent();return r;};
+    fn.__duo69=true;duoNewProject=fn;}}catch(e){}
+  /* Abrir proyecto: primero fuera huérfanos globales; el proyecto restaura lo suyo. */
+  try{if(typeof duoOpenProject==="function"&&!duoOpenProject.__duo69){
+    const orig=duoOpenProject;
+    const fn=async function(){clearGlobalOrphans();removeDynamicEmpty();
+      const r=await orig.apply(this,arguments);setTimeout(pruneTimeline,80);return r;};
+    fn.__duo69=true;duoOpenProject=fn;}}catch(e){}
+  /* Una capa solo nace de un gesto del usuario (clic, tecla o archivo elegido). */
+  try{if(typeof edAddLayer==="function"&&!edAddLayer.__duo69){
+    const orig=edAddLayer;
+    const fn=function(layer){
+      if(!explicit()){console.warn("DuoFrame: capa bloqueada sin acción explícita",layer&&layer.type);return null;}
+      const r=orig.apply(this,arguments);setTimeout(pruneTimeline,40);return r;};
+    fn.__duo69=true;edAddLayer=fn;}}catch(e){}
+  try{if(typeof edRenderTimeline==="function"&&!edRenderTimeline.__duo69){
+    const orig=edRenderTimeline;
+    const fn=function(){const r=orig.apply(this,arguments);pruneTimeline();return r;};
+    fn.__duo69=true;edRenderTimeline=fn;}}catch(e){}
+  /* Al abrir la app sin clip: timeline vacío, aunque hubiera basura guardada. */
+  if(!hasClip())resetProjectContent();else pruneTimeline();
+  setInterval(pruneTimeline,600);
+  window.__duo69={pruneTimeline,resetProjectContent,clearGlobalOrphans,hasClip,
+    visibleTracks:()=>document.querySelectorAll("#edTimeline .edTrack:not(.duo69Empty)").length,
+    visibleBlocks:()=>[...document.querySelectorAll(
+      "#edTimeline .edBlock,#edTimeline .duo47Filter,#edTimeline .duo48Block,#edTimeline .duo55LayerBlock")]
+      .filter(e=>e.offsetParent!==null).length};
+  const brand=document.querySelector("#duo55Bar .brand small");if(brand)brand.textContent="0.7.7";
+  document.querySelectorAll(".ver").forEach(e=>e.textContent="0.7.7");
+  const hv=document.querySelector(".duo60Ver");if(hv)hv.textContent="Studio 0.7.7";
+  document.title="DuoFrame Studio 0.7.7";
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(install,160));
+else setTimeout(install,160);
+setTimeout(install,1000);
+})();
+</script>
+
+<style id="duo70css">
+/* DuoFrame 0.7.7 — barra roja (cabezal) arrastrable y visible */
+#edTimeline #edPlayhead{pointer-events:auto!important;cursor:ew-resize!important;
+  z-index:40!important;width:3px!important;margin-left:0!important;touch-action:none!important}
+#edTimeline #edPlayhead::after{content:"";position:absolute;top:0;bottom:0;left:-10px;right:-10px}
+#edTimeline .edRuler{cursor:ew-resize!important;touch-action:none!important}
+#edTimeline.duo70Scrubbing{cursor:ew-resize!important;user-select:none!important}
+#edTimeline.duo70Scrubbing *{cursor:ew-resize!important}
+</style>
+<script id="duo70">
+/* DuoFrame 0.7.7 — la barra roja se mueve como antes:
+   clic y arrastre sobre la regla o sobre la propia barra roja mueve el cabezal,
+   y al reproducir la barra avanza sola siguiendo el video. */
+(function(){"use strict";
+const $=id=>document.getElementById(id);
+window.DUOFRAME_VERSION="0.7.7";
+let scrubbing=false,lastLeft=-1;
+function px(){try{return edTlPx||40;}catch(e){return 40;}}
+function dur(){try{return edOutDur()||0;}catch(e){return 0;}}
+function headW(){
+  const v=parseFloat(getComputedStyle(document.documentElement)
+    .getPropertyValue("--duo53HeadW"));
+  return Number.isFinite(v)&&v>60?v:132;
+}
+function paint(t){
+  const ph=$("edPlayhead");if(!ph)return;
+  const d=dur();t=Math.max(0,Math.min(t||0,d||t||0));
+  const left=headW()+t*px();
+  if(Math.abs(left-lastLeft)<0.5&&ph.style.marginLeft==="0px")return;
+  lastLeft=left;
+  ph.style.left=left+"px";
+  ph.style.marginLeft="0";
+  ph.style.transform="none";
+}
+function stateTime(){
+  let t=0;try{t=edPlayOut||0;}catch(e){}
+  const h=$("edVideoH");
+  try{
+    if(h&&!h.paused&&typeof edSegs!=="undefined"&&edSegs.length&&
+       typeof edSourceToOut==="function")t=edSourceToOut(h.currentTime);
+  }catch(e){}
+  return t;
+}
+function seekTo(t){
+  const d=dur();t=Math.max(0,Math.min(t||0,d||0));
+  try{edSeek(t);}catch(e){
+    try{edPlayOut=t;}catch(e2){}
+    try{edSyncUI();}catch(e3){}
+  }
+  paint(t);
+}
+function timeFromEvent(e){
+  const ruler=$("edRuler"),lane=$("laneVideo");
+  const base=(ruler&&ruler.getBoundingClientRect().width>0)?ruler:lane;
+  if(!base)return null;
+  const rect=base.getBoundingClientRect();
+  if(!rect.width)return null;
+  return Math.max(0,(e.clientX-rect.left)/px());
+}
+function startScrub(e){
+  const tl=$("edTimeline");if(!tl||scrubbing)return;
+  const t=timeFromEvent(e);if(t==null)return;
+  e.preventDefault();e.stopPropagation();
+  scrubbing=true;tl.classList.add("duo70Scrubbing");
+  const h=$("edVideoH");
+  const wasPlaying=!!(h&&!h.paused);
+  if(wasPlaying){try{edPause();}catch(err){try{h.pause();}catch(e2){}}}
+  seekTo(t);
+  const move=ev=>{const mt=timeFromEvent(ev);if(mt!=null)seekTo(mt);};
+  const up=()=>{
+    removeEventListener("pointermove",move,true);
+    removeEventListener("pointerup",up,true);
+    removeEventListener("pointercancel",up,true);
+    scrubbing=false;tl.classList.remove("duo70Scrubbing");
+    paint(stateTime());
+    if(wasPlaying){try{edPlay();}catch(err){}}
+  };
+  addEventListener("pointermove",move,true);
+  addEventListener("pointerup",up,true);
+  addEventListener("pointercancel",up,true);
+}
+function install(){
+  const tl=$("edTimeline");if(!tl)return;
+  if(!tl.dataset.duo70){
+    tl.dataset.duo70="1";
+    /* Captura: gana a los bloques y capas que antes se comían el clic. */
+    tl.addEventListener("pointerdown",e=>{
+      if(e.button!=null&&e.button!==0)return;
+      const onHead=e.target.closest&&
+        (e.target.closest("#edPlayhead")||e.target.closest("#edRuler"));
+      if(onHead)startScrub(e);
+    },true);
+  }
+  const brand=document.querySelector("#duo55Bar .brand small");
+  if(brand)brand.textContent="0.7.7";
+  document.querySelectorAll(".ver").forEach(e=>e.textContent="0.7.7");
+  const hv=document.querySelector(".duo60Ver");if(hv)hv.textContent="Studio 0.7.7";
+  document.title="DuoFrame Studio 0.7.7";
+  paint(stateTime());
+}
+/* Repintado continuo: la barra avanza al reproducir aunque otro
+   temporizador deje de sincronizarla. */
+(function loop(){
+  if(!scrubbing&&dur()>0)paint(stateTime());
+  requestAnimationFrame(loop);
+})();
+if(document.readyState==="loading")
+  document.addEventListener("DOMContentLoaded",()=>setTimeout(install,120));
+else setTimeout(install,120);
+setTimeout(install,900);
+window.__duo70={paint,seekTo,install,get scrubbing(){return scrubbing;}};
+})();
+</script>
+
+
+<style id="duo71css">
+/* DuoFrame 0.7.7 — nivel premium con marca DuoFrame */
+:root{--d71bg:#0a0a10;--d71side:#0d0d14;--d71card:#12121a;--d71card2:#171722;--d71line:#23232f;--d71txt:#f4f4f8;--d71mut:#9a9aad;--d71pur:#a78bfa;--d71lav:#b7a6ff;--d71purd:#2a2145;--d71grn:#34d399}
+body{background:var(--d71bg)!important;color:var(--d71txt)!important;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif!important}
+/* ---------- Inicio ---------- */
+#duo60Home{background:var(--d71bg)!important;color:var(--d71txt)!important}
+.duo60Wrap{grid-template-columns:224px 1fr!important}
+.duo60Side{background:var(--d71side)!important;border-right:1px solid var(--d71line)!important;padding:20px 14px!important;display:flex;flex-direction:column}
+.duo60Logo{font-size:21px!important;font-weight:800!important;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.duo60Logo:before{content:"▣";display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#c4b5fd,#8b5cf6);color:#1b1035;font-size:17px}
+.duo60Logo span{color:var(--d71pur)!important}
+.duo60Ver{color:var(--d71mut)!important;font-size:10px!important;letter-spacing:.22em;text-transform:uppercase;margin:2px 0 18px 44px!important}
+.d71Studio{display:flex;align-items:center;gap:10px;background:var(--d71card);border:1px solid var(--d71line);border-radius:12px;padding:10px 12px;margin-bottom:20px}
+.d71Studio i{font-style:normal;width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#fda4af,#fb923c);color:#431407;display:grid;place-items:center;font-weight:900}
+.d71Studio b{font-size:13px;display:block}.d71Studio small{color:var(--d71mut);font-size:11px;margin:0!important;text-transform:none!important;letter-spacing:0!important}
+.duo60Side small{color:#6d6d80!important;font-size:10px;letter-spacing:.18em!important;margin:16px 10px 6px!important}
+.duo60Side button{color:#c9c9d6!important;font-weight:600!important;font-size:13.5px!important;padding:10px 12px!important;border-radius:10px!important;position:relative}
+.duo60Side button:hover{background:#171722!important;color:#fff!important}
+.duo60Side button.on{background:var(--d71purd)!important;color:#fff!important;box-shadow:inset 2px 0 0 var(--d71pur)}
+.d71SideFoot{margin-top:auto}
+.d71PcCard{background:var(--d71card);border:1px solid var(--d71line);border-radius:14px;padding:14px;margin:18px 0 12px}
+.d71PcCard b{font-size:12.5px;display:block;margin:8px 0 4px}.d71PcCard p{color:var(--d71mut);font-size:11.5px;line-height:1.45;margin:0}
+.d71Shield{width:26px;height:26px;border-radius:8px;background:var(--d71purd);color:var(--d71lav);display:grid;place-items:center;font-size:13px}
+.d71Account{display:flex;align-items:center;gap:10px;border-top:1px solid var(--d71line);padding-top:12px;margin-top:8px}
+.d71Account i{font-style:normal;width:30px;height:30px;border-radius:50%;background:#4c3a7a;color:#e9e4ff;display:grid;place-items:center;font-weight:800;font-size:12px}
+.d71Account b{font-size:12.5px;display:block}.d71Account small{color:var(--d71mut);font-size:11px;margin:0!important;text-transform:none!important;letter-spacing:0!important}
+.duo60Main{padding:0 34px 40px!important;max-width:1180px!important}
+.d71Crumb{display:flex;align-items:center;gap:8px;height:52px;border-bottom:1px solid var(--d71line);color:#77778c;font-size:11px;letter-spacing:.14em;margin:0 -34px;padding:0 34px}
+.d71Crumb b{color:#e8e8f2;letter-spacing:0;font-size:12.5px}
+.d71Saved{margin-left:auto;letter-spacing:0;font-size:11.5px;color:#c9c9d6;border:1px solid var(--d71line);border-radius:999px;padding:5px 12px;background:var(--d71card)}
+.d71Saved:before{content:"● ";color:var(--d71grn);font-size:8px;vertical-align:2px}
+.d71Head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:34px 0 22px}
+.d71Eyebrow{color:var(--d71pur);font-size:10.5px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;margin-bottom:8px}
+.d71Head h1{font-size:34px;margin:0;letter-spacing:-.03em}.d71Head h1 span{color:var(--d71pur)}
+.d71Head p{color:var(--d71mut);margin:8px 0 0;font-size:13.5px}
+#duo60New{width:auto!important;min-height:0!important;background:var(--d71lav)!important;color:#1d1440!important;font:700 13.5px Inter,system-ui!important;border-radius:10px!important;padding:11px 18px!important;box-shadow:none!important;white-space:nowrap}
+#duo60New:hover{filter:brightness(1.07)}
+.d71Hero{position:relative;overflow:hidden;background:linear-gradient(115deg,#191426,#12121c 55%,#0f0f16);border:1px solid #2b2444;border-radius:18px;padding:34px 36px;display:grid;grid-template-columns:1fr 1.15fr;gap:20px;align-items:center;margin-bottom:30px}
+.d71Hero h2{font-size:32px;line-height:1.12;margin:10px 0 12px;letter-spacing:-.03em}.d71Hero h2 span{color:var(--d71pur);display:block}
+.d71Hero p{color:var(--d71mut);font-size:13px;line-height:1.55;margin:0 0 20px;max-width:340px}
+.d71HeroBtn{background:#241b42;color:#e9e4ff;border:1px solid #3d2f6e;border-radius:9px;padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer}
+.d71HeroBtn:hover{background:#2e2260}
+.d71Frames{position:relative;height:210px}
+.d71Frame{position:absolute;border:2px solid #4a4266;border-radius:14px;background:linear-gradient(180deg,#7c6aae 0%,#c99bb4 42%,#4b3a6b 43%,#2c2148 100%);box-shadow:0 24px 50px #000a;overflow:hidden}
+.d71Frame:before{content:"";position:absolute;width:26px;height:26px;border-radius:50%;background:#fde68a;top:22%;right:22%}
+.d71Frame:after{content:"";position:absolute;left:-10%;right:-10%;bottom:-6%;height:62%;background:linear-gradient(135deg,transparent 49%,#241a42 50%),linear-gradient(225deg,transparent 49%,#33255c 50%);background-size:55% 100%;background-repeat:no-repeat}
+.d71FrameH{width:340px;height:191px;left:0;top:14px;transform:rotate(-3deg)}
+.d71FrameV{width:118px;height:210px;right:26px;top:0;transform:rotate(3deg)}
+.d71FrameLbl{position:absolute;color:#8f8fa8;font-size:9px;letter-spacing:.16em}
+.duo60Main>h2,.d71SecH{font-size:16px!important;margin:26px 0 4px!important}
+.d71SecP{color:var(--d71mut);font-size:12px;margin:0 0 14px}
+.duo60Grid{grid-template-columns:repeat(3,1fr)!important;gap:14px!important;margin:0 0 8px!important}
+.duo60Card{background:var(--d71card)!important;border:1px solid var(--d71line)!important;border-radius:14px!important;padding:20px!important;min-height:132px!important}
+.duo60Card:hover{background:var(--d71card2)!important;border-color:#3d2f6e!important;transform:translateY(-1px)}
+.duo60Card i{font-size:15px!important;width:34px;height:34px;border-radius:10px;background:var(--d71purd);color:var(--d71lav);display:grid!important;place-items:center;margin-bottom:16px!important}
+.duo60Card b{font-size:14px!important}.duo60Card p{color:var(--d71mut)!important;font-size:12px!important}
+.duo60Card em{color:var(--d71pur)!important}
+.duo60Card .d71Go{color:var(--d71pur);font-size:12px;font-weight:700;display:block;margin-top:16px}
+.d71Tools{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:6px}
+.d71Tools .duo60Card{min-height:104px!important;padding:16px!important}
+.duo60Proj{background:var(--d71card)!important;border-color:var(--d71line)!important;border-radius:14px!important}
+.duo60Proj:hover{border-color:#3d2f6e!important}
+.duo60Thumb{background:linear-gradient(135deg,#2a2145,#171722)!important;color:var(--d71lav)}
+.duo60Empty{background:var(--d71card)!important;border:1px solid var(--d71line)!important;border-radius:14px!important;color:var(--d71mut)!important}
+.duo60Box{background:#12121a!important;border-color:var(--d71line)!important;border-radius:16px!important}
+.duo60Box button,.duo60Box label{background:#1b1b28!important;border-color:#2c2c3d!important}
+.duo60Box .green{background:var(--d71lav)!important;color:#1d1440!important;border-color:var(--d71lav)!important}
+/* ---------- App / Grabar / Editor ---------- */
+#duo55Bar{background:#0d0d14!important;border-bottom:1px solid var(--d71line)!important;color:var(--d71txt)!important}
+#duo55Bar button{background:#171722!important;border:1px solid #262637!important;color:#d8d8e6!important;border-radius:9px!important}
+#duo55Bar button:hover{background:#1f1f30!important}
+#duo55Bar button.on,#duo55Bar .on{background:var(--d71purd)!important;color:#fff!important;border-color:#3d2f6e!important}
+button.green,.green{background:var(--d71lav)!important;color:#1d1440!important;border-color:var(--d71lav)!important}
+input,select,textarea{background:#101018!important;border:1px solid #262637!important;color:var(--d71txt)!important;border-radius:9px!important}
+input:focus,select:focus,textarea:focus{outline:2px solid #6d5bd0!important;outline-offset:1px}
+.panel,.card,.box{background:var(--d71card)!important;border-color:var(--d71line)!important}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#2b2b3d;border-radius:99px}::-webkit-scrollbar-track{background:transparent}
+/* Conexión WiFi/QR rápida */
+#d71WifiBtn{background:var(--d71lav)!important;color:#1d1440!important;font-weight:800!important;border:0!important}
+#d71Wifi{position:fixed;inset:0;z-index:16000;background:#050508d9;display:none;align-items:center;justify-content:center;padding:18px}
+#d71Wifi.open{display:flex}
+.d71WifiBox{background:#12121a;border:1px solid #2b2444;border-radius:20px;max-width:760px;width:100%;padding:30px;color:var(--d71txt);box-shadow:0 30px 90px #000}
+.d71WifiBox h2{margin:6px 0 6px;font-size:26px;letter-spacing:-.02em}.d71WifiBox h2 span{color:var(--d71pur)}
+.d71WifiGrid{display:grid;grid-template-columns:250px 1fr;gap:26px;margin-top:20px;align-items:start}
+.d71Qr{background:#fff;border-radius:16px;padding:14px;min-height:222px;display:grid;place-items:center;color:#111}
+.d71Qr img,.d71Qr canvas,.d71Qr table{max-width:100%;height:auto}
+.d71Step{display:flex;gap:12px;margin:0 0 16px}.d71Step i{font-style:normal;flex:0 0 26px;width:26px;height:26px;border-radius:50%;background:var(--d71purd);color:var(--d71lav);display:grid;place-items:center;font-weight:800;font-size:12px}
+.d71Step b{font-size:14px;display:block}.d71Step p{color:var(--d71mut);font-size:12.5px;margin:3px 0 0;line-height:1.45}
+.d71Code{font:800 26px ui-monospace,monospace;letter-spacing:.18em;background:#0d0d14;border:1px dashed #3d2f6e;border-radius:12px;padding:12px;text-align:center;color:#e9e4ff}
+.d71WifiFoot{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.d71WifiFoot button{padding:11px 18px;border-radius:10px;border:1px solid #2c2c3d;background:#1b1b28;color:#fff;font-weight:700;cursor:pointer}
+.d71WifiFoot .go{background:var(--d71lav);color:#1d1440;border:0}
+.d71Status{color:var(--d71grn);font-size:12.5px;font-weight:700}
+@media(max-width:900px){.duo60Grid{grid-template-columns:1fr!important}.d71Tools{grid-template-columns:1fr 1fr}.d71Hero{grid-template-columns:1fr}.d71Frames{display:none}.d71WifiGrid{grid-template-columns:1fr}.duo60Wrap{grid-template-columns:1fr!important}.duo60Side{position:static!important;height:auto!important}}
+</style>
+<div id="d71Wifi" role="dialog" aria-label="Conectar celular por WiFi">
+ <div class="d71WifiBox">
+  <div class="d71Eyebrow">Conexión rápida · WiFi</div>
+  <h2>Tu celular, <span>como cámara.</span></h2>
+  <p style="color:#9a9aad;margin:0;font-size:13.5px">Sin cables. El mismo código sirve para Grabar, Podcast, Editor y exportar.</p>
+  <div class="d71WifiGrid">
+   <div><div class="d71Qr" id="d71Qr">Generando QR…</div>
+   <div class="d71Code" id="d71Code" style="margin-top:12px">······</div></div>
+   <div>
+    <div class="d71Step"><i>1</i><div><b>Misma red WiFi</b><p>PC y celular en la misma red para la conexión más rápida y estable.</p></div></div>
+    <div class="d71Step"><i>2</i><div><b>Escanea el QR</b><p>Apunta la cámara del celular. Se abre DuoFrame, sin instalar nada.</p></div></div>
+    <div class="d71Step"><i>3</i><div><b>Acepta cámara y micrófono</b><p>La imagen llega directo a esta PC. Nada se sube a la nube.</p></div></div>
+    <p class="d71Status" id="d71Status">Esperando celular…</p>
+   </div>
+  </div>
+  <div class="d71WifiFoot"><button class="go" id="d71GoGrabar">Ir a Grabar</button><button id="d71Copy">Copiar enlace</button><button id="d71Close">Cerrar</button></div>
+ </div>
+</div>
+<script>
+/* DuoFrame 0.7.7 — estilo premium + WiFi/QR rápido */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+function txt(el,t){if(el)el.textContent=t;}
+function home(){
+ const home=$("duo60Home");if(!home||home.dataset.d71)return;home.dataset.d71="1";
+ const side=home.querySelector(".duo60Side"),main=home.querySelector(".duo60Main");
+ if(side){
+  txt(side.querySelector(".duo60Ver"),"Studio · 0.7.7");
+  const labels={inicio:"⌂  Inicio",grabar:"▣  Grabación",podcast:"◉  Podcast",editor:"✂  Editor",
+   clips:"⚡  Clips / AutoClip",ia:"✦  IA gratis",thumb:"▣  Miniaturas",pub:"✎  Publicación",
+   cuenta:"◎  Mi cuenta",soporte:"?  Ayuda",ajustes:"⚙  Ajustes",atajos:"⌨  Atajos"};
+  side.querySelectorAll("[data-home]").forEach(b=>{if(labels[b.dataset.home])b.textContent=labels[b.dataset.home];});
+  const st=document.createElement("div");st.className="d71Studio";
+  st.innerHTML="<i>D</i><div><b>Mi estudio</b><small>Espacio personal</small></div>";
+  const ver=side.querySelector(".duo60Ver");if(ver)ver.after(st);
+  const foot=document.createElement("div");foot.className="d71SideFoot";
+  foot.innerHTML='<div class="d71PcCard"><div class="d71Shield">⛨</div><b>Tu contenido, en tu PC</b><p>Tus videos se quedan en tu dispositivo. La IA corre local, sin costo por usuario.</p></div>'+
+   '<div class="d71Account"><i>D</i><div><b>Mi cuenta</b><small>DuoFrame Studio 0.7.7</small></div></div>';
+  side.appendChild(foot);
+ }
+ if(main){
+  const crumb=document.createElement("div");crumb.className="d71Crumb";
+  crumb.innerHTML='DUOFRAME <span>/</span> <b>Inicio</b><span class="d71Saved">Guardado local</span>';
+  main.prepend(crumb);
+  const head=document.createElement("div");head.className="d71Head";
+  head.innerHTML='<div><div class="d71Eyebrow">Tu espacio creativo</div><h1>Tu estudio, <span>listo.</span></h1><p>Graba una vez. Prepara tus videos para cada formato.</p></div>';
+  crumb.after(head);
+  const nuevo=$("duo60New");
+  if(nuevo){nuevo.textContent="＋  Nueva grabación";head.appendChild(nuevo);
+   nuevo.onclick=()=>{home.classList.add("hide");const g=$("modeGrabar");if(g)g.click();openWifi();};}
+  const hero=document.createElement("div");hero.className="d71Hero";
+  hero.innerHTML='<div><div class="d71Eyebrow">✦ Primeros pasos</div><h2>Una idea.<span>Dos formatos.</span></h2>'+
+   '<p>Conecta tu celular por WiFi con un QR y graba horizontal 16:9 y vertical 9:16 en la misma toma.</p>'+
+   '<button class="d71HeroBtn" id="d71HeroWifi">Conectar celular por WiFi →</button></div>'+
+   '<div class="d71Frames"><div class="d71Frame d71FrameH"></div><div class="d71Frame d71FrameV"></div>'+
+   '<span class="d71FrameLbl" style="left:150px;bottom:2px">16:9 HORIZONTAL</span>'+
+   '<span class="d71FrameLbl" style="right:38px;bottom:-14px">9:16 VERTICAL</span></div>';
+  head.after(hero);
+  const hw=$("d71HeroWifi");if(hw)hw.onclick=openWifi;
+  const grid=main.querySelector(".duo60Grid");
+  if(grid){
+   const h=document.createElement("h2");h.className="d71SecH";h.textContent="¿Qué quieres crear?";
+   const p=document.createElement("p");p.className="d71SecP";p.textContent="Elige un espacio para empezar";
+   grid.before(h);h.after(p);
+   const go={grabar:"Comenzar ↘",podcast:"Ver espacio ↘",editor:"Abrir editor ↘"};
+   const tools=document.createElement("div");tools.className="d71Tools";
+   grid.querySelectorAll(".duo60Card").forEach(c=>{
+    const a=c.dataset.home;
+    if(go[a]){const s=document.createElement("span");s.className="d71Go";s.textContent=go[a];c.appendChild(s);}
+    else tools.appendChild(c);
+   });
+   grid.after(tools);
+  }
+  const recentH=[...main.querySelectorAll("h2")].find(e=>/Proyectos recientes/.test(e.textContent));
+  if(recentH){const p=document.createElement("p");p.className="d71SecP";p.textContent="Tus proyectos guardados en esta PC";recentH.after(p);}
+ }
+}
+/* WiFi/QR: clona el QR y código reales ya generados por DuoFrame */
+let wifiTimer=null;
+function syncWifi(){
+ const qr=$("qr"),box=$("d71Qr"),code=$("roomCode");
+ if(qr&&box&&qr.innerHTML.trim())box.innerHTML=qr.innerHTML;
+ if(code)txt($("d71Code"),code.textContent.trim()||"······");
+ const st=$("d71Status");
+ const conn=document.body.innerText.match(/Celular conectado|conectado ✓|En vivo/i);
+ if(st)st.textContent=conn?"● Celular conectado. Listo para grabar.":"Esperando celular… escanea el QR.";
+}
+function openWifi(){const w=$("d71Wifi");if(!w)return;w.classList.add("open");syncWifi();
+ clearInterval(wifiTimer);wifiTimer=setInterval(syncWifi,900);}
+function closeWifi(){const w=$("d71Wifi");if(w)w.classList.remove("open");clearInterval(wifiTimer);}
+function wifiBtn(){
+ const bar=$("duo55Bar");if(!bar||$("d71WifiBtn"))return;
+ const b=document.createElement("button");b.id="d71WifiBtn";b.textContent="▣ WiFi / QR";
+ b.title="Conectar celular por WiFi";b.onclick=openWifi;bar.appendChild(b);
+}
+function version(){
+ document.title="DuoFrame Studio 0.7.7";
+ document.querySelectorAll(".ver").forEach(e=>e.textContent="0.7.7");
+ const brand=document.querySelector("#duo55Bar .brand small");if(brand)brand.textContent="0.7.7";
+ const hv=document.querySelector(".duo60Ver");if(hv&&/Studio/.test(hv.textContent))hv.textContent="Studio · 0.7.7";
+}
+function install(){home();wifiBtn();version();}
+const c=$("d71Close");if(c)c.onclick=closeWifi;
+const g=$("d71GoGrabar");if(g)g.onclick=()=>{closeWifi();const h=$("duo60Home");if(h)h.classList.add("hide");const m=$("modeGrabar");if(m)m.click();};
+const cp=$("d71Copy");if(cp)cp.onclick=async()=>{const l=$("camLink");
+ try{await navigator.clipboard.writeText(l?l.value:location.href);cp.textContent="Enlace copiado ✓";}catch(e){cp.textContent="Copia el código de arriba";}};
+const w=$("d71Wifi");if(w)w.addEventListener("click",e=>{if(e.target===w)closeWifi();});
+addEventListener("keydown",e=>{if(e.key==="Escape")closeWifi();});
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(install,150));
+else setTimeout(install,150);
+setTimeout(install,1000);setInterval(()=>{wifiBtn();version();},2500);
+window.__duo71={openWifi,closeWifi,install};
+})();
+</script>
+
+<style id="duo72-phone">
+/* DuoFrame 0.7.7 — celular premium: conectado a tu PC, cámara trasera, WiFi local */
+body.duo72Phone{background:radial-gradient(900px 600px at 50% -10%,#241b3d 0%,#12101d 45%,#0a0a10 100%)!important;color:#f2f0fa!important;min-height:100dvh}
+body.duo72Phone .modeTabs,body.duo72Phone #togglePanels,body.duo72Phone footer,body.duo72Phone #duo55Bar,body.duo72Phone .duo60Side{display:none!important}
+.duo72Wrap{max-width:520px;margin:0 auto;padding:28px 18px 40px;text-align:center}
+.duo72Logo{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:-.02em;margin:6px 0 26px;color:#fff}
+.duo72Logo .ic{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#c9b8ff,#9d7bff);display:grid;place-items:center;color:#241b3d;font-size:19px}
+.duo72Logo span em{font-style:normal;color:#c9b8ff}
+.duo72Card{background:rgba(18,18,26,.92);border:1px solid rgba(201,184,255,.16);border-radius:22px;padding:30px 24px 24px;box-shadow:0 24px 60px rgba(0,0,0,.5);text-align:center}
+.duo72PhoneIc{width:64px;height:64px;margin:0 auto 16px;border-radius:18px;background:#1c1930;border:1px solid rgba(201,184,255,.22);display:grid;place-items:center;font-size:28px;color:#c9b8ff}
+.duo72Eyebrow{font-size:11px;font-weight:800;letter-spacing:.22em;color:#b79cff;text-transform:uppercase;margin:0 0 8px}
+.duo72Title{font-size:30px;font-weight:800;letter-spacing:-.02em;margin:0 0 10px;color:#fff;line-height:1.12}
+.duo72Sub{color:#b9b4cc;font-size:15px;line-height:1.55;margin:0 auto 20px;max-width:380px}
+.duo72State{display:inline-flex;align-items:center;gap:8px;background:#17142a;border:1px solid rgba(201,184,255,.2);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;color:#d9d2f5;margin-bottom:18px}
+.duo72Dot{width:9px;height:9px;border-radius:50%;background:#f5a623;box-shadow:0 0 0 4px rgba(245,166,35,.15)}
+.duo72Dot.on{background:#2ee6a8;box-shadow:0 0 0 4px rgba(46,230,168,.15)}
+.duo72Foot{border-top:1px solid rgba(255,255,255,.08);margin-top:20px;padding-top:16px;color:#8f89a8;font-size:12.5px;line-height:1.5}
+body.duo72Phone #camView .stack,body.duo72Phone #receiveView{max-width:520px;margin:0 auto;padding:0 18px 40px}
+body.duo72Phone #camPreview{width:calc(100% - 36px);max-width:520px;margin:14px auto 0;display:block;border-radius:20px;border:1px solid rgba(201,184,255,.2);background:#000;aspect-ratio:16/9;object-fit:cover}
+body.duo72Phone #startCamBtn,body.duo72Phone #receiveView .primary.big,body.duo72Phone #receiveWake{background:linear-gradient(135deg,#cdbcfc,#b79cff)!important;color:#241b3d!important;border:0!important;border-radius:14px!important;font-weight:800!important;font-size:16px!important;padding:16px 18px!important;width:100%;box-shadow:0 10px 28px rgba(157,123,255,.35)}
+body.duo72Phone #camView button,body.duo72Phone #receiveView button,body.duo72Phone #camView select{background:#1c1930!important;color:#e9e4fb!important;border:1px solid rgba(201,184,255,.22)!important;border-radius:12px!important;padding:12px!important}
+body.duo72Phone #camView .lensBtn.active{background:#9d7bff!important;color:#fff!important}
+body.duo72Phone #camView label{color:#b9b4cc!important;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+body.duo72Phone #receiveView .recvCard{background:rgba(18,18,26,.92)!important;border:1px solid rgba(201,184,255,.16)!important;border-radius:22px!important;color:#f2f0fa!important;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+body.duo72Phone #receiveView h1{color:#fff}
+body.duo72Phone #receiveView .small,body.duo72Phone #camView .small{color:#b9b4cc!important}
+body.duo72Phone #receiveCode{color:#c9b8ff!important}
+body.duo72Phone #camRec{background:#e5484d;color:#fff;border-radius:999px;padding:6px 14px;font-weight:800;width:max-content;margin:10px auto 0}
+body.duo72Phone #camOrientWarn{background:#241b3d;color:#c9b8ff;border-radius:12px;padding:10px;margin:12px 18px 0;text-align:center;font-weight:700}
+@media(max-width:560px){.duo72Title{font-size:26px}.duo72Card{padding:24px 18px 20px}}
+</style>
+<script id="duo72-phone-js">
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const p=new URLSearchParams(location.search);
+const isCam=!!(p.get("cam")||p.get("guest")), isRecv=!!(p.get("receive")||p.get("recibir"));
+if(!isCam&&!isRecv)return;
+document.body.classList.add("duo72Phone");
+function head(eyebrow,title,sub){
+ const w=document.createElement("div");w.className="duo72Wrap";w.id="duo72Head";
+ w.innerHTML='<div class="duo72Logo"><span class="ic">▣</span><span>Duo<em>Frame</em></span></div>'+
+ '<div class="duo72Card"><div class="duo72PhoneIc">▯</div>'+
+ '<p class="duo72Eyebrow">'+eyebrow+'</p><h1 class="duo72Title" id="duo72Title">'+title+'</h1>'+
+ '<p class="duo72Sub">'+sub+'</p>'+
+ '<div class="duo72State"><span class="duo72Dot" id="duo72Dot"></span><span id="duo72State">Conectando con tu PC…</span></div>'+
+ '<div id="duo72Slot"></div>'+
+ '<p class="duo72Foot">La transferencia se hace dentro de tu Wi-Fi. El video no pasa por la nube.</p></div>';
+ return w;
+}
+function setState(msg,on){const s=$("duo72State"),d=$("duo72Dot"),t=$("duo72Title");
+ if(s)s.textContent=msg;if(d)d.classList.toggle("on",!!on);
+ if(t)t.textContent=on?"Conectado a tu PC":(isRecv?"Conectando a tu PC":"Cámara de tu celular");}
+function install(){
+ if($("duo72Head"))return;
+ if(isCam){
+  const view=$("camView");if(!view)return;
+  const h=head("Cámara del teléfono","Cámara de tu celular","Graba con la cámara trasera y envíalo directo por la red Wi-Fi local a tu PC.");
+  view.parentNode.insertBefore(h,view);
+  const btn=$("startCamBtn"),slot=$("duo72Slot");
+  if(btn&&slot){slot.appendChild(btn);btn.textContent="◎  Grabar con la cámara trasera";}
+  setState("Toca grabar y acepta cámara y micrófono",false);
+ }else{
+  const view=$("receiveView");if(!view)return;
+  const h=head("Cámara del teléfono","Conectando a tu PC","Graba un video con la cámara trasera y envíalo directo por la red Wi-Fi local.");
+  view.parentNode.insertBefore(h,view);
+  const slot=$("duo72Slot");
+  if(slot){const a=document.createElement("a");a.href=location.pathname+"?cam="+encodeURIComponent((p.get("receive")||p.get("recibir")||"").toUpperCase());
+   a.textContent="◎  Grabar con la cámara";a.style.cssText="display:block;background:linear-gradient(135deg,#cdbcfc,#b79cff);color:#241b3d;font-weight:800;font-size:16px;padding:16px 18px;border-radius:14px;text-decoration:none;box-shadow:0 10px 28px rgba(157,123,255,.35)";
+   slot.appendChild(a);}
+ }
+}
+function poll(){
+ if(isRecv){const d=$("receiveDot"),s=$("receiveState");
+  const on=!!(d&&d.classList.contains("on"));
+  setState(on?"Conectado a tu PC · listo para recibir y enviar":(s?s.textContent:"Conectando con tu PC…"),on);}
+ else{const st=(document.querySelector("#status")||{}).textContent||"";
+  const on=/Enviando tu cámara|Conectado|GRABANDO/i.test(st);
+  if(on)setState("Conectado a tu PC · enviando cámara trasera",true);
+  else if(/No encuentro|Se cortó|No pude/i.test(st))setState(st.replace(/^[^A-Za-zÁÉÍÓÚ]+/,"").slice(0,90),false);}
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(install,120));
+else setTimeout(install,120);
+setTimeout(install,900);setInterval(poll,900);
+window.__duo72={install,setState};
+})();
+</script>
+
+<style id="duo73-timeline">
+/* DuoFrame 0.7.7 — timeline: solo pista principal al inicio, regla visible, altura ajustable */
+#duo58Quick{display:none!important}
+#duo61EmptyTl{display:none!important}
+#edTimeline .edTrack.duo73Hidden{display:none!important}
+#edTlInner{min-width:100%!important}
+#edTimeline .edTrack{position:relative!important;margin-bottom:3px!important}
+#edTimeline .edTrackName{flex:0 0 150px!important;max-width:150px!important;min-width:150px!important;box-sizing:border-box!important;overflow:hidden!important}
+#edTimeline .edTrackLane{flex:1 1 auto!important;min-width:280px!important;height:44px;min-height:28px!important;position:relative!important}
+#edRuler{display:block!important;visibility:visible!important;opacity:1!important;height:26px!important;min-height:26px!important;position:relative!important;background:#101018!important;border-bottom:1px solid rgba(183,156,255,.35)!important;cursor:pointer!important;z-index:7!important;overflow:hidden!important}
+#edRuler .duo73Tick{position:absolute;top:0;bottom:0;border-left:1px solid rgba(183,156,255,.4);color:#cfc6f5;font-size:11px;font-weight:700;padding:5px 0 0 5px;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
+#edRuler .edRulerTick{color:#cfc6f5!important;font-size:11px!important}
+.duo73Grip{position:absolute;left:0;right:0;bottom:-4px;height:9px;cursor:ns-resize;z-index:30;touch-action:none}
+.duo73Grip::after{content:"";position:absolute;left:50%;bottom:3px;transform:translateX(-50%);width:46px;height:3px;border-radius:99px;background:rgba(183,156,255,.0);transition:background .15s}
+.duo73Grip:hover::after,.duo73Grip.drag::after{background:rgba(183,156,255,.85)}
+body.duo73Resizing{cursor:ns-resize!important;user-select:none!important}
+</style>
+<script>
+/* DuoFrame 0.7.7 — solo Video al inicio; capa solo si tiene contenido; regla de tiempo; altura arrastrable */
+(function(){
+"use strict";
+function $(id){return document.getElementById(id);}
+function isMain(tr){
+  if(!tr)return false;
+  if(tr.dataset&&tr.dataset.track==="video")return true;
+  var lane=tr.querySelector(".edTrackLane");
+  if(lane&&lane.id==="laneVideo")return true;
+  var n=tr.querySelector(".edTrackName");
+  return !!(n&&n.textContent.trim().replace(/\s+/g," ").replace(/🔒|👁|🔊|🚫|🔇/g,"").trim()==="Video");
+}
+function hasContent(tr){
+  var lane=tr.querySelector(".edTrackLane");if(!lane)return false;
+  var blocks=lane.querySelectorAll(".edBlock,.duo47Filter,.duo48Block,.duo55LayerBlock,.duo53Block,.kfDiamond");
+  for(var i=0;i<blocks.length;i++){
+    var t=(blocks[i].textContent||"").trim();
+    if(/Arrastra el material/i.test(t))continue;
+    return true;
+  }
+  return false;
+}
+function trackKey(tr,i){
+  var lane=tr.querySelector(".edTrackLane");
+  return (tr.dataset&&tr.dataset.track)||(lane&&lane.id)||("t"+i);
+}
+function fmt(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
+function renderRuler(){
+  var ruler=$("edRuler"),inner=$("edTlInner");
+  if(!ruler||!inner)return;
+  var first=inner.querySelector(".edTrack:not(.duo73Hidden)")||inner.querySelector(".edTrack");
+  if(first&&ruler.nextElementSibling!==first)inner.insertBefore(ruler,first);
+  var name=first?first.querySelector(".edTrackName"):null;
+  var lane=first?first.querySelector(".edTrackLane"):null;
+  var headW=name?name.offsetWidth:150;
+  var laneW=lane?lane.clientWidth:Math.max(280,inner.clientWidth-headW);
+  ruler.style.marginLeft=headW+"px";
+  ruler.style.width=laneW+"px";
+  if(ruler.querySelectorAll(".edRulerTick").length>1)return; /* la app ya pintó marcas */
+  var zoom=$("edTlZoom"),px=zoom?Math.max(8,+zoom.value||40):40;
+  var dur=0;
+  try{if(typeof edDur==="function")dur=+edDur()||0;}catch(e){}
+  if(!dur){var v=document.querySelector("#edVideoH,#edVideoV,video");if(v&&isFinite(v.duration))dur=v.duration;}
+  var span=Math.max(dur,laneW/px,10);
+  var steps=[1,2,5,10,15,30,60,120],step=steps[steps.length-1];
+  for(var i=0;i<steps.length;i++){if(steps[i]*px>=64){step=steps[i];break;}}
+  var html="";
+  for(var t=0;t<=span+0.001;t+=step){
+    html+='<span class="duo73Tick" style="left:'+(t*px)+'px">'+fmt(t)+"</span>";
+  }
+  if(ruler.__duo73Html!==html){ruler.innerHTML=html;ruler.__duo73Html=html;}
+}
+function addGrip(tr,i){
+  if(tr.querySelector(":scope > .duo73Grip"))return;
+  var lane=tr.querySelector(".edTrackLane");if(!lane)return;
+  var key=trackKey(tr,i);
+  try{var saved=+localStorage.getItem("duo73TrackH_"+key);if(saved>=28&&saved<=160)lane.style.height=saved+"px";}catch(e){}
+  var g=document.createElement("div");
+  g.className="duo73Grip";g.title="Arrastra para hacer la pista más amplia";
+  tr.appendChild(g);
+  g.addEventListener("pointerdown",function(ev){
+    ev.preventDefault();ev.stopPropagation();
+    var startY=ev.clientY,startH=lane.offsetHeight;
+    g.classList.add("drag");document.body.classList.add("duo73Resizing");
+    function move(e){
+      var h=Math.max(28,Math.min(160,startH+(e.clientY-startY)));
+      lane.style.height=h+"px";
+    }
+    function up(){
+      g.classList.remove("drag");document.body.classList.remove("duo73Resizing");
+      try{localStorage.setItem("duo73TrackH_"+key,String(lane.offsetHeight));}catch(e){}
+      removeEventListener("pointermove",move);removeEventListener("pointerup",up);
+    }
+    addEventListener("pointermove",move);addEventListener("pointerup",up);
+  });
+  g.addEventListener("dblclick",function(ev){
+    ev.preventDefault();lane.style.height="44px";
+    try{localStorage.removeItem("duo73TrackH_"+key);}catch(e){}
+  });
+}
+function apply(){
+  var q=$("duo58Quick");if(q)q.remove();
+  var tl=$("edTimeline");if(!tl)return;
+  var tracks=tl.querySelectorAll(".edTrack");
+  tracks.forEach(function(tr,i){
+    var show=isMain(tr)||hasContent(tr);
+    tr.classList.toggle("duo73Hidden",!show);
+    if(show)addGrip(tr,i);
+  });
+  renderRuler();
+}
+var timer=null;
+function schedule(){clearTimeout(timer);timer=setTimeout(apply,60);}
+function install(){
+  apply();
+  var tl=$("edTimeline");
+  if(tl&&!tl.__duo73Obs){
+    tl.__duo73Obs=new MutationObserver(schedule);
+    tl.__duo73Obs.observe(tl,{childList:true,subtree:true});
+  }
+  var zoom=$("edTlZoom");
+  if(zoom&&!zoom.__duo73){zoom.__duo73=true;zoom.addEventListener("input",schedule);}
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(install,80);});
+else setTimeout(install,80);
+setTimeout(install,700);
+setInterval(apply,900);
+addEventListener("resize",schedule);
+window.__duo73={apply:apply,hasContent:hasContent,isMain:isMain};
+})();
+</script>
+
+<style id="duo74-style">
+#d71Wifi .duo74RouteBox{margin-top:16px;background:#0d0d14;border:1px solid #2b2444;border-radius:14px;padding:14px}
+#d71Wifi .duo74RouteBox b{font-size:13px}
+#d71Wifi .duo74RouteBox p{color:#9a9aad;font-size:12.5px;line-height:1.55;margin:6px 0 0}
+#d71Wifi .duo74Modes{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+#d71Wifi .duo74Modes button{padding:10px 14px;border-radius:10px;border:1px solid #2c2c3d;background:#1b1b28;color:#fff;font-weight:800;cursor:pointer}
+#d71Wifi .duo74Modes button.on{background:#c9b8ff;color:#1d1440;border-color:#c9b8ff}
+#duo74RouteLine{color:#2ee6a8;font-size:12.5px;font-weight:800;margin-top:8px}
+</style>
+<script id="duo74-ui">
+/* DuoFrame 0.7.7 — QR WiFi local, explicación señalización vs video,
+   ruta real en pantalla y transferencia rápida 64 KB con drenaje por evento. */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const mode=window.__duo74Mode||"wifi";
+function wifiUrl(url){
+ try{const u=new URL(url,location.href);
+  if(mode==="wifi")u.searchParams.set("wifi","1");else u.searchParams.delete("wifi");
+  return u.toString();}catch(e){return url;}
+}
+function regenQr(el,url,w){
+ if(!el||typeof QRCode==="undefined")return;
+ if(el.dataset.duo74===url)return;
+ el.dataset.duo74=url;el.innerHTML="";
+ try{new QRCode(el,{text:url,width:w||150,height:w||150,correctLevel:QRCode.CorrectLevel.M});}catch(e){}
+}
+function syncQr(){
+ const cam=$("camLink");
+ if(cam&&cam.value&&/cam=/.test(cam.value)){
+  const u=wifiUrl(cam.value);
+  if(cam.value!==u)cam.value=u;
+  regenQr($("qr"),u,140);
+  const box=$("d71Qr"),qr=$("qr");
+  if(box&&qr&&box.innerHTML!==qr.innerHTML)box.innerHTML=qr.innerHTML;
+ }
+ const code=(window.__duoRoomCode&&window.__duoRoomCode())||"";
+ if(code){
+  const base=location.protocol==="file:"?"https://duoframeapp.com/app.html":location.origin+location.pathname.replace(/[^/]*$/,"app.html");
+  const recv=wifiUrl(base+"?receive="+code);
+  regenQr($("edPhoneQr"),recv,150);
+  regenQr($("exQr"),recv,150);
+ }
+}
+function routeText(){
+ const r=window.__duo74RouteInfo||{};
+ let t="Ruta: "+(r.route||"—");
+ if(r.localType||r.remoteType)t+=" ("+(r.localType||"?")+" → "+(r.remoteType||"?")+")";
+ if(r.rttMs!=null)t+=" · "+r.rttMs+" ms";
+ if(r.mbps)t+=" · "+r.mbps+" Mbps";
+ return t;
+}
+function installModal(){
+ const box=document.querySelector("#d71Wifi .d71WifiBox");
+ if(!box||$("duo74RouteBox"))return;
+ const steps=box.querySelectorAll(".d71Step p");
+ if(steps[2])steps[2].textContent="El video va directo por tu WiFi a esta PC. No pasa por la nube ni por un relay.";
+ const d=document.createElement("div");
+ d.className="duo74RouteBox";d.id="duo74RouteBox";
+ d.innerHTML="<b>WiFi local directo (lo más rápido)</b>"+
+  "<p>El QR abre la página segura de DuoFrame y la <b>señalización</b> (mensajes pequeños para que PC y celular se presenten) usa internet. "+
+  "El <b>video y los archivos</b> no: viajan directo entre tu celular y tu PC por la misma WiFi, sin nube y sin relay. "+
+  "Si el celular está en otra red, cambia a Internet.</p>"+
+  '<div class="duo74Modes"><button type="button" id="duo74WifiBtn">▣ WiFi local · rápido</button>'+
+  '<button type="button" id="duo74NetBtn">Internet · otra red</button></div>'+
+  '<div id="duo74RouteLine"></div>';
+ const foot=box.querySelector(".d71WifiFoot");
+ if(foot)foot.before(d);else box.appendChild(d);
+ const wb=$("duo74WifiBtn"),nb=$("duo74NetBtn");
+ if(wb){wb.classList.toggle("on",mode==="wifi");wb.onclick=()=>{if(mode!=="wifi"&&window.__duo74)window.__duo74.setMode("wifi");};}
+ if(nb){nb.classList.toggle("on",mode==="internet");nb.onclick=()=>{if(mode!=="internet"&&window.__duo74)window.__duo74.setMode("internet");};}
+}
+function paintRoute(){
+ const el=$("duo74RouteLine");if(el)el.textContent=routeText();
+ const foot=document.querySelector(".duo72Foot");
+ if(foot)foot.textContent="Video y archivos directos por tu WiFi, sin nube. Solo la señalización usa internet. "+routeText();
+}
+addEventListener("duo74-route",paintRoute);
+
+/* Transferencia rápida: 64 KB, umbral de drenaje por evento, sin guardar
+   en localStorage en cada bloque (eso frenaba el envío). */
+function drain(dc,openFn){
+ return new Promise((resolve,reject)=>{
+  if(!dc||dc.bufferedAmount<=512*1024)return resolve();
+  let done=false;
+  const finish=err=>{if(done)return;done=true;clearTimeout(t);
+   try{dc.removeEventListener("bufferedamountlow",onLow);}catch(e){}
+   err?reject(err):resolve();};
+  const onLow=()=>finish();
+  const t=setTimeout(()=>finish(new Error("El otro equipo dejó de recibir (30 s). Deja su página abierta y reintenta.")),30000);
+  try{dc.bufferedAmountLowThreshold=256*1024;dc.addEventListener("bufferedamountlow",onLow);}catch(e){}
+  const iv=setInterval(()=>{if(!openFn()){clearInterval(iv);finish(new Error("Se cortó la conexión durante el envío."));}
+   else if(dc.bufferedAmount<=512*1024){clearInterval(iv);finish();}},40);
+ });
+}
+function fastSend(){
+ if(typeof edSendToPhone==="function"&&!edSendToPhone.__duo74){
+  const fast=async function(blob,name,onProgress){
+   if(typeof dataConn==="undefined"||!dataConn||!dataConn.open)
+    throw new Error("El celular no está conectado. Escanea el QR WiFi y deja esa página abierta.");
+   const id="f"+Date.now().toString(36),buf=await blob.arrayBuffer();
+   const dc=dataConn.dataChannel||dataConn._dc||null;
+   const send=o=>{if(!dataConn.open)throw new Error("Se cortó la conexión con el celular durante el envío.");dataConn.send(o);};
+   send({type:"file-start",id,name,mime:blob.type||"video/mp4",size:buf.byteLength});
+   const CH=64*1024;let sent=0,lastPct=-1;const t0=performance.now();
+   for(let off=0;off<buf.byteLength;off+=CH){
+    if(window.__exCancel)throw new Error("Exportación cancelada por ti.");
+    await drain(dc,()=>dataConn.open);
+    const slice=buf.slice(off,Math.min(buf.byteLength,off+CH));
+    send({type:"file-chunk",id,seq:off/CH,data:slice});
+    sent+=slice.byteLength;
+    const pct=sent/buf.byteLength*100;
+    if(onProgress&&pct-lastPct>=0.5){lastPct=pct;onProgress(pct);}
+   }
+   send({type:"file-end",id});
+   try{localStorage.setItem("duo051_resume",JSON.stringify({id,name,sent,size:buf.byteLength,mbps:Math.round(sent/1048576/((performance.now()-t0)/1000)*10)/10}));}catch(e){}
+   if(onProgress)onProgress(100);
+  };
+  fast.__duo74=true;edSendToPhone=fast;
+ }
+ if(typeof duoSendToPc==="function"&&!duoSendToPc.__duo74){
+  const fastUp=async function(file){
+   const rc=window.__recvConn;
+   if(!rc||!rc.open){alert("Todavía no hay conexión con la PC. Revisa que DuoFrame siga abierto ahí y espera a que diga Conectado.");return;}
+   if(file.size>200*1024*1024&&!confirm("Este archivo pesa "+(file.size/1048576).toFixed(0)+" MB. Puede tardar y fallar si se corta el Wi-Fi. ¿Enviar de todos modos?"))return;
+   duoSendCancel=false;duoSendId="u"+Date.now().toString(36);
+   const id=duoSendId,dc=rc.dataChannel||rc._dc||null;
+   $("receiveSendWrap").classList.remove("hide");
+   $("receiveSendFill").style.width="0%";
+   $("receiveSendText").textContent="Enviando "+file.name+" ("+(file.size/1048576).toFixed(1)+" MB) directo por WiFi…";
+   rc.send({type:"up-start",id,name:file.name,mime:file.type||"",size:file.size});
+   const buf=await file.arrayBuffer(),CH=64*1024;let sent=0;const t0=performance.now();
+   for(let off=0;off<buf.byteLength;off+=CH){
+    if(duoSendCancel){try{rc.send({type:"up-cancel",id});}catch(e){}
+     $("receiveSendText").textContent="Envío cancelado.";
+     setTimeout(()=>$("receiveSendWrap").classList.add("hide"),3000);return;}
+    if(!rc.open){$("receiveSendText").textContent="Se cortó la conexión con la PC. Vuelve a intentarlo.";return;}
+    try{await drain(dc,()=>rc.open);}catch(e){$("receiveSendText").textContent=e.message;return;}
+    const slice=buf.slice(off,Math.min(buf.byteLength,off+CH));
+    rc.send({type:"up-chunk",id,data:slice});
+    sent+=slice.byteLength;
+    const pct=Math.round(sent/buf.byteLength*100);
+    const mbps=sent/1048576/Math.max(0.1,(performance.now()-t0)/1000);
+    $("receiveSendFill").style.width=pct+"%";
+    if(pct<100)$("receiveSendText").textContent="Enviando "+file.name+"… "+pct+"% · "+mbps.toFixed(1)+" MB/s por WiFi";
+   }
+   rc.send({type:"up-end",id});
+   $("receiveSendText").textContent="Enviado por WiFi. Esperando confirmación de la PC…";
+  };
+  fastUp.__duo74=true;duoSendToPc=fastUp;
+ }
+}
+function version(){
+ document.title="DuoFrame Studio 0.7.7";
+ document.querySelectorAll(".ver").forEach(e=>e.textContent="0.7.7");
+ const b=document.querySelector("#duo55Bar .brand small");if(b)b.textContent="0.7.7";
+ document.querySelectorAll(".duo54Bar b span").forEach(e=>e.textContent="0.7.7");
+ const hv=document.querySelector(".duo60Ver");if(hv&&/Studio/.test(hv.textContent))hv.textContent="Studio · 0.7.7";
+ window.DUOFRAME_VERSION="0.7.7";
+}
+function install(){installModal();syncQr();fastSend();paintRoute();version();}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(install,120));
+else setTimeout(install,120);
+setTimeout(install,900);
+setInterval(()=>{syncQr();paintRoute();version();},1800);
+window.__duo74UI={install,syncQr,routeText};
+})();
+</script>
+
+<style id="duo75-obs-style">
+/* DuoFrame 0.7.7 — salida OBS tipo VDO.Ninja: enlaces ?obs=CODIGO */
+#d75ObsBtn{background:#1b1b28!important;color:#e9e4fb!important;border:1px solid #3d2f6e!important;font-weight:800!important}
+#d75ObsBtn.live{background:#c9b8ff!important;color:#1d1440!important;border-color:#c9b8ff!important}
+#d75Obs{position:fixed;inset:0;z-index:16100;background:#050508d9;display:none;align-items:center;justify-content:center;padding:18px}
+#d75Obs.open{display:flex}
+.d75Box{background:#12121a;border:1px solid #2b2444;border-radius:20px;max-width:780px;width:100%;max-height:92vh;overflow:auto;padding:28px;color:#f4f4f8;box-shadow:0 30px 90px #000}
+.d75Box h2{margin:6px 0 6px;font-size:25px;letter-spacing:-.02em}.d75Box h2 span{color:#a78bfa}
+.d75Box p{color:#9a9aad;font-size:13px;line-height:1.55}
+.d75Row{display:grid;grid-template-columns:170px 1fr auto;gap:10px;align-items:center;background:#0d0d14;border:1px solid #262637;border-radius:14px;padding:12px;margin-top:10px}
+.d75Row b{font-size:13.5px;display:block}.d75Row small{color:#8f8fa8;font-size:11.5px}
+.d75Row input{width:100%;box-sizing:border-box;background:#101018;border:1px solid #262637;color:#d9d2f5;border-radius:9px;padding:10px;font-size:12px}
+.d75Copy{padding:10px 16px;border-radius:10px;border:0;background:#c9b8ff;color:#1d1440;font-weight:800;cursor:pointer;white-space:nowrap}
+.d75Copy:hover{filter:brightness(1.07)}
+.d75Opts{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:16px;font-size:13px;font-weight:700}
+.d75Opts label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.d75Opts input{width:18px;height:18px;accent-color:#a78bfa}
+.d75Steps{background:#0d0d14;border:1px solid #262637;border-radius:14px;padding:14px 18px;margin-top:16px}
+.d75Steps b{font-size:13px}.d75Steps ol{margin:8px 0 0;padding-left:20px;color:#b9b4cc;font-size:13px;line-height:1.65}
+.d75Warn{color:#f5c66b!important;font-size:12.5px!important}
+.d75Foot{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;align-items:center}
+.d75Foot button{padding:11px 18px;border-radius:10px;border:1px solid #2c2c3d;background:#1b1b28;color:#fff;font-weight:700;cursor:pointer}
+#d75Status{color:#2ee6a8;font-size:12.5px;font-weight:800}
+.d75Mic{background:#0d0d14;border:1px solid #262637;border-radius:14px;padding:16px 18px;margin-top:16px}
+.d75Mic h3{margin:0 0 4px;font-size:15px}.d75Mic p{margin:0 0 12px}
+.d75MicGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.d75Mic label{font-size:12px;font-weight:800;color:#b9b4cc;display:block;margin-bottom:6px}
+.d75Mic select{width:100%;box-sizing:border-box;background:#101018;border:1px solid #262637;color:#f4f4f8;border-radius:9px;padding:10px}
+.d75Toggles{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:13px;font-weight:700}
+.d75Toggles label{display:flex;gap:8px;align-items:center;cursor:pointer;margin:0;color:#f4f4f8}
+.d75Toggles input{width:18px;height:18px;accent-color:#a78bfa}
+.d75Gain{display:flex;gap:12px;align-items:center;margin-top:14px;font-size:13px;font-weight:700}
+.d75Gain input[type=range]{flex:1;accent-color:#a78bfa}
+.d75MeterWrap{height:14px;background:#171722;border:1px solid #262637;border-radius:99px;overflow:hidden;margin-top:12px}
+#d75Meter{height:100%;width:0%;background:linear-gradient(90deg,#2ee6a8 60%,#f5c66b 82%,#e5484d);transition:width .07s}
+.d75MicBtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.d75MicBtns button{padding:10px 16px;border-radius:10px;border:1px solid #2c2c3d;background:#1b1b28;color:#fff;font-weight:800;cursor:pointer}
+.d75MicBtns button.on{background:#e5484d;border-color:#e5484d}
+#d75MicState{color:#2ee6a8;font-size:12.5px;font-weight:800}
+@media(max-width:700px){.d75Row{grid-template-columns:1fr}.d75Box{padding:20px}.d75MicGrid{grid-template-columns:1fr}}
+/* Página que ve OBS: solo el video, a pantalla completa, sin interfaz */
+body.duo75Obs{background:#000!important;margin:0!important;overflow:hidden!important}
+body.duo75Obs header,body.duo75Obs footer,body.duo75Obs #status,body.duo75Obs #studioView,
+body.duo75Obs #camView,body.duo75Obs #receiveView,body.duo75Obs #monitorView,
+body.duo75Obs #duo55Bar,body.duo75Obs .duo60Side,body.duo75Obs #duo60Home,
+body.duo75Obs #d71Wifi,body.duo75Obs #d75Obs{display:none!important}
+#duo75Video{position:fixed;inset:0;width:100vw;height:100vh;object-fit:contain;background:#000}
+#duo75ObsState{position:fixed;left:14px;bottom:14px;z-index:5;background:rgba(10,10,16,.82);border:1px solid #3d2f6e;color:#e9e4fb;
+ border-radius:999px;padding:8px 14px;font:700 13px Inter,system-ui,sans-serif}
+#duo75ObsState.hide{display:none}
+</style>
+<script id="duo75-obs-js">
+/* DuoFrame 0.7.7 — transmitir a OBS con enlace, sin compartir pantalla.
+   Enlaces (mismo código único de la sala):
+     ?obs=CODIGO                    -> Horizontal 16:9 (con filtros/textos de Grabar o Podcast)
+     ?obs=CODIGO&format=vertical    -> Vertical 9:16
+     ?obs=CODIGO&format=both        -> Ambos lado a lado en una sola fuente
+     ?obs=CODIGO&format=camera      -> Solo cámara, limpia, sin filtros ni textos
+   Extras: &audio=0 sin audio · &wifi=0 si OBS está en otra red · &debug=1 estado visible.
+   En OBS: Fuentes -> + -> Navegador -> pegar el enlace. DuoFrame queda abierto en la PC
+   y manda el video directo por WebRTC (misma WiFi = local, sin nube; la señalización
+   PeerJS usa internet, el video no). */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const p=new URLSearchParams(location.search);
+const obsCode=(p.get("obs")||"").toUpperCase();
+function normFormat(f){
+ f=String(f||"horizontal").toLowerCase();
+ if(["vertical","v","9:16"].includes(f))return "vertical";
+ if(["both","ambos","duo"].includes(f))return "both";
+ if(["camera","camara","cámara","cam"].includes(f))return "camera";
+ return "horizontal";
+}
+const FORMATS={
+ horizontal:{label:"Horizontal 16:9",size:"1920 × 1080",w:1920,h:1080},
+ vertical:{label:"Vertical 9:16",size:"1080 × 1920",w:1080,h:1920},
+ both:{label:"Ambos en una fuente",size:"1920 × 1080",w:1920,h:1080},
+ camera:{label:"Solo cámara",size:"1920 × 1080",w:1920,h:1080}
+};
+function baseUrl(){
+ try{if(typeof appBase==="function")return appBase();}catch(e){}
+ return location.protocol==="file:"?"https://duoframeapp.com/app.html"
+   :location.origin+location.pathname.replace(/[^/]*$/,"app.html");
+}
+function obsLink(format,code,audio){
+ const u=new URL(baseUrl());
+ u.searchParams.set("obs",(code||"").toUpperCase());
+ if(format&&format!=="horizontal")u.searchParams.set("format",format);
+ u.searchParams.set("wifi",(window.__duo74Mode||"wifi")==="wifi"?"1":"0");
+ if(audio===false)u.searchParams.set("audio","0");
+ return u.toString();
+}
+window.__duo75Link=obsLink;
+
+/* ================= Lado OBS: página limpia solo-video ================= */
+if(obsCode){
+ const format=normFormat(p.get("format")||p.get("formato"));
+ document.body.classList.add("duo75Obs");
+ document.title="DuoFrame OBS · "+FORMATS[format].label;
+ const video=document.createElement("video");
+ video.id="duo75Video";video.autoplay=true;video.playsInline=true;
+ video.muted=p.get("audio")==="0";
+ const state=document.createElement("div");
+ state.id="duo75ObsState";state.textContent="DuoFrame · Conectando con tu PC… ("+obsCode+")";
+ document.body.append(video,state);
+ const debug=p.get("debug")==="1";
+ function setState(msg,on){
+  state.textContent=msg;
+  state.classList.toggle("hide",!!on&&!debug);
+ }
+ let peer=null,conn=null,call=null,retryT=null,streamT=null,tries=0;
+ function scheduleRetry(){
+  clearTimeout(retryT);
+  retryT=setTimeout(connect,Math.min(8000,2500+tries*500));
+ }
+ function connect(){
+  clearTimeout(retryT);clearTimeout(streamT);tries++;
+  try{if(call)call.close();}catch(e){}
+  try{if(conn)conn.close();}catch(e){}
+  try{if(peer)peer.destroy();}catch(e){}
+  if(typeof Peer==="undefined"){setState("DuoFrame · No cargó la conexión. Revisa internet.",false);scheduleRetry();return;}
+  setState("DuoFrame · Conectando con tu PC… ("+obsCode+")",false);
+  peer=new Peer({debug:0,config:{iceServers:(window.__duo052IceServers?window.__duo052IceServers():[{urls:"stun:stun.l.google.com:19302"}]),iceTransportPolicy:"all"}});
+  peer.on("open",()=>{
+   conn=peer.connect("duoframe-"+obsCode.toLowerCase(),
+     {metadata:{role:"obs",format:format},reliable:true});
+   conn.on("open",()=>setState("DuoFrame · Conectado. Esperando video…",false));
+   conn.on("close",()=>{setState("DuoFrame · Se cortó. Reintentando…",false);scheduleRetry();});
+   conn.on("error",()=>scheduleRetry());
+   /* si en 9 s no llegó video (DuoFrame cerrado o código cambiado), reintentar solo */
+   streamT=setTimeout(()=>{if(!video.srcObject)scheduleRetry();},9000);
+  });
+  peer.on("call",c=>{
+   call=c;c.answer();
+   c.on("stream",stream=>{
+    clearTimeout(streamT);tries=0;
+    video.srcObject=stream;
+    video.play().catch(()=>{video.muted=true;video.play().catch(()=>{});});
+    setState("DuoFrame · En vivo en OBS · "+FORMATS[format].label,true);
+    stream.getVideoTracks().forEach(t=>{t.onended=()=>{
+     setState("DuoFrame · Esperando cámara…",false);scheduleRetry();};});
+   });
+   c.on("close",()=>{setState("DuoFrame · Se cortó el video. Reintentando…",false);scheduleRetry();});
+   c.on("error",()=>scheduleRetry());
+  });
+  peer.on("error",e=>{
+   if(e&&e.type==="peer-unavailable")
+    setState("DuoFrame · No encuentro tu PC. Abre DuoFrame ahí con el código "+obsCode+". Reintentando…",false);
+   else setState("DuoFrame · Conexión: "+((e&&(e.type||e.message))||"error")+". Reintentando…",false);
+   scheduleRetry();
+  });
+ }
+ connect();
+ window.__duo75={format:format,connect:connect,link:obsLink};
+ return;
+}
+
+/* ================= Lado estudio: mandar a OBS + panel de enlaces ================= */
+if(p.get("cam")||p.get("guest")||p.get("receive")||p.get("recibir")||p.get("monitor"))return;
+
+const obsPeers=new Map(); /* conn -> {format,call,key} */
+let bothCanvas=null,bothTimer=null,waitCanvas=null,waitTimer=null;
+
+function hasCamera(){
+ try{return !!(typeof sourceStream!=="undefined"&&sourceStream&&
+   sourceStream.getVideoTracks().some(t=>t.readyState==="live"));}catch(e){return false;}
+}
+/* ---- Micrófono para OBS: fuente, dispositivo, ruido/eco, ganancia, silencio ---- */
+const micSet=Object.assign(
+ {source:"auto",deviceId:"",noise:true,echo:true,autoGain:true,gain:100,muted:false,monitor:false},
+ (()=>{try{return JSON.parse(localStorage.getItem("duo75ObsAudio")||"{}");}catch(e){return {};}})());
+let audioRev=0,obsCtx=null,meterTimer=null,meterAnalyser=null,meterSrc=null,monitorGain=null;
+function saveMic(){try{localStorage.setItem("duo75ObsAudio",JSON.stringify(micSet));}catch(e){}}
+function rawAudioStream(){
+ try{
+  if(micSet.source==="none")return null;
+  if(micSet.source==="phone")
+   return (typeof sourceStream!=="undefined"&&sourceStream)?sourceStream:null;
+  if(micSet.source==="pc")
+   return (typeof pcAudioStream!=="undefined"&&pcAudioStream)?pcAudioStream:null;
+  return (typeof audioStreamForSource==="function")?audioStreamForSource():null;
+ }catch(e){return null;}
+}
+function ensureCtx(){
+ try{
+  if(typeof audioCtx!=="undefined"&&audioCtx)obsCtx=audioCtx;
+  if(!obsCtx)obsCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(obsCtx.state==="suspended")obsCtx.resume();
+  return obsCtx;
+ }catch(e){return null;}
+}
+/* Cadena: fuente -> paso-alto (ruido) -> compresor (volumen parejo) -> ganancia/silencio -> OBS.
+   La cancelación de ruido/eco del navegador se pide al abrir el micrófono de la PC. */
+function processedAudio(entry){
+ const raw=rawAudioStream();
+ const track=raw&&raw.getAudioTracks&&raw.getAudioTracks()[0];
+ if(!track)return null;
+ const ctx=ensureCtx();
+ if(!ctx)return track.clone();
+ try{
+  const src=ctx.createMediaStreamSource(new MediaStream([track.clone()]));
+  let node=src;
+  if(micSet.noise){
+   const hp=ctx.createBiquadFilter();hp.type="highpass";hp.frequency.value=90;hp.Q.value=0.7;
+   node.connect(hp);node=hp;
+   const lp=ctx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=12000;
+   node.connect(lp);node=lp;
+  }
+  if(micSet.autoGain){
+   const comp=ctx.createDynamicsCompressor();
+   comp.threshold.value=-24;comp.knee.value=18;comp.ratio.value=4;
+   comp.attack.value=0.004;comp.release.value=0.18;
+   node.connect(comp);node=comp;
+  }
+  const gain=ctx.createGain();
+  gain.gain.value=micSet.muted?0:(micSet.gain/100);
+  node.connect(gain);
+  const dest=ctx.createMediaStreamDestination();
+  gain.connect(dest);
+  if(entry){entry.chain={src:src,gain:gain,dest:dest};}
+  return dest.stream.getAudioTracks()[0];
+ }catch(e){return track.clone();}
+}
+async function openPcMic(){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)
+  throw new Error("Este equipo no deja abrir el micrófono.");
+ const audio={echoCancellation:!!micSet.echo,noiseSuppression:!!micSet.noise,
+   autoGainControl:!!micSet.autoGain};
+ if(micSet.deviceId)audio.deviceId={exact:micSet.deviceId};
+ const stream=await navigator.mediaDevices.getUserMedia({audio:audio});
+ try{
+  if(typeof pcAudioStream!=="undefined"&&pcAudioStream&&pcAudioStream!==stream)
+   pcAudioStream.getTracks().forEach(t=>t.stop());
+  pcAudioStream=stream;
+ }catch(e){}
+ const sel=$("audioSource");
+ if(sel&&sel.value!=="pc"){sel.value="pc";
+  document.querySelectorAll('[data-seg="audioSource"] button')
+   .forEach(b=>b.classList.toggle("active",b.dataset.value==="pc"));}
+ try{if(typeof setupAnalyser==="function")setupAnalyser();}catch(e){}
+ try{if(typeof refreshAudioLabel==="function")refreshAudioLabel();}catch(e){}
+ return stream;
+}
+function resendAll(){
+ audioRev++;
+ obsPeers.forEach((entry,conn)=>{if(conn.open)sendToObs(conn,entry);});
+}
+function applyGainLive(){
+ obsPeers.forEach(entry=>{
+  if(entry.chain&&entry.chain.gain)
+   entry.chain.gain.gain.value=micSet.muted?0:(micSet.gain/100);
+ });
+ if(monitorGain)monitorGain.gain.value=micSet.muted?0:(micSet.gain/100);
+}
+function waitingStream(){
+ if(!waitCanvas){waitCanvas=document.createElement("canvas");waitCanvas.width=1280;waitCanvas.height=720;}
+ const draw=()=>{
+  const c=waitCanvas.getContext("2d");
+  c.fillStyle="#0a0a10";c.fillRect(0,0,1280,720);
+  c.fillStyle="#c9b8ff";c.font="800 54px Inter,system-ui,sans-serif";c.textAlign="center";
+  c.fillText("DuoFrame",640,320);
+  c.fillStyle="#e9e4fb";c.font="700 34px Inter,system-ui,sans-serif";
+  c.fillText("Esperando cámara…",640,385);
+  c.fillStyle="#8f8fa8";c.font="600 24px Inter,system-ui,sans-serif";
+  c.fillText("Conecta tu celular por WiFi / QR en DuoFrame",640,435);
+ };
+ draw();
+ if(!waitTimer)waitTimer=setInterval(draw,1000);
+ return waitCanvas.captureStream(10);
+}
+function bothStream(){
+ if(!bothCanvas){bothCanvas=document.createElement("canvas");bothCanvas.width=1920;bothCanvas.height=1080;}
+ const draw=()=>{
+  const c=bothCanvas.getContext("2d");
+  c.fillStyle="#000";c.fillRect(0,0,1920,1080);
+  const h=$("hPrev"),v=$("vPrev");
+  try{if(h)c.drawImage(h,0,135,1440,810);}catch(e){}
+  try{if(v)c.drawImage(v,1464,135,456,810);}catch(e){}
+  if(!hasCamera()&&!(typeof podcastMode!=="undefined"&&podcastMode)){
+   c.fillStyle="rgba(10,10,16,.72)";c.fillRect(0,470,1920,140);
+   c.fillStyle="#e9e4fb";c.font="800 44px Inter,system-ui,sans-serif";c.textAlign="center";
+   c.fillText("DuoFrame · Esperando cámara…",960,555);
+  }
+ };
+ draw();
+ if(!bothTimer)bothTimer=setInterval(draw,1000/30);
+ return bothCanvas.captureStream(30);
+}
+function streamFor(format,entry){
+ let stream=null;
+ const live=hasCamera()||(typeof podcastMode!=="undefined"&&podcastMode&&
+   typeof podSources!=="undefined"&&podSources.length);
+ if(format==="camera"&&hasCamera()){
+  const vt=sourceStream.getVideoTracks().find(t=>t.readyState==="live");
+  stream=new MediaStream([vt.clone()]);
+ }else if(format==="both"){
+  stream=bothStream();
+ }else if(live&&(format==="horizontal"||format==="vertical")){
+  const canvas=$(format==="vertical"?"vPrev":"hPrev");
+  stream=canvas?canvas.captureStream(30):waitingStream();
+ }else{
+  stream=waitingStream();
+ }
+ const at=processedAudio(entry);
+ if(at)stream.addTrack(at);
+ return stream;
+}
+function sourceKey(format){
+ let cam="none";
+ try{if(hasCamera())cam=sourceStream.id;}catch(e){}
+ let mic="";
+ try{mic=(($("audioSource")||{}).value||"")+"|"+
+   ((typeof pcAudioStream!=="undefined"&&pcAudioStream)?pcAudioStream.id:"");}catch(e){}
+ return format+"|"+cam+"|"+mic+"|a"+audioRev+"|"+micSet.source+"|"+
+   ((typeof podcastMode!=="undefined"&&podcastMode)?"pod"+(typeof podSources!=="undefined"?podSources.length:0):"grabar");
+}
+function tuneSender(call,format){
+ try{
+  const pc=call&&call.peerConnection;if(!pc)return;
+  pc.getSenders().forEach(s=>{
+   if(!s.track||s.track.kind!=="video")return;
+   const par=s.getParameters();par.encodings=par.encodings&&par.encodings.length?par.encodings:[{}];
+   par.encodings[0].maxBitrate=(format==="vertical"?6000000:9000000);
+   par.encodings[0].maxFramerate=30;
+   s.setParameters(par).catch(()=>{});
+  });
+ }catch(e){}
+}
+function sendToObs(conn,entry){
+ try{
+  if(typeof peer==="undefined"||!peer||peer.destroyed)return;
+  if(entry.call){try{entry.call.close();}catch(e){}}
+  if(entry.chain){try{entry.chain.src.disconnect();}catch(e){}
+   try{entry.chain.gain.disconnect();}catch(e){}entry.chain=null;}
+  entry.key=sourceKey(entry.format);
+  entry.call=peer.call(conn.peer,streamFor(entry.format,entry),
+    {metadata:{role:"obs-feed",format:entry.format}});
+  if(entry.call){
+   entry.call.on("error",()=>{});
+   setTimeout(()=>tuneSender(entry.call,entry.format),600);
+  }
+ }catch(e){}
+}
+function paintStatus(){
+ const n=obsPeers.size;
+ const btn=$("d75ObsBtn");
+ if(btn){btn.textContent=n?("◉ OBS · "+n):"◉ OBS";btn.classList.toggle("live",n>0);}
+ const st=$("d75Status");
+ if(st){
+  if(!n)st.textContent="Sin OBS conectado todavía.";
+  else{
+   const list=[...obsPeers.values()].map(e=>FORMATS[e.format].label).join(" · ");
+   st.textContent="● OBS conectado ("+n+"): "+list;
+  }
+ }
+}
+window.__duo75HandleObs=function(conn,meta){
+ const format=normFormat(meta&&meta.format);
+ const entry={format:format,call:null,key:""};
+ obsPeers.set(conn,entry);
+ conn.on("open",()=>{
+  try{conn.send({type:"obs-hello",format:format});}catch(e){}
+  sendToObs(conn,entry);paintStatus();
+ });
+ conn.on("close",()=>{obsPeers.delete(conn);paintStatus();});
+ conn.on("error",()=>{obsPeers.delete(conn);paintStatus();});
+ paintStatus();
+};
+/* Si la cámara llega/se va o cambia el micrófono, re-mandar sin tocar OBS */
+setInterval(()=>{
+ obsPeers.forEach((entry,conn)=>{
+  if(!conn.open)return;
+  if(entry.key!==sourceKey(entry.format))sendToObs(conn,entry);
+ });
+ if(![...obsPeers.values()].some(e=>e.format==="both")&&bothTimer){
+  clearInterval(bothTimer);bothTimer=null;
+ }
+ paintStatus();
+},1500);
+
+/* ---------- Panel de enlaces OBS ---------- */
+function roomCodeNow(){
+ try{return (window.__duoRoomCode&&window.__duoRoomCode())||"";}catch(e){return "";}
+}
+function syncLinks(){
+ const code=roomCodeNow();
+ const audio=!($("d75Audio")&&!$("d75Audio").checked);
+ Object.keys(FORMATS).forEach(f=>{
+  const input=$("d75Link-"+f);
+  if(input)input.value=code?obsLink(f,code,audio):"Abre Grabar para generar tu código…";
+ });
+ const codeEl=$("d75Code");if(codeEl)codeEl.textContent=code||"······";
+ paintStatus();
+}
+function buildModal(){
+ if($("d75Obs"))return;
+ const rows=Object.keys(FORMATS).map(f=>
+  '<div class="d75Row"><div><b>'+FORMATS[f].label+'</b><small>OBS: '+FORMATS[f].size+' · 30 FPS</small></div>'+
+  '<input id="d75Link-'+f+'" readonly>'+
+  '<button type="button" class="d75Copy" data-copy="'+f+'">Copiar enlace</button></div>').join("");
+ const wrap=document.createElement("div");
+ wrap.id="d75Obs";wrap.setAttribute("role","dialog");wrap.setAttribute("aria-label","Transmitir a OBS con enlace");
+ wrap.innerHTML='<div class="d75Box">'+
+  '<div class="d71Eyebrow">Salida para OBS · sin compartir pantalla</div>'+
+  '<h2>Tu cámara en <span>OBS, con un enlace.</span></h2>'+
+  '<p>Como VDO.Ninja, pero DuoFrame: copias el enlace, lo pegas en OBS como fuente Navegador y tu cámara llega limpia, sin capturar la pantalla. Tu código es <b id="d75Code">······</b> y DuoFrame debe quedar abierto en esta PC.</p>'+
+  rows+
+  '<div class="d75Opts"><label><input type="checkbox" id="d75Audio" checked> Incluir audio en el enlace</label>'+
+  '<span style="color:#8f8fa8;font-weight:600">Si ya tienes tu micrófono directo en OBS, apágalo para no duplicar voz.</span></div>'+
+  '<div class="d75Mic"><h3>🎙 Micrófono que escucha OBS</h3>'+
+  '<p>Estos ajustes se aplican en vivo a lo que mandas a OBS. Pruébalo aquí antes de transmitir.</p>'+
+  '<div class="d75MicGrid"><div><label>Fuente de audio</label><select id="d75MicSource">'+
+  '<option value="auto">Automático (como en Grabar)</option><option value="phone">Micrófono del celular</option>'+
+  '<option value="pc">Micrófono de la PC</option><option value="none">Sin audio</option></select></div>'+
+  '<div><label>Micrófono de la PC</label><select id="d75MicDevice"><option value="">Automático del sistema</option></select></div></div>'+
+  '<div class="d75Toggles">'+
+  '<label><input type="checkbox" id="d75Noise"> Cancelación de ruido</label>'+
+  '<label><input type="checkbox" id="d75Echo"> Quitar eco</label>'+
+  '<label><input type="checkbox" id="d75AutoGain"> Volumen automático</label>'+
+  '<label><input type="checkbox" id="d75Monitor"> Escucharme (solo con audífonos)</label></div>'+
+  '<div class="d75Gain"><span>Volumen</span><input type="range" id="d75Gain" min="0" max="150" step="5"><b id="d75GainVal">100%</b></div>'+
+  '<div class="d75MeterWrap"><div id="d75Meter"></div></div>'+
+  '<div class="d75MicBtns"><button type="button" id="d75MicTest">▶ Probar micrófono</button>'+
+  '<button type="button" id="d75MicRefresh">Buscar micrófonos</button>'+
+  '<button type="button" id="d75Mute">🔇 Silenciar</button>'+
+  '<span id="d75MicState"></span></div></div>'+
+  '<div class="d75Steps"><b>En OBS, una sola vez por fuente:</b><ol>'+
+  '<li>En <b>Fuentes</b> toca <b>+</b> y elige <b>Navegador</b> (Browser).</li>'+
+  '<li>Pega el enlace copiado en <b>URL</b>.</li>'+
+  '<li>Pon el <b>ancho y alto</b> que dice cada enlace (ej. Horizontal 1920 × 1080, Vertical 1080 × 1920) y <b>FPS 30</b>.</li>'+
+  '<li>Marca <b>“Controlar audio mediante OBS”</b> si quieres mover el volumen desde el mezclador de OBS.</li>'+
+  '<li>Acepta. En unos segundos verás tu cámara; si DuoFrame aún no tiene cámara, OBS muestra “Esperando cámara…” y entra sola al conectar el celular.</li>'+
+  '</ol><p>Para vertical y horizontal a la vez: crea <b>dos fuentes Navegador</b>, una con cada enlace, o una sola con <b>Ambos</b>. La señalización usa internet; el video viaja directo por tu WiFi, sin nube.</p></div>'+
+  '<p class="d75Warn">⚠ El enlace lleva tu código: quien lo tenga puede ver tu cámara mientras DuoFrame esté abierto. No lo compartas en público; si se filtra, genera un código nuevo en Grabar.</p>'+
+  '<div class="d75Foot"><span id="d75Status">Sin OBS conectado todavía.</span>'+
+  '<button type="button" id="d75Close" style="margin-left:auto">Cerrar</button></div></div>';
+ document.body.appendChild(wrap);
+ wrap.addEventListener("click",e=>{if(e.target===wrap)closeObs();});
+ $("d75Close").onclick=closeObs;
+ $("d75Audio").onchange=syncLinks;
+ wireMic();
+ wrap.querySelectorAll("[data-copy]").forEach(btn=>{
+  btn.onclick=async()=>{
+   const input=$("d75Link-"+btn.dataset.copy);
+   try{await navigator.clipboard.writeText(input.value);
+    btn.textContent="¡Copiado! Pégalo en OBS ✓";}
+   catch(e){input.select();btn.textContent="Seleccionado: Ctrl+C";}
+   setTimeout(()=>btn.textContent="Copiar enlace",2200);
+  };
+ });
+}
+
+function micState(msg){const el=$("d75MicState");if(el)el.textContent=msg||"";}
+function syncMicUI(){
+ if($("d75MicSource"))$("d75MicSource").value=micSet.source;
+ if($("d75MicDevice"))$("d75MicDevice").value=micSet.deviceId||"";
+ if($("d75Noise"))$("d75Noise").checked=!!micSet.noise;
+ if($("d75Echo"))$("d75Echo").checked=!!micSet.echo;
+ if($("d75AutoGain"))$("d75AutoGain").checked=!!micSet.autoGain;
+ if($("d75Monitor"))$("d75Monitor").checked=!!micSet.monitor;
+ if($("d75Gain"))$("d75Gain").value=micSet.gain;
+ if($("d75GainVal"))$("d75GainVal").textContent=micSet.gain+"%";
+ const mute=$("d75Mute");
+ if(mute){mute.textContent=micSet.muted?"🎙 Activar micrófono":"🔇 Silenciar";
+  mute.classList.toggle("on",!!micSet.muted);}
+}
+async function listMics(ask){
+ try{
+  if(ask&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+   const t=await navigator.mediaDevices.getUserMedia({audio:true});
+   t.getTracks().forEach(x=>x.stop());
+  }
+  const devs=await navigator.mediaDevices.enumerateDevices();
+  const mics=devs.filter(d=>d.kind==="audioinput");
+  const sel=$("d75MicDevice");
+  if(sel){
+   sel.innerHTML='<option value="">Automático del sistema</option>'+mics.map((d,i)=>
+    '<option value="'+d.deviceId+'">'+(d.label||("Micrófono "+(i+1)))+"</option>").join("");
+   sel.value=micSet.deviceId||"";
+  }
+  if(ask)micState(mics.length+" micrófono(s) activo(s). Escoge el tuyo.");
+  return mics;
+ }catch(e){micState("No pude listar micrófonos: revisa el permiso.");return [];}
+}
+function startMeter(){
+ stopMeter();
+ const raw=rawAudioStream();
+ const track=raw&&raw.getAudioTracks&&raw.getAudioTracks()[0];
+ const bar=$("d75Meter");
+ if(!track){if(bar)bar.style.width="0%";return false;}
+ const ctx=ensureCtx();if(!ctx)return false;
+ try{
+  meterSrc=ctx.createMediaStreamSource(new MediaStream([track.clone()]));
+  meterAnalyser=ctx.createAnalyser();meterAnalyser.fftSize=512;
+  meterSrc.connect(meterAnalyser);
+  if(micSet.monitor){
+   monitorGain=ctx.createGain();
+   monitorGain.gain.value=micSet.muted?0:(micSet.gain/100);
+   meterSrc.connect(monitorGain);monitorGain.connect(ctx.destination);
+  }
+  const data=new Uint8Array(meterAnalyser.fftSize);
+  let peakHold=0;
+  meterTimer=setInterval(()=>{
+   if(!meterAnalyser)return;
+   meterAnalyser.getByteTimeDomainData(data);
+   let peak=0;
+   for(const v of data)peak=Math.max(peak,Math.abs(v-128)/128);
+   peakHold=Math.max(peak,peakHold*0.92);
+   const b=$("d75Meter");
+   if(b)b.style.width=Math.min(100,Math.round(peakHold*160))+"%";
+   if(peak>0.25)micState("✓ Se escucha bien. Ese nivel llega a OBS.");
+   else if(peak>0.06)micState("Se escucha bajito: sube el volumen o acércate.");
+  },80);
+  return true;
+ }catch(e){return false;}
+}
+function stopMeter(){
+ if(meterTimer)clearInterval(meterTimer);meterTimer=null;
+ try{if(meterSrc)meterSrc.disconnect();}catch(e){}
+ try{if(monitorGain)monitorGain.disconnect();}catch(e){}
+ meterSrc=null;meterAnalyser=null;monitorGain=null;
+ const bar=$("d75Meter");if(bar)bar.style.width="0%";
+}
+async function testMic(){
+ micState("Abriendo micrófono…");
+ try{
+  if(micSet.source==="pc"||(micSet.source==="auto"&&
+     (($("audioSource")||{}).value==="pc"||!hasCamera())))
+   await openPcMic();
+  await listMics(false);
+  if(startMeter())micState("Habla normal y mira la barra…");
+  else micState(micSet.source==="phone"||hasCamera()
+    ?"No llega audio del celular todavía: conecta la cámara por QR."
+    :"No hay micrófono abierto: escoge Micrófono de la PC y prueba otra vez.");
+ }catch(e){micState("No pude abrir el micrófono: "+e.message);}
+}
+function wireMic(){
+ syncMicUI();
+ const reopen=async()=>{
+  saveMic();syncMicUI();
+  if(micSet.source==="pc"){
+   try{await openPcMic();}catch(e){micState("No pude abrir ese micrófono: "+e.message);}
+  }
+  resendAll();startMeter();
+ };
+ if($("d75MicSource"))$("d75MicSource").onchange=e=>{micSet.source=e.target.value;reopen();};
+ if($("d75MicDevice"))$("d75MicDevice").onchange=e=>{
+  micSet.deviceId=e.target.value;
+  if(micSet.source==="auto")micSet.source="pc";
+  const g=$("duo67Mic");if(g)g.value=micSet.deviceId;
+  reopen();};
+ if($("d75Noise"))$("d75Noise").onchange=e=>{micSet.noise=e.target.checked;
+  const g=$("duo67NoiseSup");if(g)g.checked=micSet.noise;reopen();};
+ if($("d75Echo"))$("d75Echo").onchange=e=>{micSet.echo=e.target.checked;
+  const g=$("duo67Echo");if(g)g.checked=micSet.echo;reopen();};
+ if($("d75AutoGain"))$("d75AutoGain").onchange=e=>{micSet.autoGain=e.target.checked;reopen();};
+ if($("d75Monitor"))$("d75Monitor").onchange=e=>{micSet.monitor=e.target.checked;
+  saveMic();startMeter();
+  micState(micSet.monitor?"Escuchándote: usa audífonos para que no se acople.":"");};
+ if($("d75Gain"))$("d75Gain").oninput=e=>{micSet.gain=+e.target.value;
+  saveMic();syncMicUI();applyGainLive();};
+ if($("d75Mute"))$("d75Mute").onclick=()=>{micSet.muted=!micSet.muted;
+  saveMic();syncMicUI();applyGainLive();
+  micState(micSet.muted?"Micrófono silenciado en OBS.":"Micrófono activo en OBS.");};
+ if($("d75MicTest"))$("d75MicTest").onclick=testMic;
+ if($("d75MicRefresh"))$("d75MicRefresh").onclick=()=>listMics(true);
+ listMics(false);
+}
+function openObs(){buildModal();syncLinks();syncMicUI();listMics(false);startMeter();$("d75Obs").classList.add("open");}
+function closeObs(){const w=$("d75Obs");if(w)w.classList.remove("open");stopMeter();}
+function install(){
+ buildModal();
+ const bar=$("duo55Bar");
+ if(bar&&!$("d75ObsBtn")){
+  const b=document.createElement("button");
+  b.id="d75ObsBtn";b.textContent="◉ OBS";
+  b.title="Transmitir a OBS con enlace, sin compartir pantalla";
+  b.onclick=openObs;
+  const wifi=$("d71WifiBtn");
+  if(wifi&&wifi.after)wifi.after(b);else bar.appendChild(b);
+ }
+ syncLinks();
+}
+addEventListener("keydown",e=>{if(e.key==="Escape")closeObs();});
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(install,160));
+else setTimeout(install,160);
+setTimeout(install,1000);
+setInterval(()=>{install();},3000);
+function version(){
+ document.title="DuoFrame Studio 0.7.7";
+ document.querySelectorAll(".ver").forEach(e=>e.textContent="0.7.7");
+ const b=document.querySelector("#duo55Bar .brand small");if(b)b.textContent="0.7.7";
+ document.querySelectorAll(".duo54Bar b span").forEach(e=>e.textContent="0.7.7");
+ const hv=document.querySelector(".duo60Ver");
+ if(hv&&/Studio/.test(hv.textContent))hv.textContent="Studio · 0.7.7";
+ window.DUOFRAME_VERSION="0.7.7";
+}
+version();setInterval(version,2500);
+window.__duo75={openObs:openObs,closeObs:closeObs,install:install,micSet:micSet,testMic:testMic,openPcMic:openPcMic,processedAudio:processedAudio,
+ link:obsLink,peers:obsPeers,formats:FORMATS};
+})();
+</script>
+
+<style id="duo76css">
+/* DuoFrame 0.7.7 — timeline limpio Video+Audio, Detalles tipo CapCut */
+#edTimeline .edTrack.duo76Hidden{display:none!important}
+#duo58Quick,.duo58Quick{display:none!important}
+#edTimeline{cursor:ew-resize}
+#edTimeline .edTrackLane{cursor:ew-resize}
+#laneAudio76{height:44px;background:#0d1f1a}
+.duo76AudioBlock{position:absolute;top:3px;bottom:3px;left:0;background:#123c31;border:1px solid #1f7a5c;border-radius:6px;overflow:hidden}
+.duo76AudioBlock canvas{width:100%;height:100%;display:block}
+.duo76AudioBlock span{position:absolute;left:6px;top:2px;font-size:10px;color:#bff5df;font-weight:700;text-shadow:0 1px 2px #000}
+#duo76Details{margin-top:10px;color:#eee;font-size:13px}
+#duo76Details .d76Tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid #333}
+#duo76Details .d76Tabs button{background:none;border:0;color:#aaa;padding:7px 8px;cursor:pointer;font-weight:700}
+#duo76Details .d76Tabs button.on{color:#2ee6a8;border-bottom:2px solid #2ee6a8}
+#duo76Details .d76Pane{padding:10px 2px}
+#duo76Details label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:9px 0;color:#ccc}
+#duo76Details input[type=range]{flex:1;accent-color:#2ee6a8;height:2px}
+#duo76Details input[type=number]{width:64px;background:#171722;color:#fff;border:1px solid #333;border-radius:6px;padding:4px}
+#duo76Details .d76Row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+#duo76Details .d76Row button{background:#1c1c28;color:#ddd;border:1px solid #333;border-radius:7px;padding:6px 9px;cursor:pointer}
+#duo76Details .d76Row button.on{background:#123c31;color:#2ee6a8;border-color:#2ee6a8}
+#duo76Details h4{margin:12px 0 4px;color:#fff;font-size:12px;letter-spacing:.04em}
+</style>
+<script id="duo76">
+/* DuoFrame 0.7.7
+   1) Al importar: solo pistas Video + Audio (las demás nacen al agregar contenido real)
+   2) Onda de audio visible en la pista Audio
+   3) Barra roja: clic sostenido en cualquier parte del timeline la mueve
+   4) Al seleccionar clip: Detalles derecha con Video/Audio/Velocidad/Animación/Ajustar
+   5) Izquierda limpia: sin botones +Clip/Texto/Sticker/Audio */
+(function(){"use strict";
+const $=id=>document.getElementById(id);
+const DEF={scale:100,x:0,y:0,rot:0,opacity:100,flip:1,vol:100,muted:false,fadeIn:0,fadeOut:0,noise:false,speed:100,animIn:"Ninguna",animOut:"Ninguna",bright:100,contrast:100,sat:100,sharp:0,temp:0};
+let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem("duo76")||"{}")};}catch(e){}
+let tab="video",waveData=null,waveKey="";
+function save(){try{localStorage.setItem("duo76",JSON.stringify(S));}catch(e){}}
+function clipLoaded(){const v=$("edVideoH");return !!(v&&(v.src||v.currentSrc)&&isFinite(v.duration)&&v.duration>0)||document.querySelector("#laneVideo .edBlock");}
+function px(){try{return edTlPx||40;}catch(e){return 40;}}
+function dur(){try{return edOutDur()||0;}catch(e){const v=$("edVideoH");return v&&isFinite(v.duration)?v.duration:0;}}
+/* ---- 1) solo Video + Audio ---- */
+function realContent(tr){
+  const lane=tr.querySelector(".edTrackLane");if(!lane)return false;
+  const blocks=lane.querySelectorAll(".edBlock,.duo47Filter,.duo48Block,.duo55LayerBlock,.duo53Block");
+  for(const b of blocks){
+    const t=(b.textContent||"").trim();
+    if(!t||/Arrastra el material|Importa un clip/i.test(t))continue;
+    if(b.offsetWidth>4)return true;
+  }
+  return false;
+}
+function ensureAudioTrack(){
+  const inner=$("edTlInner");if(!inner)return null;
+  let tr=inner.querySelector('[data-track="audio76"]');
+  if(!tr){
+    tr=document.createElement("div");tr.className="edTrack";tr.dataset.track="audio76";
+    tr.innerHTML='<span class="edTrackName">Audio</span><div class="edTrackLane" id="laneAudio76"></div>';
+    const video=inner.querySelector('[data-track="video"]');
+    if(video&&video.nextSibling)inner.insertBefore(tr,video.nextSibling);else inner.appendChild(tr);
+  }
+  return tr;
+}
+function applyTracks(){
+  const tl=$("edTimeline");if(!tl)return;
+  document.querySelectorAll("#duo58Quick,.duo58Quick").forEach(e=>e.remove());
+  const has=clipLoaded();
+  const audio=ensureAudioTrack();
+  tl.querySelectorAll(".edTrack").forEach(tr=>{
+    const name=(tr.dataset&&tr.dataset.track)||"";
+    let show;
+    if(name==="video")show=true;
+    else if(name==="audio76")show=has;
+    else show=has&&realContent(tr); /* Filtros/Video2/3/Capa*/ /*Capas/Textos/Voz/Música solo con contenido real*/
+    tr.classList.toggle("duo76Hidden",!show);
+    tr.classList.toggle("duo73Hidden",!show);
+  });
+  if(has)paintAudio();
+}
+/* ---- 2) onda de audio ---- */
+async function getWave(){
+  const blob=(typeof editBlob!=="undefined"&&editBlob)||(typeof lastBlobs!=="undefined"&&lastBlobs&&(lastBlobs.h||lastBlobs.v));
+  const key=blob?(blob.size+"_"+blob.type):"";
+  if(waveData&&key===waveKey)return waveData;
+  if(!blob)return null;
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;const ctx=new AC();
+    const buf=await ctx.decodeAudioData(await blob.arrayBuffer());
+    const ch=buf.getChannelData(0),N=600,out=[],step=Math.max(1,Math.floor(ch.length/N));
+    for(let i=0;i<N;i++){let mx=0;for(let j=0;j<step;j+=Math.max(1,step>>4))mx=Math.max(mx,Math.abs(ch[i*step+j]||0));out.push(mx);}
+    try{ctx.close();}catch(e){}
+    waveData=out;waveKey=key;return out;
+  }catch(e){return null;}
+}
+async function paintAudio(){
+  const lane=$("laneAudio76");if(!lane)return;
+  const d=dur();if(!d)return;
+  let block=lane.querySelector(".duo76AudioBlock");
+  if(!block){block=document.createElement("div");block.className="duo76AudioBlock";
+    block.innerHTML="<canvas width='1200' height='80'></canvas><span>Audio del clip</span>";lane.appendChild(block);}
+  block.style.width=Math.max(60,d*px())+"px";
+  const wave=await getWave();const cv=block.querySelector("canvas");if(!cv)return;
+  const c=cv.getContext("2d");c.clearRect(0,0,cv.width,cv.height);
+  c.fillStyle="#35e0a1";
+  if(wave){const bw=cv.width/wave.length;
+    wave.forEach((v,i)=>{const h=Math.max(2,v*76);c.fillRect(i*bw,(80-h)/2,Math.max(1,bw-1),h);});
+    block.dataset.wave="real";
+  }else{ /* sin pista de audio decodificable: línea honesta, no inventa onda */
+    c.fillRect(0,39,cv.width,2);block.dataset.wave="none";
+    const s=block.querySelector("span");if(s)s.textContent="Audio del clip (sin onda: no se pudo leer el audio)";
+  }
+}
+/* ---- 3) barra roja en todo el timeline ---- */
+let scrubbing=false;
+function timeFromEvent(e){
+  const lane=$("laneVideo")||$("laneAudio76");if(!lane)return null;
+  const r=lane.getBoundingClientRect();if(!r.width)return null;
+  return Math.max(0,Math.min(dur()||1e9,(e.clientX-r.left)/px()));
+}
+function seek(t){try{edSeek(t);}catch(e){try{edPlayOut=t;}catch(e2){}try{edSyncUI();}catch(e3){}}
+  if(window.__duo70)__duo70.paint(t);}
+function installScrub(){
+  const tl=$("edTimeline");if(!tl||tl.dataset.duo76)return;tl.dataset.duo76="1";
+  tl.addEventListener("pointerdown",e=>{
+    if(e.button!=null&&e.button!==0)return;
+    if(e.target.closest("button,.duo73Grip,.duo53Edge,.duo53VolLine,.duo53Fade,input,select"))return;
+    /* arrastrar fragmento: solo desde su asa superior; el resto mueve la barra roja */
+    if(e.target.closest(".edBlock")&&e.offsetY!=null&&e.offsetY<8&&e.target.closest("#laneVideo"))return;
+    const t=timeFromEvent(e);if(t==null)return;
+    e.preventDefault();scrubbing=true;
+    const h=$("edVideoH"),was=!!(h&&!h.paused);
+    if(was){try{edPause();}catch(err){try{h.pause();}catch(e2){}}}
+    seek(t);
+    const move=ev=>{const mt=timeFromEvent(ev);if(mt!=null)seek(mt);};
+    const up=()=>{removeEventListener("pointermove",move,true);removeEventListener("pointerup",up,true);
+      removeEventListener("pointercancel",up,true);scrubbing=false;
+      if(was){try{edPlay();}catch(err){}}};
+    addEventListener("pointermove",move,true);addEventListener("pointerup",up,true);
+    addEventListener("pointercancel",up,true);
+  },true);
+}
+/* ---- 4) Detalles del clip seleccionado ---- */
+function applyPreview(){
+  const seg=document.querySelector("#edApplySeg button.active");
+  const mode=seg?seg.dataset.apply:"both";
+  [["edVideoH","h"],["edVideoV","v"]].forEach(([id,f])=>{
+    const v=$(id);if(!v)return;
+    if(mode==="both"||mode===f){
+      v.style.transform="translate("+S.x+"px,"+S.y+"px) scale("+(S.scale/100*S.flip)+","+S.scale/100+") rotate("+S.rot+"deg)";
+      v.style.opacity=S.opacity/100;
+      v.style.filter="brightness("+S.bright+"%) contrast("+S.contrast+"%) saturate("+S.sat+"%) sepia("+Math.max(0,S.temp)+"%)";
+    }
+  });
+  const h=$("edVideoH");if(h){h.volume=Math.max(0,Math.min(1,S.vol/100));h.muted=!!S.muted;}
+  try{const s=edSegs&&edSegs[0];if(s)s.speed=S.speed/100;}catch(e){}
+}
+function slider(key,label,min,max,unit){
+  return "<label>"+label+"<input type='range' data-k='"+key+"' min='"+min+"' max='"+max+"' value='"+S[key]+"'>"+
+    "<input type='number' data-kn='"+key+"' min='"+min+"' max='"+max+"' value='"+S[key]+"'><span>"+(unit||"")+"</span></label>";
+}
+function pane(){
+  if(tab==="video")return "<h4>Transformación</h4>"+slider("scale","Escala",10,300,"%")+
+    slider("x","Posición X",-400,400,"px")+slider("y","Posición Y",-400,400,"px")+
+    slider("rot","Girar",-180,180,"°")+slider("opacity","Opacidad",0,100,"%")+
+    "<div class='d76Row'><button data-act='flip'>⇋ Voltear</button><button data-act='resetT'>↺ Restablecer</button></div>"+
+    "<h4>Mezcla</h4><p style='color:#999;margin:4px 0'>Normal · Ambos / Solo 16:9 / Solo 9:16 arriba.</p>";
+  if(tab==="audio")return "<h4>Audio del clip</h4>"+slider("vol","Volumen",0,150,"%")+
+    slider("fadeIn","Fundido entrada",0,5,"s")+slider("fadeOut","Fundido salida",0,5,"s")+
+    "<label>Silenciar<input type='checkbox' data-kc='muted' "+(S.muted?"checked":"")+"></label>"+
+    "<label>Reducir ruido<input type='checkbox' data-kc='noise' "+(S.noise?"checked":"")+"></label>";
+  if(tab==="speed")return "<h4>Velocidad</h4>"+slider("speed","Velocidad",10,400,"%")+
+    "<div class='d76Row'>"+[25,50,100,150,200,300].map(v=>"<button data-speed='"+v+"' class='"+(S.speed===v?"on":"")+"'>"+(v/100)+"x</button>").join("")+"</div>";
+  if(tab==="anim")return "<h4>Animación</h4><label>Entrada<select data-ks='animIn'>"+
+    ["Ninguna","Fundido","Zoom suave","Deslizar","Rebote"].map(o=>"<option "+(S.animIn===o?"selected":"")+">"+o+"</option>").join("")+"</select></label>"+
+    "<label>Salida<select data-ks='animOut'>"+
+    ["Ninguna","Fundido","Zoom suave","Deslizar"].map(o=>"<option "+(S.animOut===o?"selected":"")+">"+o+"</option>").join("")+"</select></label>";
+  if(tab==="ia")return "<h4>IA local gratis</h4><div class='d76Row'>"+
+    "<button data-ia='subs'>Subtítulos automáticos</button><button data-ia='bg'>Quitar fondo</button>"+
+    "<button data-ia='silence'>Quitar silencios</button><button data-ia='color'>Mejorar color</button>"+
+    "<button data-ia='voice'>Solo voz</button><button data-ia='mask'>Máscara IA</button></div>"+
+    "<p style='color:#999;margin:4px 0'>Corre en tu PC, sin subir tu video.</p>";
+  return "<h4>Ajustar</h4>"+slider("bright","Brillo",0,200,"%")+slider("contrast","Contraste",0,200,"%")+
+    slider("sat","Saturación",0,200,"%")+slider("temp","Calidez",0,80,"%")+
+    "<div class='d76Row'><button data-act='resetA'>↺ Restablecer</button></div>";
+}
+function renderDetails(){
+  const host=$("edInspectorBody");if(!host||!clipLoaded())return;
+  let box=$("duo76Details");
+  if(!box){box=document.createElement("div");box.id="duo76Details";host.appendChild(box);}
+  const tabs=[["video","Video"],["audio","Audio"],["speed","Velocidad"],["anim","Animación"],["adjust","Ajustar"],["ia","IA"]];
+  box.innerHTML="<div class='d76Tabs'>"+tabs.map(([k,n])=>"<button data-tab='"+k+"' class='"+(tab===k?"on":"")+"'>"+n+"</button>").join("")+"</div>"+
+    "<div class='d76Pane'>"+pane()+"</div>";
+  box.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;renderDetails();});
+  box.querySelectorAll("[data-k]").forEach(r=>r.oninput=()=>{S[r.dataset.k]=+r.value;save();applyPreview();
+    const n=box.querySelector("[data-kn='"+r.dataset.k+"']");if(n)n.value=r.value;});
+  box.querySelectorAll("[data-kn]").forEach(r=>r.onchange=()=>{S[r.dataset.kn]=+r.value;save();applyPreview();renderDetails();});
+  box.querySelectorAll("[data-kc]").forEach(r=>r.onchange=()=>{S[r.dataset.kc]=r.checked;save();applyPreview();});
+  box.querySelectorAll("[data-ks]").forEach(r=>r.onchange=()=>{S[r.dataset.ks]=r.value;save();});
+  box.querySelectorAll("[data-speed]").forEach(b=>b.onclick=()=>{S.speed=+b.dataset.speed;save();applyPreview();renderDetails();});
+  box.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{
+    if(b.dataset.act==="flip")S.flip*=-1;
+    if(b.dataset.act==="resetT")Object.assign(S,{scale:100,x:0,y:0,rot:0,opacity:100,flip:1});
+    if(b.dataset.act==="resetA")Object.assign(S,{bright:100,contrast:100,sat:100,temp:0});
+    save();applyPreview();renderDetails();});
+  box.querySelectorAll("[data-ia]").forEach(b=>b.onclick=()=>{
+    const k=b.dataset.ia;
+    try{
+      if(k==="subs"&&window.__duo37&&__duo37.genSubs)__duo37.genSubs();
+      else if(window.__duo38&&__duo38.openIA)__duo38.openIA(k);
+      else{const t=document.querySelector('#edToolBar button[data-tool="ai"],#edToolBar button[data-tool="subs"]');if(t)t.click();}
+    }catch(e){}
+    if(typeof setStatus==="function")setStatus("IA local: "+b.textContent,"ok");
+  });
+}
+function install(){
+  applyTracks();installScrub();
+  if(clipLoaded()&&!$("duo76Details"))renderDetails();
+}
+document.addEventListener("click",e=>{
+  if(e.target.closest("#laneVideo .edBlock,#laneAudio76 .duo76AudioBlock"))setTimeout(renderDetails,30);
+},true);
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(install,150));
+else setTimeout(install,150);
+setTimeout(install,900);setInterval(install,1200);
+function version(){document.title="DuoFrame Studio 0.7.7";
+  document.querySelectorAll(".ver").forEach(e=>e.textContent="0.7.7");
+  const b=document.querySelector("#duo55Bar .brand small");if(b)b.textContent="0.7.7";
+  window.DUOFRAME_VERSION="0.7.7";}
+version();setInterval(version,2500);
+window.__duo76={applyTracks,paintAudio,renderDetails,applyPreview,realContent,get state(){return S;},get scrubbing(){return scrubbing;}};
 })();
 </script>
 
