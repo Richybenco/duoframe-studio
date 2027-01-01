@@ -21,6 +21,7 @@
  */
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -51,23 +52,133 @@ function rmrf(p) {
   const resolved = path.resolve(p);
   if (resolved === ROOT || resolved === path.parse(resolved).root)
     throw new Error(`No borro una carpeta raíz: ${resolved}`);
-  fs.rmSync(resolved, { recursive: true, force: true });
+  removePath(resolved);
 }
-/* cpSync no dereferencia todos los enlaces del standalone (quedan algunos
- * apuntando a la carpeta de build). Se reemplaza cada symlink/junction por
- * una copia real de su destino y se repite hasta que no quede ninguno:
- * el instalador NSIS no debe llevar enlaces. */
+
+/* --- Copia robusta Windows/Bun -------------------------------------------
+ * En Windows, Bun deja node_modules/<pkg> como junction hacia
+ * node_modules/.bun/<pkg>@<ver>/node_modules/<pkg>. fs.cpSync con
+ * dereference:true sobre esas junctions lanza en CI (run 53):
+ *   EPERM: operation not permitted, stat '...\standalone\node_modules\react'
+ * Por eso NO se usa cpSync: se copia a mano con lstat/realpath, cada
+ * junction/symlink se resuelve a su destino real y se copian archivos
+ * reales. Al borrar nunca se sigue un enlace (rmSync recursive sobre una
+ * junction puede tocar el destino). Rutas largas con prefijo \\?\ y
+ * reintentos ante EPERM/EBUSY transitorios (antivirus/índice de Windows).
+ * Los archivos copiados quedan escribibles: el caché de Bun puede traer
+ * solo-lectura y eso rompe sobrescrituras y limpiezas posteriores. */
+function winLong(p) {
+  if (process.platform !== "win32") return p;
+  const abs = path.resolve(p);
+  if (abs.startsWith("\\\\?\\")) return abs;
+  if (abs.startsWith("\\\\")) return "\\\\?\\UNC\\" + abs.slice(2);
+  return "\\\\?\\" + abs;
+}
+function stripWinLong(p) {
+  if (p.startsWith("\\\\?\\UNC\\")) return "\\\\" + p.slice(8);
+  if (p.startsWith("\\\\?\\")) return p.slice(4);
+  return p;
+}
+function sleepSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+function withRetry(label, fn) {
+  let last;
+  for (let i = 0; i < 6; i++) {
+    try { return fn(); } catch (e) {
+      last = e;
+      if (!["EPERM", "EBUSY", "EACCES", "ENOTEMPTY"].includes(e.code)) throw e;
+      sleepSync(150 * (i + 1));
+    }
+  }
+  throw new Error(`${label}: ${last.code || ""} ${last.message}`);
+}
+function lstatOrNull(p) {
+  try { return fs.lstatSync(winLong(p)); }
+  catch (e) { if (e.code === "ENOENT") return null; throw e; }
+}
+function removePath(p) {
+  const st = lstatOrNull(p);
+  if (!st) return;
+  if (st.isSymbolicLink() || !st.isDirectory()) {
+    // Enlace (junction/symlink) o archivo: se quita SOLO el enlace/archivo.
+    withRetry(`quitar ${p}`, () => {
+      try { fs.unlinkSync(winLong(p)); }
+      catch (e) {
+        if (e.code === "ENOENT") return;
+        // Junction de carpeta: en algunos Windows unlink da EPERM y rmdir sí.
+        fs.rmdirSync(winLong(p));
+      }
+    });
+    return;
+  }
+  for (const name of fs.readdirSync(winLong(p)))
+    removePath(path.join(p, name));
+  withRetry(`quitar carpeta ${p}`, () => {
+    try { fs.rmdirSync(winLong(p)); }
+    catch (e) { if (e.code !== "ENOENT") throw e; }
+  });
+}
+/* Copia src->dest dereferenciando junctions/symlinks a archivos reales.
+ * opts.filter(srcAbs) puede excluir rutas (el almacén .bun). Detecta
+ * ciclos de enlaces por ancestros reales y no se cuelga. */
+function robustCopy(src, dest, opts = {}) {
+  const filter = opts.filter || null;
+  let files = 0;
+  const copy = (srcPath, destPath, ancestors) => {
+    if (filter && !filter(path.resolve(srcPath))) return;
+    const st = lstatOrNull(srcPath);
+    if (!st) throw new Error(`No existe para copiar: ${srcPath}`);
+    if (st.isSymbolicLink()) {
+      let target;
+      try { target = stripWinLong(fs.realpathSync(winLong(srcPath))); }
+      catch (e) {
+        throw new Error(`Enlace roto sin destino real: ${srcPath} (${e.code || e.message})`);
+      }
+      copy(target, destPath, ancestors);
+      return;
+    }
+    if (st.isDirectory()) {
+      const real = stripWinLong(fs.realpathSync(winLong(srcPath)));
+      withRetry(`crear ${destPath}`,
+        () => fs.mkdirSync(winLong(destPath), { recursive: true }));
+      if (ancestors.has(real)) return; // ciclo de junctions: carpeta vacía
+      const next = new Set(ancestors); next.add(real);
+      for (const name of fs.readdirSync(winLong(srcPath)))
+        copy(path.join(srcPath, name), path.join(destPath, name), next);
+      return;
+    }
+    if (!st.isFile()) return; // sockets/FIFOs no viajan al instalador
+    withRetry(`crear ${path.dirname(destPath)}`,
+      () => fs.mkdirSync(winLong(path.dirname(destPath)), { recursive: true }));
+    if (lstatOrNull(destPath)) removePath(destPath); // evita EPERM solo-lectura
+    withRetry(`copiar ${srcPath} -> ${destPath}`,
+      () => fs.copyFileSync(winLong(srcPath), winLong(destPath)));
+    try { fs.chmodSync(winLong(destPath), 0o644); } catch (_) {}
+    files++;
+  };
+  copy(src, dest, new Set());
+  return files;
+}
+/* Red de seguridad: si algo dejó un enlace en la salida, se reemplaza por
+ * copia real de su destino. Un enlace roto se reporta con su ruta, no con
+ * un EPERM de stat sin contexto. */
 function materializeSymlinks(dir) {
   let found = 0;
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, e.name);
-    if (e.isSymbolicLink()) {
+  for (const name of fs.readdirSync(winLong(dir))) {
+    const p = path.join(dir, name);
+    const st = lstatOrNull(p);
+    if (!st) continue;
+    if (st.isSymbolicLink()) {
       found++;
-      const target = fs.realpathSync(p);
-      fs.rmSync(p, { recursive: true, force: true });
-      fs.cpSync(target, p, { recursive: true, dereference: true });
-      if (fs.statSync(p).isDirectory()) found += materializeSymlinks(p);
-    } else if (e.isDirectory()) {
+      let target;
+      try { target = stripWinLong(fs.realpathSync(winLong(p))); }
+      catch (e) {
+        throw new Error(`Enlace roto en el editor armado: ${p} (${e.code || e.message})`);
+      }
+      removePath(p); // solo el enlace, jamás su destino
+      robustCopy(target, p);
+    } else if (st.isDirectory()) {
       found += materializeSymlinks(p);
     }
   }
@@ -78,25 +189,28 @@ function materializeSymlinks(dir) {
  * y pierde a styled-jsx, react, etc. Se suben (hoist) esos paquetes en plano
  * a node_modules/, como hace npm, sin pisar los que ya existen. */
 function hoistBunStore(bunStore, outNodeModules) {
-  if (!fs.existsSync(bunStore)) return 0;
+  if (!lstatOrNull(bunStore)) return 0;
   let hoisted = 0;
   const copyPkg = (src, dest) => {
-    if (fs.existsSync(dest)) return;
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.cpSync(src, dest, { recursive: true, dereference: true });
+    const existing = lstatOrNull(dest);
+    if (existing && !existing.isSymbolicLink()) return; // ya real: no pisar
+    if (existing) removePath(dest); // junction rota/restante: fuera
+    robustCopy(src, dest);
     hoisted++;
   };
-  for (const entry of fs.readdirSync(bunStore, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const inner = path.join(bunStore, entry.name, "node_modules");
-    if (!fs.existsSync(inner)) continue;
-    for (const pkg of fs.readdirSync(inner, { withFileTypes: true })) {
-      const src = path.join(inner, pkg.name);
-      if (pkg.name.startsWith("@")) {
-        for (const sub of fs.readdirSync(src, { withFileTypes: true }))
-          copyPkg(path.join(src, sub.name), path.join(outNodeModules, pkg.name, sub.name));
+  for (const entryName of fs.readdirSync(winLong(bunStore))) {
+    const inner = path.join(bunStore, entryName, "node_modules");
+    const innerSt = lstatOrNull(inner);
+    if (!innerSt || (!innerSt.isDirectory() && !innerSt.isSymbolicLink())) continue;
+    for (const pkgName of fs.readdirSync(winLong(inner))) {
+      const src = path.join(inner, pkgName);
+      if (pkgName.startsWith("@")) {
+        const scopeSt = lstatOrNull(src);
+        if (!scopeSt || (!scopeSt.isDirectory() && !scopeSt.isSymbolicLink())) continue;
+        for (const subName of fs.readdirSync(winLong(src)))
+          copyPkg(path.join(src, subName), path.join(outNodeModules, pkgName, subName));
       } else {
-        copyPkg(src, path.join(outNodeModules, pkg.name));
+        copyPkg(src, path.join(outNodeModules, pkgName));
       }
     }
   }
@@ -104,21 +218,77 @@ function hoistBunStore(bunStore, outNodeModules) {
 }
 function countSymlinks(dir) {
   let n = 0;
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, e.name);
-    if (e.isSymbolicLink()) n++;
-    else if (e.isDirectory()) n += countSymlinks(p);
+  for (const name of fs.readdirSync(winLong(dir))) {
+    const p = path.join(dir, name);
+    const st = lstatOrNull(p);
+    if (!st) continue;
+    if (st.isSymbolicLink()) n++;
+    else if (st.isDirectory()) n += countSymlinks(p);
   }
   return n;
 }
 function countFiles(dir) {
   let n = 0, bytes = 0;
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, e.name);
-    if (e.isDirectory()) { const c = countFiles(p); n += c.n; bytes += c.bytes; }
-    else if (e.isFile()) { n++; bytes += fs.statSync(p).size; }
+  for (const name of fs.readdirSync(winLong(dir))) {
+    const p = path.join(dir, name);
+    const st = lstatOrNull(p); // lstat: nunca stat sobre junction
+    if (!st || st.isSymbolicLink()) continue;
+    if (st.isDirectory()) { const c = countFiles(p); n += c.n; bytes += c.bytes; }
+    else if (st.isFile()) { n++; bytes += st.size; }
   }
   return { n, bytes };
+}
+
+/* Simulación local del fallo de CI: standalone con junctions tipo Bun
+ * (react/next -> .bun/...), .bun excluido, hoist y materialización.
+ * Uso: node .github/scripts/build-editor.mjs --self-test */
+function selfTest() {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "duoframe-editor-test-"));
+  try {
+    const standalone = path.join(base, "standalone");
+    const store = path.join(standalone, "node_modules", ".bun");
+    const mkPkg = (storeEntry, name, files) => {
+      const dir = path.join(store, storeEntry, "node_modules", name);
+      fs.mkdirSync(dir, { recursive: true });
+      for (const [f, c] of Object.entries(files)) {
+        fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+        fs.writeFileSync(path.join(dir, f), c);
+      }
+      return dir;
+    };
+    const reactDir = mkPkg("react@19.0.0", "react", { "index.js": "module.exports='react';" });
+    const styledDir = mkPkg("styled-jsx@5.1.0", "styled-jsx", { "index.js": "module.exports='styled';" });
+    const nextDir = mkPkg("next@15.0.0", "next", { "dist/server.js": "//next" });
+    fs.mkdirSync(path.join(standalone, "apps", "web"), { recursive: true });
+    fs.writeFileSync(path.join(standalone, "apps", "web", "server.js"), "//server");
+    const linkType = process.platform === "win32" ? "junction" : "dir";
+    fs.symlinkSync(reactDir, path.join(standalone, "node_modules", "react"), linkType);
+    fs.symlinkSync(nextDir, path.join(standalone, "node_modules", "next"), linkType);
+    // styled-jsx solo existe como hermana en .bun: debe subir por hoist.
+    const out = path.join(base, "out");
+    fs.mkdirSync(out, { recursive: true });
+    robustCopy(standalone, out, { filter: (src) => path.resolve(src) !== store });
+    const hoisted = hoistBunStore(store, path.join(out, "node_modules"));
+    const links = materializeSymlinks(out);
+    const left = countSymlinks(out);
+    const read = (p) => fs.readFileSync(path.join(out, p), "utf8");
+    const checks = [
+      ["react materializado real", read("node_modules/react/index.js").includes("react")],
+      ["next materializado real", read("node_modules/next/dist/server.js").includes("next")],
+      ["styled-jsx subido por hoist", read("node_modules/styled-jsx/index.js").includes("styled")],
+      ["server.js presente", read("apps/web/server.js").includes("server")],
+      [".bun no copiado", !lstatOrNull(path.join(out, "node_modules", ".bun"))],
+      ["cero enlaces restantes", left === 0],
+      ["origen intacto tras copiar", fs.existsSync(path.join(reactDir, "index.js"))],
+    ];
+    for (const [name, ok] of checks) {
+      console.log(`${ok ? "OK " : "MAL"} ${name}`);
+      if (!ok) throw new Error(`self-test: ${name}`);
+    }
+    console.log(`self-test OK (hoist=${hoisted}, enlaces=${links}, ${countFiles(out).n} archivos)`);
+  } finally {
+    removePath(base);
+  }
 }
 
 async function smokeTest() {
@@ -184,23 +354,21 @@ async function main() {
   mustExist(path.join(standalone, "apps", "web", "server.js"), "el standalone de Next");
   rmrf(OUT);
   fs.mkdirSync(OUT, { recursive: true });
-  // dereference: archivos reales, sin symlinks/junctions (NSIS no los instala bien).
+  // robustCopy dereferencia junctions de Bun a archivos reales sin cpSync
+  // (cpSync+dereference da EPERM stat sobre junctions en Windows, run 53).
   // El almacén .bun de Bun no se copia: los enlaces que apuntan ahí se
   // convierten abajo en copias reales desde la carpeta de build.
   const bunStore = path.join(standalone, "node_modules", ".bun");
-  fs.cpSync(standalone, OUT, {
-    recursive: true, dereference: true,
+  robustCopy(standalone, OUT, {
     filter: (src) => path.resolve(src) !== bunStore,
   });
-  fs.cpSync(path.join(BUILD_DIR, "apps", "web", ".next", "static"),
-    path.join(OUT, "apps", "web", ".next", "static"),
-    { recursive: true, dereference: true });
-  fs.cpSync(path.join(BUILD_DIR, "apps", "web", "public"),
-    path.join(OUT, "apps", "web", "public"),
-    { recursive: true, dereference: true });
-  fs.copyFileSync(path.join(BUILD_DIR, "LICENSE-OPENCUT-MIT"),
+  robustCopy(path.join(BUILD_DIR, "apps", "web", ".next", "static"),
+    path.join(OUT, "apps", "web", ".next", "static"));
+  robustCopy(path.join(BUILD_DIR, "apps", "web", "public"),
+    path.join(OUT, "apps", "web", "public"));
+  robustCopy(path.join(BUILD_DIR, "LICENSE-OPENCUT-MIT"),
     path.join(OUT, "LICENSE-OPENCUT-MIT"));
-  fs.copyFileSync(path.join(BUILD_DIR, "DUOFRAME.md"), path.join(OUT, "DUOFRAME.md"));
+  robustCopy(path.join(BUILD_DIR, "DUOFRAME.md"), path.join(OUT, "DUOFRAME.md"));
   const hoisted = hoistBunStore(bunStore, path.join(OUT, "node_modules"));
   console.log(`Paquetes subidos a node_modules plano: ${hoisted}`);
   const links = materializeSymlinks(OUT);
@@ -219,7 +387,9 @@ async function main() {
   console.log("\nEditor nuevo listo para entrar al instalador.");
 }
 
-main().catch((e) => {
+if (process.argv.includes("--self-test")) {
+  try { selfTest(); } catch (e) { console.error(`ERROR self-test: ${e.message}`); process.exit(1); }
+} else main().catch((e) => {
   console.error(`\nERROR construyendo el editor: ${e.message}`);
   process.exit(1);
 });
