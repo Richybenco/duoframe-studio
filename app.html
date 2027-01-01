@@ -19522,5 +19522,166 @@ window.__duo90={install90,meter90,badge90,startFace90,drawTexts90,
 })();
 </script>
 
+<!-- DuoFrame 0.9.1 Podcast pro: menu oscuro, QR invitados, escenas/fuentes, ajustes reales -->
+<style id="duo91Style">
+body.studio.podcast:not(.editorMode) #podToolBar{background:#12121a!important;border:1px solid #2b2b36!important;box-shadow:none!important;padding:6px!important;gap:6px!important}
+body.studio.podcast:not(.editorMode) #podToolBar button{color:#b9b4cc!important;background:#1b1b24!important;border:1px solid #2b2b36!important;border-radius:10px!important;padding:7px 16px!important}
+body.studio.podcast:not(.editorMode) #podToolBar button:hover{background:#232331!important;color:#fff!important}
+body.studio.podcast:not(.editorMode) #podToolBar button.active{background:linear-gradient(135deg,#a990ff,#9272ff)!important;color:#fff!important;border-color:#a990ff!important}
+body.studio.podcast:not(.editorMode) #leftPanel,body.studio.podcast:not(.editorMode) #rightPanel{background:#15151c!important;border:1px solid #2b2b36!important;color:#f2f0fa!important}
+body.studio.podcast:not(.editorMode) .bottomBar,body.studio.podcast:not(.editorMode) .bottomBar .controls{background:#15151c!important;border:1px solid #2b2b36!important}
+body.studio.podcast:not(.editorMode) #podcastPanel .acc,body.studio.podcast:not(.editorMode) #acc-links,body.studio.podcast:not(.editorMode) #acc-escena{background:#1b1b24!important;border:1px solid #2b2b36!important;color:#f2f0fa!important}
+body.studio.podcast:not(.editorMode) #podcastPanel summary{color:#cfc8ff!important;background:transparent!important}
+body.studio.podcast:not(.editorMode) #podcastPanel label,body.studio.podcast:not(.editorMode) #podcastPanel p,body.studio.podcast:not(.editorMode) #podcastPanel .small{color:#b9b4cc!important}
+body.studio.podcast:not(.editorMode) #podcastPanel select,body.studio.podcast:not(.editorMode) #podcastPanel input{background:#101015!important;color:#fff!important;border:1px solid #3a3a4a!important}
+body.studio.podcast:not(.editorMode) #podcastPanel .seg button{background:#232331!important;color:#e8e4ff!important;border:1px solid #3a3a4a!important}
+body.studio.podcast:not(.editorMode) #podcastPanel .seg button.active{background:linear-gradient(135deg,#a990ff,#9272ff)!important;color:#fff!important;border-color:#a990ff!important}
+.duo91Box{background:#1b1b24;border:1px solid #2b2b36;border-radius:14px;padding:12px;margin:10px 0;color:#f2f0fa}
+.duo91Box h4{margin:0 0 8px;font-size:.82rem;letter-spacing:.04em;color:#cfc8ff}
+.duo91Box p{font-size:.78rem;line-height:1.45;color:#b9b4cc;margin:6px 0}
+.duo91Grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.duo91Grid button,.duo91Btn{background:#232331;border:1px solid #3a3a4a;color:#f2f0fa;border-radius:10px;padding:9px 8px;font-weight:800;cursor:pointer}
+.duo91Grid button.on,.duo91Btn.on{background:linear-gradient(135deg,#a990ff,#9272ff);color:#fff;border-color:#a990ff}
+.duo91Btn{width:100%;margin-top:8px}
+.duo91Btn.primary{background:linear-gradient(135deg,#a990ff,#9272ff);color:#fff;border:0}
+.duo91Qr{background:#fff;border-radius:14px;padding:10px;width:176px;height:176px;margin:8px auto;display:flex;align-items:center;justify-content:center}
+.duo91Qr img,.duo91Qr canvas,.duo91Qr table{width:156px!important;height:156px!important}
+.duo91Slot{display:flex;justify-content:space-between;align-items:center;background:#12121a;border:1px dashed #51476b;border-radius:10px;padding:8px 10px;margin-top:7px;font-size:.8rem}
+.duo91Slot button{background:transparent;border:0;color:#ff8fa3;font-weight:900;cursor:pointer}
+.duo91Row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #2b2b36;font-size:.82rem}
+.duo91Row select{max-width:58%;background:#101015;color:#fff;border:1px solid #3a3a4a;border-radius:8px;padding:7px}
+.duo91Row input[type=checkbox]{width:20px;height:20px;accent-color:#9272ff}
+.duo91Row input[type=range]{width:52%}
+.duo91HideLink{display:none!important}
+</style>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let slots=[];try{slots=JSON.parse(localStorage.getItem("duo91GuestSlots")||"[]");}catch(e){}
+function saveSlots(){try{localStorage.setItem("duo91GuestSlots",JSON.stringify(slots));}catch(e){}}
+function sec(n){return document.querySelector('[data-pod-sec="'+n+'"]');}
+function setHidden(id,val){const el=$(id);if(!el)return;el.value=val;
+ document.querySelectorAll('[data-seg="'+id+'"] button').forEach(b=>b.classList.toggle("active",b.dataset.value===String(val)));
+ el.dispatchEvent(new Event("change",{bubbles:true}));el.dispatchEvent(new Event("input",{bubbles:true}));
+ if(id==="sceneSel"&&typeof sendMonitorState==="function")try{sendMonitorState();}catch(e){}}
+function sceneGrid(cls){return '<div class="duo91Grid '+cls+'">'+
+ [["solo","⬛ Solo"],["lado","◧ Partida 2"],["grande","▣ Grande + chico"],["grid","⊞ Retícula"]].map(x=>
+ '<button type="button" data-duo91-scene="'+x[0]+'">'+x[1]+'</button>').join("")+'</div>';}
+function wireScenes(root){root.querySelectorAll("[data-duo91-scene]").forEach(b=>b.onclick=()=>{setHidden("sceneSel",b.dataset.duo91Scene);sync91();});}
+function qrInto(el,url){if(!el||!url||el.dataset.url===url)return;el.dataset.url=url;el.innerHTML="";
+ try{new QRCode(el,{text:url,width:156,height:156,correctLevel:QRCode.CorrectLevel.M});}
+ catch(e){el.textContent=url;}}
+function renderSlots(){const box=$("duo91Slots");if(!box)return;
+ box.innerHTML=slots.map((n,i)=>'<div class="duo91Slot"><span>♟ '+esc(n)+' · esperando QR</span><button type="button" data-duo91-del="'+i+'" title="Quitar">✕</button></div>').join("");
+ box.querySelectorAll("[data-duo91-del]").forEach(b=>b.onclick=()=>{slots.splice(+b.dataset.duo91Del,1);saveSlots();renderSlots();});}
+function buildFuentes(){const s=sec("fuentes");if(!s||$("duo91Fuentes"))return;
+ const d=document.createElement("div");d.className="duo91Box";d.id="duo91Fuentes";
+ d.innerHTML='<h4>ESCENA · CAMBIAR AQUÍ</h4>'+sceneGrid("")+
+ '<p>Toca una cámara: queda en <b style="color:#35e0a1">Preview</b>. Doble clic o ★ Principal la manda a <b style="color:#ff5c7a">Program</b>.</p>'+
+ '<div class="duo91Grid"><button type="button" id="duo91Cut">CUT · al instante</button><button type="button" id="duo91Auto">AUTO · transición</button></div>';
+ const grid=$("srcGrid");if(grid&&grid.parentNode===s)s.insertBefore(d,grid.nextSibling);else s.appendChild(d);
+ wireScenes(d);$("duo91Cut").onclick=()=>{const b=$("cutBtn");if(b)b.click();};
+ $("duo91Auto").onclick=()=>{const b=$("autoBtn");if(b)b.click();};}
+function buildInvitados(){const s=sec("invitados");if(!s||$("duo91Invitados"))return;
+ const d=document.createElement("div");d.className="duo91Box";d.id="duo91Invitados";
+ d.innerHTML='<h4>QR PARA INVITADOS</h4><p>Cada invitado escanea con su celular y entra con su nombre, sin instalar nada.</p>'+
+ '<div class="duo91Qr" id="duo91GuestQr">Generando QR…</div>'+
+ '<button type="button" class="duo91Btn primary" id="duo91AddGuest">＋ Agregar invitado</button>'+
+ '<div id="duo91Slots"></div>'+
+ '<button type="button" class="duo91Btn" id="duo91CopyGuest">Copiar enlace de invitados</button>'+
+ '<h4 style="margin-top:16px">QR MONITOR</h4><p>Otra PC o iPad ve y controla el switch.</p>'+
+ '<div class="duo91Qr" id="duo91MonitorQr" style="width:136px;height:136px">Generando QR…</div>';
+ s.insertBefore(d,s.children[1]||null);
+ $("duo91AddGuest").onclick=()=>{if(slots.length>=7){alert("Máximo 8 cámaras en total.");return;}
+  slots.push("Invitado "+(slots.length+2));saveSlots();renderSlots();
+  if(typeof setStatus==="function")setStatus("♟ Invitado agregado: muéstrale el QR para que entre.","ok");};
+ $("duo91CopyGuest").onclick=async()=>{const v=($("guestLink")||{}).value||"";
+  try{await navigator.clipboard.writeText(v);$("duo91CopyGuest").textContent="¡Copiado!";setTimeout(()=>$("duo91CopyGuest").textContent="Copiar enlace de invitados",1500);}catch(e){}};
+ renderSlots();}
+function buildEscenas(){const s=sec("escenas");if(!s||$("duo91Escenas"))return;
+ const d=document.createElement("div");d.className="duo91Box";d.id="duo91Escenas";
+ d.innerHTML='<h4>CAMBIAR ESCENA</h4>'+sceneGrid("")+
+ '<h4 style="margin-top:14px">TRANSICIÓN AUTO</h4><div class="duo91Grid">'+
+ [["corte","Corte"],["fundido","Fundido"],["deslizar","Deslizar"],["zoom","Zoom"]].map(x=>'<button type="button" data-duo91-trans="'+x[0]+'">'+x[1]+'</button>').join("")+'</div>'+
+ '<div class="duo91Grid" style="margin-top:7px">'+
+ [["350","0.35s"],["700","0.7s"],["1400","1.4s"]].map(x=>'<button type="button" data-duo91-dur="'+x[0]+'">'+x[1]+'</button>').join("")+'</div>'+
+ '<div class="duo91Grid" style="margin-top:10px"><button type="button" id="duo91Cut2">CUT</button><button type="button" id="duo91Auto2">AUTO</button></div>';
+ s.appendChild(d);wireScenes(d);
+ d.querySelectorAll("[data-duo91-trans]").forEach(b=>b.onclick=()=>{setHidden("transSel",b.dataset.duo91Trans);sync91();});
+ d.querySelectorAll("[data-duo91-dur]").forEach(b=>b.onclick=()=>{setHidden("transDur",b.dataset.duo91Dur);sync91();});
+ $("duo91Cut2").onclick=()=>{const b=$("cutBtn");if(b)b.click();};
+ $("duo91Auto2").onclick=()=>{const b=$("autoBtn");if(b)b.click();};}
+async function listMics91(){const sel=$("duo91Mic");if(!sel)return;
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:true});st.getTracks().forEach(t=>t.stop());}catch(e){}
+ try{const devs=await navigator.mediaDevices.enumerateDevices();
+  const mics=devs.filter(d=>d.kind==="audioinput");
+  sel.innerHTML='<option value="">Automático del sistema</option>'+mics.map((m,i)=>'<option value="'+esc(m.deviceId)+'">'+esc(m.label||("Micrófono "+(i+1)))+'</option>').join("");
+  sel.value=localStorage.getItem("duo79MicId")||"";}catch(e){}}
+function buildAjustes(){const s=sec("ajustes");if(!s||$("duo91Ajustes"))return;
+ const note=$("podAjustesNote");if(note)note.remove();
+ const d=document.createElement("div");d.className="duo91Box";d.id="duo91Ajustes";
+ d.innerHTML='<h4>AJUSTES DEL PODCAST</h4>'+
+ '<div class="duo91Row"><span>Audio de dónde</span><select id="duo91AudioSrc"><option value="phone">Celular</option><option value="pc">Micrófono PC</option><option value="none">Sin audio</option></select></div>'+
+ '<div class="duo91Row"><span>Micrófono PC</span><select id="duo91Mic"><option value="">Automático</option></select></div>'+
+ '<button type="button" class="duo91Btn" id="duo91MicSearch">Buscar micrófonos</button>'+
+ '<div class="duo91Row"><span>Quitar eco</span><input type="checkbox" id="duo91Echo" checked></div>'+
+ '<div class="duo91Row"><span>Cancelar ruido</span><input type="checkbox" id="duo91Noise" checked></div>'+
+ '<div class="duo91Row"><span>Calidad de guardado</span><select id="duo91Quality"><option value="hd">HD</option><option value="fhd">Full HD</option><option value="max">Máxima</option></select></div>'+
+ '<div class="duo91Row"><span>Layout vertical</span><select id="duo91LayoutV"><option value="partida">Partida arriba/abajo</option><option value="seguir">Seguir a quien habla</option></select></div>'+
+ '<div class="duo91Row"><span>Zoom Preview</span><input type="range" id="duo91Zoom" min="100" max="260" value="100"></div>'+
+ '<div class="duo91Row"><span>Encuadre ↔</span><input type="range" id="duo91OffX" min="-50" max="50" value="0"></div>'+
+ '<div class="duo91Row"><span>Encuadre ↕</span><input type="range" id="duo91OffY" min="-50" max="50" value="0"></div>'+
+ '<div class="duo91Row"><span>Espejo mi cámara</span><input type="checkbox" id="duo91Mirror"></div>'+
+ '<div class="duo91Row"><span>Silenciar invitados</span><input type="checkbox" id="duo91MuteGuests"></div>'+
+ '<button type="button" class="duo91Btn" id="duo91Usb">＋ Agregar cámara USB de esta PC</button>';
+ s.appendChild(d);
+ $("duo91AudioSrc").onchange=e=>setHidden("audioSource",e.target.value);
+ $("duo91Quality").onchange=e=>setHidden("quality",e.target.value);
+ $("duo91LayoutV").onchange=e=>{const o=$("podLayoutV");if(o){o.value=e.target.value;o.dispatchEvent(new Event("change",{bubbles:true}));}};
+ [["duo91Zoom","podZoom"],["duo91OffX","podOffX"],["duo91OffY","podOffY"]].forEach(([a,b])=>{
+  $(a).oninput=e=>{const o=$(b);if(o){o.value=e.target.value;o.dispatchEvent(new Event("input",{bubbles:true}));}};});
+ $("duo91MicSearch").onclick=listMics91;
+ $("duo91Mic").onchange=e=>{try{localStorage.setItem("duo79MicId",e.target.value);}catch(err){}
+  ["duo67Mic","duo79Mic","d75MicDevice"].forEach(id=>{const o=$(id);if(o){o.value=e.target.value;o.dispatchEvent(new Event("change",{bubbles:true}));}});};
+ [["duo91Echo","duo67Echo"],["duo91Noise","duo67NoiseSup"]].forEach(([a,b])=>{
+  $(a).onchange=e=>{const o=$(b);if(o){o.checked=e.target.checked;o.dispatchEvent(new Event("change",{bubbles:true}));}};});
+ $("duo91Mirror").onchange=()=>{const b=$("mirrorBtn");if(b)b.click();};
+ $("duo91MuteGuests").onchange=e=>{try{(window.podSources||[]).forEach(src=>{
+   if(src.id!=="own"&&src.stream)src.stream.getAudioTracks().forEach(t=>t.enabled=!e.target.checked);});}catch(err){}};
+ $("duo91Usb").onclick=()=>{const b=$("usbPodBtn");if(b)b.click();};}
+function sync91(){
+ const oldNote=$("podAjustesNote");if(oldNote)oldNote.remove();
+ buildFuentes();buildInvitados();buildEscenas();buildAjustes();
+ const scene=($("sceneSel")||{}).value||"solo";
+ document.querySelectorAll("[data-duo91-scene]").forEach(b=>b.classList.toggle("on",b.dataset.duo91Scene===scene));
+ const tr=($("transSel")||{}).value||"fundido",dur=($("transDur")||{}).value||"700";
+ document.querySelectorAll("[data-duo91-trans]").forEach(b=>b.classList.toggle("on",b.dataset.duo91Trans===tr));
+ document.querySelectorAll("[data-duo91-dur]").forEach(b=>b.classList.toggle("on",b.dataset.duo91Dur===String(dur)));
+ qrInto($("duo91GuestQr"),($("guestLink")||{}).value||"");
+ qrInto($("duo91MonitorQr"),($("monitorLink")||{}).value||"");
+ /* QR en vez de links visibles */
+ ["guestLink","monitorLink","openGuest","openMonitor"].forEach(id=>{const e=$(id);if(e)e.classList.add("duo91HideLink");
+  if(e&&e.parentNode&&e.parentNode.classList.contains("linkbox"))e.parentNode.classList.add("duo91HideLink");});
+ const acc=$("acc-links");if(acc){const sum=acc.querySelector("summary");if(sum&&sum.textContent!=="Invitados y monitor")sum.textContent="Invitados y monitor";}
+ const set=(id,v)=>{const e=$(id);if(e&&document.activeElement!==e&&String(e.value)!==String(v))e.value=v;};
+ set("duo91AudioSrc",($("audioSource")||{}).value||"phone");
+ set("duo91Quality",($("quality")||{}).value||"max");
+ set("duo91LayoutV",($("podLayoutV")||{}).value||"partida");
+ set("duo91Zoom",($("podZoom")||{}).value||100);set("duo91OffX",($("podOffX")||{}).value||0);set("duo91OffY",($("podOffY")||{}).value||0);
+ const mir=$("duo91Mirror");if(mir)mir.checked=!!($("mirrorBtn")&&$("mirrorBtn").classList.contains("active"));
+ document.title="DuoFrame Studio 0.9.1";
+ document.querySelectorAll(".ver").forEach(e=>{if(e.textContent!=="0.9.1")e.textContent="0.9.1";});
+ const brand=document.querySelector("#duo55Bar .brand small");if(brand&&brand.textContent!=="0.9.1")brand.textContent="0.9.1";
+ const hv=document.querySelector(".duo60Ver");if(hv&&hv.textContent!=="Studio · 0.9.1")hv.textContent="Studio · 0.9.1";
+ window.DUOFRAME_VERSION="0.9.1";
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",sync91);else sync91();
+setInterval(sync91,900);
+window.__duo91={sync91,setHidden,get slots(){return slots;}};
+})();
+</script>
+
 </body>
 </html>
