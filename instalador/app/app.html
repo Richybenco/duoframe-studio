@@ -19522,7 +19522,7 @@ window.__duo90={install90,meter90,badge90,startFace90,drawTexts90,
 })();
 </script>
 
-<!-- DuoFrame 0.9.1 Podcast pro: menu oscuro, QR invitados, escenas/fuentes, ajustes reales -->
+<!-- DuoFrame 0.9.2 Podcast pro: menu oscuro, QR invitados, escenas/fuentes, ajustes reales -->
 <style id="duo91Style">
 body.studio.podcast:not(.editorMode) #podToolBar{background:#12121a!important;border:1px solid #2b2b36!important;box-shadow:none!important;padding:6px!important;gap:6px!important}
 body.studio.podcast:not(.editorMode) #podToolBar button{color:#b9b4cc!important;background:#1b1b24!important;border:1px solid #2b2b36!important;border-radius:10px!important;padding:7px 16px!important}
@@ -19671,15 +19671,394 @@ function sync91(){
  set("duo91LayoutV",($("podLayoutV")||{}).value||"partida");
  set("duo91Zoom",($("podZoom")||{}).value||100);set("duo91OffX",($("podOffX")||{}).value||0);set("duo91OffY",($("podOffY")||{}).value||0);
  const mir=$("duo91Mirror");if(mir)mir.checked=!!($("mirrorBtn")&&$("mirrorBtn").classList.contains("active"));
- document.title="DuoFrame Studio 0.9.1";
- document.querySelectorAll(".ver").forEach(e=>{if(e.textContent!=="0.9.1")e.textContent="0.9.1";});
- const brand=document.querySelector("#duo55Bar .brand small");if(brand&&brand.textContent!=="0.9.1")brand.textContent="0.9.1";
- const hv=document.querySelector(".duo60Ver");if(hv&&hv.textContent!=="Studio · 0.9.1")hv.textContent="Studio · 0.9.1";
- window.DUOFRAME_VERSION="0.9.1";
+ document.title="DuoFrame Studio 0.9.2";
+ document.querySelectorAll(".ver").forEach(e=>{if(e.textContent!=="0.9.2")e.textContent="0.9.2";});
+ const brand=document.querySelector("#duo55Bar .brand small");if(brand&&brand.textContent!=="0.9.2")brand.textContent="0.9.2";
+ const hv=document.querySelector(".duo60Ver");if(hv&&hv.textContent!=="Studio · 0.9.2")hv.textContent="Studio · 0.9.2";
+ window.DUOFRAME_VERSION="0.9.2";
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",sync91);else sync91();
 setInterval(sync91,900);
 window.__duo91={sync91,setHidden,get slots(){return slots;}};
+})();
+</script>
+
+<!-- DuoFrame 0.9.2 — QR estable sin parpadeo, cámara en Editor, botones
+     chicos bajo los videos, zoom/reencuadre 9:16 independiente (no mueve
+     el 16:9) y lados del video visibles al reencuadrar el vertical. -->
+<style id="duo92css">
+/* QR: tamaño fijo, sin animaciones ni saltos */
+#qr,#d71Qr,#edPhoneQr,#exQr,#duo92CamQr{min-height:140px;animation:none!important;transition:none!important}
+#qr img,#qr canvas,#d71Qr img,#d71Qr canvas{display:block;margin:0 auto}
+[data-rec-pane="camara"] #acc-conecta{display:block!important;visibility:visible!important;opacity:1!important}
+[data-rec-pane="camara"] #qr{display:flex!important;visibility:visible!important;opacity:1!important}
+/* Botones bajo los videos del Editor: chicos y finos */
+#editorDuo .duo58Zoom{padding:3px 8px!important;margin-top:4px!important;gap:8px!important;border-radius:9px!important;min-height:0!important}
+#editorDuo .duo58Zoom button{padding:2px 8px!important;font-size:11px!important;line-height:1.5!important;border-radius:6px!important;min-height:0!important}
+#editorDuo .duo58Zoom input[type=range]{width:82px!important;height:2px!important}
+#editorDuo .duo58Zoom output,#editorDuo .duo58Zoom b{font-size:11px!important}
+#editorDuo .duo58Group{gap:4px!important;padding:2px 6px!important}
+#editorDuo .edTransport{padding:2px 4px!important;gap:6px!important;min-height:0!important}
+#editorDuo .edTransport button{padding:2px 10px!important;font-size:11px!important;line-height:1.5!important;border-radius:6px!important;min-height:0!important}
+#editorDuo .edTransport .edTimecode{font-size:11px!important}
+#editorDuo .edTransport input[type=range]{height:2px!important}
+/* Reencuadre vertical: se ven los lados del video (atenuados), sin negro */
+#editorDuo #edStageV{overflow:visible!important;background:transparent!important}
+#editorDuo #edVideoV{position:relative;z-index:1;object-fit:cover!important;background:transparent!important}
+#editorDuo .duo92Ghost{position:absolute;top:0;left:50%;height:100%;width:316.05%;max-width:none;
+ object-fit:cover;opacity:.38;z-index:0;pointer-events:none;border-radius:6px;filter:saturate(.85)}
+#editorDuo #edStageV::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+ border:2px solid rgba(183,156,255,.85);border-radius:6px;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+#editorDuo .edMonitors{overflow:visible!important}
+/* Cámara del celular dentro del Editor */
+#duo92CamBox{background:#15151c;border:1px solid #2b2b36;border-radius:12px;padding:10px;margin:0 0 10px}
+#duo92CamBox h4{margin:0 0 4px;font-size:12px;letter-spacing:.05em;color:#e9e4ff}
+#duo92CamBox p{margin:0 0 8px;font-size:11.5px;color:#9a9aad;line-height:1.45}
+#duo92CamQr{background:#fff;border-radius:10px;width:132px;height:132px;margin:6px auto;display:flex;align-items:center;justify-content:center;color:#111;font-size:11px;text-align:center;overflow:hidden}
+#duo92CamQr img,#duo92CamQr canvas{width:124px!important;height:124px!important}
+#duo92CamState{font-size:11.5px;font-weight:800;color:#f5a623;text-align:center;margin:4px 0 8px}
+#duo92CamState.on{color:#2ee6a8}
+#duo92CamBox button{width:100%;padding:7px 10px;border-radius:8px;border:1px solid #51476b;
+ background:#2a2145;color:#e9e4ff;font-weight:800;font-size:12px;cursor:pointer}
+#duo92CamBox button:disabled{opacity:.45;cursor:default}
+</style>
+<script id="duo92">
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const params=new URLSearchParams(location.search);
+const isPhone=!!(params.get("cam")||params.get("guest")||params.get("receive")||params.get("recibir"));
+
+/* ============ 1) QR ESTABLE: se genera una vez y no se borra ============
+   Causa del parpadeo: varias capas reescribían el QR cada 0.9-1.8 s
+   (una ponía el enlace sin wifi=1, otra lo volvía a poner y regeneraba
+   el QR en blanco; el modal clonaba el HTML en cada tick). Aquí el
+   enlace canónico es uno solo, todos los dataset quedan alineados para
+   que ninguna capa regenere, y si algo vacía el QR se restaura la
+   imagen cacheada al instante, sin pasar por blanco. */
+const qrCache={};
+function roomCodeNow(){
+ try{if(window.__duoRoomCode)return window.__duoRoomCode()||"";}catch(e){}
+ const el=document.querySelector("[data-room-code]");
+ const t=el?el.textContent.trim():"";
+ return /^[A-Z0-9]{6}$/.test(t)?t:"";
+}
+function baseUrl(){
+ return location.protocol==="file:"?"https://duoframeapp.com/app.html"
+  :location.origin+location.pathname.replace(/[^/]*$/,"app.html");
+}
+function camUrl(){
+ const code=roomCodeNow();if(!code)return "";
+ const mode=window.__duo74Mode||"wifi";
+ return baseUrl()+"?cam="+code+(mode==="wifi"?"&wifi=1":"")+(window.__lightMode?"&light=1":"");
+}
+function recvUrl(){
+ const code=roomCodeNow();if(!code)return "";
+ const mode=window.__duo74Mode||"wifi";
+ return baseUrl()+"?receive="+code+(mode==="wifi"?"&wifi=1":"");
+}
+function paintQr(el,url,size){
+ if(!el||!url)return;
+ if(el.dataset.duo92===url&&el.querySelector("img,canvas"))return;
+ if(qrCache[url]&&el.dataset.duo92!==url){
+  el.innerHTML=qrCache[url];
+ }else if(typeof QRCode!=="undefined"){
+  el.innerHTML="";
+  try{new QRCode(el,{text:url,width:size,height:size,correctLevel:QRCode.CorrectLevel.M});}catch(e){}
+  qrCache[url]=el.innerHTML;
+ }else return;
+ el.dataset.duo92=url;el.dataset.code=url;el.dataset.duo74=url;el.dataset.url=url;
+}
+function stableQr(){
+ if(isPhone)return;
+ const u=camUrl(),r=recvUrl();
+ if(u){
+  const link=$("camLink");
+  if(link&&link.value!==u)link.value=u; /* un solo enlace: nadie lo reescribe */
+  paintQr($("qr"),u,140);
+  paintQr($("d71Qr"),u,150);
+  paintQr($("duo92CamQr"),u,124);
+ }
+ if(r){paintQr($("edPhoneQr"),r,150);paintQr($("exQr"),r,150);}
+ const qr=$("qr");
+ if(qr){qr.classList.remove("hide");qr.style.display="flex";qr.style.visibility="visible";qr.style.opacity="1";}
+ const acc=$("acc-conecta");
+ if(acc&&document.querySelector('[data-rec-pane="camara"].active')){acc.open=true;acc.classList.remove("hide");}
+}
+/* Si otra capa vacía un QR, se restaura la imagen cacheada sin blanco */
+function guardQr(el){
+ if(!el||el.__duo92Obs)return;el.__duo92Obs=true;
+ new MutationObserver(()=>{
+  const url=el.dataset.duo92;
+  if(url&&qrCache[url]&&!el.querySelector("img,canvas"))el.innerHTML=qrCache[url];
+ }).observe(el,{childList:true});
+}
+/* Celular: tocar "prender" con la cámara ya viva no la reinicia (parpadeo) */
+function guardPhoneCamera(){
+ if(!isPhone||typeof startCamera!=="function"||startCamera.__duo92)return;
+ const orig=startCamera;
+ const wrapped=async function(deviceId,lens){
+  try{
+   const live=typeof camStream!=="undefined"&&camStream&&
+    camStream.getVideoTracks().some(t=>t.readyState==="live");
+   const wantLens=lens||(typeof currentLens!=="undefined"?currentLens:null);
+   if(live&&!deviceId&&wantLens===(typeof currentLens!=="undefined"?currentLens:null)&&
+      (typeof facing==="undefined"||facing==="environment"||wantLens==="front")){
+    if(typeof connectToStudio==="function")connectToStudio();
+    return;
+   }
+  }catch(e){}
+  return orig(deviceId,lens);
+ };
+ wrapped.__duo92=true;
+ try{startCamera=wrapped;}catch(e){}
+}
+
+/* ============ 2) REENCUADRE POR FORMATO (9:16 no mueve el 16:9) ============
+   Causa: Detalles guardaba UN solo estado y al aplicar "Solo 9:16" el
+   horizontal conservaba la transformación anterior; el zoom Separados
+   y Detalles se pisaban el transform. Aquí cada formato tiene su
+   estado y es el que manda en la vista previa. */
+const DEF={scale:100,x:0,y:0,rot:0,opacity:100,flip:1,bright:100,contrast:100,sat:100,temp:0};
+let F={h:{...DEF},v:{...DEF}};
+try{const s=JSON.parse(localStorage.getItem("duo92Fmt")||"null");
+ if(s&&s.h&&s.v)F={h:{...DEF,...s.h},v:{...DEF,...s.v}};}catch(e){}
+function saveF(){try{localStorage.setItem("duo92Fmt",JSON.stringify(F));}catch(e){}}
+function applyTargets(){
+ const seg=document.querySelector("#edApplySeg button.active");
+ const m=seg?seg.dataset.apply:"both";
+ return m==="both"?["h","v"]:[m];
+}
+function zoomMode(){
+ try{if(window.__duo58)return __duo58.state().mode;}catch(e){}
+ const b=document.querySelector("#duo58Zoom [data-duo58mode].on");
+ return b?b.dataset.duo58mode:"ambos";
+}
+let ghost=null;
+function ensureGhost(){
+ const stage=$("edStageV"),v=$("edVideoV");
+ if(!stage||!v)return null;
+ if(!ghost||ghost.parentNode!==stage){
+  ghost=document.createElement("video");
+  ghost.className="duo92Ghost";ghost.muted=true;ghost.playsInline=true;
+  ghost.setAttribute("aria-hidden","true");
+  stage.insertBefore(ghost,v);
+ }
+ return ghost;
+}
+function syncGhost(){
+ const v=$("edVideoV"),g=ensureGhost();
+ if(!v||!g)return;
+ if(v.srcObject){if(g.srcObject!==v.srcObject){g.srcObject=v.srcObject;g.removeAttribute("src");}}
+ else if(v.currentSrc||v.src){
+  const src=v.currentSrc||v.src;
+  if(g.dataset.src!==src){g.dataset.src=src;g.srcObject=null;g.src=src;}
+ }
+ if(isFinite(v.duration)&&v.duration>0&&Math.abs((g.currentTime||0)-v.currentTime)>0.4){
+  try{g.currentTime=v.currentTime;}catch(e){}
+ }
+ if(v.paused&&!g.paused)g.pause();
+ if(!v.paused&&g.paused)g.play().catch(()=>{});
+ g.style.display=(v.srcObject||v.currentSrc||v.src)?"":"none";
+}
+function applyFmt(){
+ [["h","edVideoH"],["v","edVideoV"]].forEach(([f,id])=>{
+  const v=$(id);if(!v)return;const s=F[f];
+  v.style.transform="translate("+s.x+"px,"+s.y+"px) scale("+(s.scale/100*s.flip)+","+(s.scale/100)+") rotate("+s.rot+"deg)";
+  v.style.opacity=s.opacity/100;
+  v.style.filter="brightness("+s.bright+"%) contrast("+s.contrast+"%) saturate("+s.sat+"%) sepia("+Math.max(0,s.temp)+"%)";
+ });
+ const g=ensureGhost();
+ if(g){const s=F.v;
+  g.style.transform="translate(calc(-50% + "+s.x+"px),"+s.y+"px) scale("+(s.scale/100*s.flip)+","+(s.scale/100)+") rotate("+s.rot+"deg)";
+  g.style.opacity=0.38*(s.opacity/100);
+ }
+ syncGhost();
+}
+/* La exportación usa el zoom de duo58: se le pasan los valores por
+   formato en modo Separados para que cada archivo salga con su encuadre */
+let exportSyncT=null;
+function syncExportZoom(){
+ clearTimeout(exportSyncT);
+ exportSyncT=setTimeout(()=>{
+  try{
+   if(!window.__duo58)return;
+   const st=__duo58.state();
+   if(st.h.z===Math.round(F.h.scale)&&st.v.z===Math.round(F.v.scale))return;
+   __duo58.setMode("separados");
+   __duo58.setZoom("h",F.h.scale);
+   __duo58.setZoom("v",F.v.scale);
+   if(Math.round(F.h.scale)===Math.round(F.v.scale)&&zoomMode()==="separados"&&
+      document.querySelector('#duo58Zoom [data-duo58mode="ambos"].on'))__duo58.setMode("ambos");
+   applyFmt();
+  }catch(e){}
+ },120);
+}
+function setFmt(key,value,targets){
+ (targets||applyTargets()).forEach(f=>{F[f][key]=value;});
+ saveF();applyFmt();syncExportZoom();
+}
+/* Detalles (lateral): solo toca el formato elegido arriba */
+document.addEventListener("input",e=>{
+ const t=e.target;
+ if(t.closest&&t.closest("#duo76Details")&&t.dataset&&t.dataset.k){
+  setFmt(t.dataset.k,+t.value);
+  setTimeout(applyFmt,0);
+ }
+ if(t.id==="duo58Range_h"||t.id==="duo58Range_v"){
+  const f=t.id.endsWith("_h")?"h":"v";
+  setFmt("scale",+t.value,zoomMode()==="separados"?[f]:["h","v"]);
+  setTimeout(applyFmt,0);
+ }
+},true);
+document.addEventListener("change",e=>{
+ const t=e.target;
+ if(t.closest&&t.closest("#duo76Details")&&t.dataset&&t.dataset.kn){
+  setFmt(t.dataset.kn,+t.value);setTimeout(applyFmt,0);
+ }
+},true);
+document.addEventListener("click",e=>{
+ const step=e.target.closest?e.target.closest("[data-duo58step]"):null;
+ if(step){
+  const [f,d]=step.dataset.duo58step.split(":");
+  const targets=zoomMode()==="separados"?[f]:["h","v"];
+  targets.forEach(x=>{F[x].scale=clamp(F[x].scale+(+d),100,300);});
+  saveF();setTimeout(()=>{applyFmt();syncExportZoom();},0);
+  return;
+ }
+ if(e.target.id==="duo58Reset"){
+  F.h={...DEF};F.v={...DEF};saveF();setTimeout(applyFmt,0);return;
+ }
+ const act=e.target.closest?e.target.closest("#duo76Details [data-act]"):null;
+ if(act){
+  const targets=applyTargets();
+  if(act.dataset.act==="flip")targets.forEach(f=>{F[f].flip*=-1;});
+  if(act.dataset.act==="resetT")targets.forEach(f=>Object.assign(F[f],{scale:100,x:0,y:0,rot:0,opacity:100,flip:1}));
+  if(act.dataset.act==="resetA")targets.forEach(f=>Object.assign(F[f],{bright:100,contrast:100,sat:100,temp:0}));
+  saveF();setTimeout(()=>{applyFmt();syncExportZoom();},0);
+ }
+},true);
+/* Rueda sobre un monitor: zoom solo de ese formato si está Separados */
+document.addEventListener("wheel",e=>{
+ if(!document.body.classList.contains("editorMode"))return;
+ const stage=e.target.closest?e.target.closest("#edStageH,#edStageV"):null;
+ if(!stage)return;
+ e.preventDefault();e.stopPropagation();
+ const f=stage.id==="edStageV"?"v":"h";
+ const targets=zoomMode()==="separados"?[f]:["h","v"];
+ targets.forEach(x=>{F[x].scale=clamp(F[x].scale+(e.deltaY<0?10:-10),10,300);});
+ saveF();applyFmt();syncExportZoom();
+ const r=$("duo58Range_"+f);if(r)r.value=clamp(F[f].scale,100,300);
+ const o=$("duo58Out_"+f);if(o)o.textContent=Math.round(F[f].scale)+"%";
+},{capture:true,passive:false});
+/* Arrastrar el vertical lo reencuadra solo a él (con lados visibles) */
+function stageDrag(){
+ [["h","edStageH"],["v","edStageV"]].forEach(([f,id])=>{
+  const s=$(id);if(!s||s.__duo92Drag)return;s.__duo92Drag=true;
+  s.addEventListener("pointerdown",e=>{
+   if(e.target.closest(".edLayer,button,input,select"))return;
+   if(F[f].scale<=100&&f==="h")return;
+   const x0=e.clientX,y0=e.clientY,px=F[f].x,py=F[f].y;
+   const targets=zoomMode()==="separados"?[f]:["h","v"];
+   const base={};targets.forEach(t=>{base[t]={x:F[t].x,y:F[t].y};});
+   const move=ev=>{
+    targets.forEach(t=>{
+     F[t].x=base[t].x+(ev.clientX-x0);
+     F[t].y=base[t].y+(ev.clientY-y0);
+    });
+    applyFmt();
+   };
+   const up=()=>{removeEventListener("pointermove",move);removeEventListener("pointerup",up);saveF();};
+   addEventListener("pointermove",move);addEventListener("pointerup",up);
+  },true);
+ });
+}
+
+/* ============ 3) CÁMARA DEL CELULAR DENTRO DEL EDITOR ============ */
+let camInEditor=false,prevSrc={h:"",v:""};
+function liveStream(){
+ try{
+  if(typeof sourceStream!=="undefined"&&sourceStream&&
+     sourceStream.getVideoTracks().some(t=>t.readyState==="live"))return sourceStream;
+ }catch(e){}
+ return null;
+}
+function buildCamBox(){
+ const left=$("edLeftPanel");
+ if(!left||$("duo92CamBox"))return;
+ const box=document.createElement("div");
+ box.id="duo92CamBox";
+ box.innerHTML="<h4>CÁMARA DEL CELULAR</h4>"+
+  "<p>Escanea el QR y tu cámara entra directo aquí, en el Editor, sin pasar por Grabar.</p>"+
+  '<div id="duo92CamQr">Generando QR…</div>'+
+  '<div id="duo92CamState">Esperando celular…</div>'+
+  '<button type="button" id="duo92CamBtn" disabled>Poner cámara en el Editor</button>';
+ left.prepend(box);
+ $("duo92CamBtn").onclick=toggleCamInEditor;
+}
+function toggleCamInEditor(){
+ const h=$("edVideoH"),v=$("edVideoV"),btn=$("duo92CamBtn");
+ if(!h||!v)return;
+ if(!camInEditor){
+  const stream=liveStream();
+  if(!stream){
+   if(typeof setStatus==="function")setStatus("📱 Escanea el QR de Cámara del celular en el Editor y acepta la cámara.","err");
+   return;
+  }
+  prevSrc={h:h.currentSrc||h.src||"",v:v.currentSrc||v.src||""};
+  [h,v].forEach(el=>{el.pause();el.removeAttribute("src");el.srcObject=stream;el.muted=true;
+   el.play().catch(()=>{});});
+  camInEditor=true;
+  if(btn)btn.textContent="Quitar cámara y volver al clip";
+  if(typeof setStatus==="function")setStatus("📷 Cámara del celular en el Editor: se ve en 16:9 y 9:16.","ok");
+ }else{
+  [h,v].forEach((el,i)=>{
+   el.pause();el.srcObject=null;
+   const src=i===0?prevSrc.h:prevSrc.v;
+   if(src){el.src=src;el.load();}
+  });
+  camInEditor=false;
+  if(btn)btn.textContent="Poner cámara en el Editor";
+ }
+ applyFmt();
+}
+function syncCamBox(){
+ buildCamBox();
+ const st=$("duo92CamState"),btn=$("duo92CamBtn");
+ if(!st||!btn)return;
+ const live=!!liveStream();
+ const msg=camInEditor?"● Cámara en el Editor":live?"● Celular conectado":"Esperando celular… escanea el QR";
+ if(st.textContent!==msg)st.textContent=msg;
+ st.classList.toggle("on",live||camInEditor);
+ btn.disabled=!live&&!camInEditor;
+ if(camInEditor&&!live)toggleCamInEditor(); /* se desconectó: vuelve al clip */
+}
+
+function version(){
+ document.title="DuoFrame Studio 0.9.2";
+ document.querySelectorAll(".ver").forEach(e=>{if(e.textContent!=="0.9.2")e.textContent="0.9.2";});
+ const brand=document.querySelector("#duo55Bar .brand small");
+ if(brand&&brand.textContent!=="0.9.2")brand.textContent="0.9.2";
+ const hv=document.querySelector(".duo60Ver");
+ if(hv&&hv.textContent!=="Studio · 0.9.2")hv.textContent="Studio · 0.9.2";
+ window.DUOFRAME_VERSION="0.9.2";
+}
+function install(){
+ stableQr();
+ ["qr","d71Qr","edPhoneQr","exQr","duo92CamQr"].forEach(id=>guardQr($(id)));
+ guardPhoneCamera();
+ stageDrag();
+ if(document.body.classList.contains("editorMode")){syncCamBox();applyFmt();}
+ version();
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install);
+else install();
+setTimeout(install,600);
+setInterval(install,1000);
+window.__duo92={stableQr,applyFmt,setFmt,syncCamBox,toggleCamInEditor,
+ get fmt(){return JSON.parse(JSON.stringify(F));},
+ get camInEditor(){return camInEditor;}};
 })();
 </script>
 
