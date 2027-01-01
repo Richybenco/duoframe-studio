@@ -1,0 +1,4 @@
+# El parche del editor debe conservar LF exactos para que git apply
+# funcione igual en CI (Windows) que en local.
+editor-opencut/patches/*.patch text eol=lf
+.github/scripts/*.mjs text eol=lf

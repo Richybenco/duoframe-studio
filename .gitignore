@@ -1,0 +1,7 @@
+# El editor nuevo se construye en CI desde el parche
+# (editor-opencut/patches/duoframe-editor.patch); su build no va al repo.
+instalador/editor/
+instalador/dist/
+instalador/node_modules/
+editor-opencut/.ci-build/
+editor-opencut/.ci-out-test/
