@@ -393,10 +393,10 @@ async function main() {
   run("git", ["init", "--quiet", BUILD_DIR], ROOT);
   run("git", ["remote", "add", "origin", UPSTREAM], BUILD_DIR);
   run("git", ["fetch", "--quiet", "--depth", "1", "origin", UPSTREAM_COMMIT], BUILD_DIR);
-  run("git", ["checkout", "--quiet", "FETCH_HEAD"], BUILD_DIR);
+  run("git", ["-c", "core.autocrlf=false", "checkout", "--quiet", "FETCH_HEAD"], BUILD_DIR);
 
   // 2) Parche DuoFrame (80 archivos: quita auth/DB/blog/nube, suma dúo).
-  run("git", ["apply", PATCH], BUILD_DIR);
+  run("git", ["apply", "--ignore-whitespace", PATCH], BUILD_DIR);
   mustExist(path.join(BUILD_DIR, "apps", "web", "src", "project", "duo.ts"),
     "el adaptador dúo tras aplicar el parche");
   mustExist(path.join(BUILD_DIR, "LICENSE-OPENCUT-MIT"), "la licencia MIT");
