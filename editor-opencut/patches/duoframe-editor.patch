@@ -1,9 +1,9 @@
 diff --git a/DUOFRAME.md b/DUOFRAME.md
 new file mode 100644
-index 0000000..1387ded
+index 0000000..1eed10b
 --- /dev/null
 +++ b/DUOFRAME.md
-@@ -0,0 +1,24 @@
+@@ -0,0 +1,26 @@
 +# DuoFrame Editor — fork OpenCut MIT
 +
 +Fork procesado el 2027-01-01 con aprobación de Richy.
@@ -15,8 +15,10 @@ index 0000000..1387ded
 +- Duo: `apps/web/src/project/duo.ts`, `settings.duo`, switch 16:9/9:16
 +  en la vista previa y exportación dúo 16:9 + 9:16 desde la misma
 +  línea de tiempo.
-+- Orden de trabajo DuoFrame: primero exportar el video crudo en Grabar,
-+  después editar aquí.
++- Orden de trabajo DuoFrame: grabar dúo y pasar la grabación aquí
++  con Pasar al editor (ya no se baja el video crudo en Grabar);
++  los subtítulos del guion llegan como SRT con tiempos y entran
++  todos como pista de subtítulos.
 +- Compilar: `bun install --ignore-scripts` y en `apps/web`:
 +  `bun run build`. Verificado: build OK y standalone generado.
 +- Empaquetado en el instalador desde 0.10.16 (`instalador/editor/`,
@@ -4577,10 +4579,10 @@ index 682d376..0000000
 -}
 diff --git a/apps/web/src/components/duo-import-bridge.tsx b/apps/web/src/components/duo-import-bridge.tsx
 new file mode 100644
-index 0000000..6052622
+index 0000000..ba1fe3c
 --- /dev/null
 +++ b/apps/web/src/components/duo-import-bridge.tsx
-@@ -0,0 +1,207 @@
+@@ -0,0 +1,248 @@
 +"use client";
 +
 +import { useEffect, useRef } from "react";
@@ -4591,12 +4593,18 @@ index 0000000..6052622
 +import { buildElementFromMedia, buildTextElement } from "@/timeline/element-utils";
 +import { DEFAULTS } from "@/timeline/defaults";
 +import { mediaTimeFromSeconds, ZERO_MEDIA_TIME } from "@/wasm";
++import { parseSrt } from "@/subtitles/srt";
++import { insertCaptionChunksAsTextTrack } from "@/subtitles/insert";
++import type { SubtitleCue } from "@/subtitles/types";
 +
 +/* DuoFrame: puente Inicio -> editor nuevo.
 +   Al tocar un proyecto reciente en Inicio, el programa manda aquí el
 +   proyecto guardado y su clip (IndexedDB de la app principal). Aquí se
 +   crea/abre el proyecto en el editor nuevo con el clip ya en la línea
-+   de tiempo, con su recorte, título y subtítulos si los tenía. */
++   de tiempo, con su recorte, título y subtítulos si los tenía.
++   0.10.22: los subtítulos del guion llegan como SRT con tiempos y
++   entran TODOS como pista de subtítulos (antes solo la primera
++   línea como texto suelto, y al exportar no se veían). */
 +
 +type DuoImportPayload = {
 +	sourceId: string;
@@ -4667,6 +4675,7 @@ index 0000000..6052622
 +					await editor.project.saveCurrentProject();
 +				}
 +				const name = payload.name || "Proyecto DuoFrame";
++			let importedClipSeconds = Math.max(0, payload.duration || 0);
 +				const projectId = await editor.project.createNewProject({ name });
 +
 +				const bytes = payload.clip?.bytes;
@@ -4706,6 +4715,7 @@ index 0000000..6052622
 +								0.1,
 +								(trimEnd || fullDuration || 5) - trimStart,
 +							);
++							importedClipSeconds = clipSeconds;
 +							const element = buildElementFromMedia({
 +								mediaId: asset.id,
 +								mediaType: asset.type,
@@ -4758,7 +4768,36 @@ index 0000000..6052622
 +					});
 +				};
 +				if (payload.title) addText(payload.title, -380, 30);
-+				if (payload.subs) addText(payload.subs.split("\n")[0] || "", 380, 20);
++				let subtitleCount = 0;
++				if (payload.subs?.trim()) {
++					const trimOffset = Math.max(0, payload.trimStart || 0);
++					let cues: SubtitleCue[] = parseSrt({
++						input: payload.subs,
++					}).captions.map((cue) => ({
++						...cue,
++						startTime: Math.max(0, cue.startTime - trimOffset),
++					}));
++					if (cues.length === 0) {
++						const lines = payload.subs
++							.split("\n")
++							.map((line) => line.trim())
++							.filter(Boolean);
++						const total = Math.max(1, importedClipSeconds || lines.length * 2);
++						const each = total / Math.max(1, lines.length);
++						cues = lines.map((text, index) => ({
++							text,
++							startTime: index * each,
++							duration: Math.max(0.4, each),
++						}));
++					}
++					if (cues.length > 0) {
++						const trackId = insertCaptionChunksAsTextTrack({
++							editor,
++							captions: cues,
++						});
++						if (trackId) subtitleCount = cues.length;
++					}
++				}
 +
 +				await editor.project.saveCurrentProject();
 +				map[payload.sourceId] = {
@@ -4768,7 +4807,11 @@ index 0000000..6052622
 +				try {
 +					localStorage.setItem(MAP_KEY, JSON.stringify(map));
 +				} catch {}
-+				toast.success(`Proyecto «${name}» abierto en el editor`);
++				toast.success(
++					subtitleCount > 0
++						? `Proyecto «${name}» abierto con ${subtitleCount} subtítulos`
++						: `Proyecto «${name}» abierto en el editor`,
++				);
 +				router.push(`/editor/${projectId}`);
 +			} catch (error) {
 +				console.error("DuoFrame import project failed:", error);
