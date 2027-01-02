@@ -12,7 +12,7 @@ on:
         description: "Etiqueta de la versión"
         required: true
         type: string
-        default: "v0.10.22"
+        default: "v0.10.24"
   push:
     tags:
       - "v*"
@@ -64,7 +64,7 @@ jobs:
         working-directory: instalador
         run: npm install
 
-      - name: Crear instalador DuoFrame-Studio-Setup-0.10.22.exe
+      - name: Crear instalador DuoFrame-Studio-Setup-0.10.24.exe
         working-directory: instalador
         # --publish never: electron-builder solo genera exe/latest.yml/blockmap.
         # La Release la publica el paso softprops de abajo; sin esto, en CI
@@ -77,7 +77,7 @@ jobs:
       - name: Verificar instalador generado
         shell: pwsh
         run: |
-          $exe = "instalador/dist/DuoFrame-Studio-Setup-0.10.22.exe"
+          $exe = "instalador/dist/DuoFrame-Studio-Setup-0.10.24.exe"
           if (-not (Test-Path $exe)) {
             Write-Host "Archivos generados:"
             Get-ChildItem -Recurse instalador/dist | Select-Object FullName
@@ -88,9 +88,9 @@ jobs:
       - name: Subir instalador como artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DuoFrame-Studio-Windows-0.10.22
+          name: DuoFrame-Studio-Windows-0.10.24
           path: |
-            instalador/dist/DuoFrame-Studio-Setup-0.10.22.exe
+            instalador/dist/DuoFrame-Studio-Setup-0.10.24.exe
             instalador/dist/latest.yml
             instalador/dist/*.blockmap
           if-no-files-found: error
@@ -104,13 +104,13 @@ jobs:
           body: |
             ## DuoFrame Studio para Windows
 
-            Descarga **DuoFrame-Studio-Setup-0.10.22.exe**, ábrelo y sigue el asistente de instalación, como cualquier programa.
+            Descarga **DuoFrame-Studio-Setup-0.10.24.exe**, ábrelo y sigue el asistente de instalación, como cualquier programa.
 
             Se instala en su carpeta, crea acceso directo en el escritorio y en el menú Inicio, y se actualiza automáticamente al iniciar. No necesitas desinstalar para actualizar.
 
             > Windows puede mostrar “Windows protegió tu PC” porque el instalador aún no tiene firma digital. Pulsa **Más información → Ejecutar de todas formas**.
           files: |
-            instalador/dist/DuoFrame-Studio-Setup-0.10.22.exe
+            instalador/dist/DuoFrame-Studio-Setup-0.10.24.exe
             instalador/dist/latest.yml
             instalador/dist/*.blockmap
           fail_on_unmatched_files: true
