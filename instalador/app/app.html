@@ -28604,12 +28604,29 @@ async function saveRecordingFast(btn){
    setTimeout(()=>{if(btn.textContent==="✅ Guardado")btn.textContent=original;},2400);}
  }
 }
-function passOptional(btn){
- if(window.__duo122&&typeof window.__duo122.passToEditor==="function")
-  return window.__duo122.passToEditor(btn);
- status("El editor vive en el programa instalado.","err");
- return false;
+async function passOptional(btn){
+ /* Sin paso automático lento: no se copia el video a otra ventana.
+    Tú guardas el crudo, abres el Editor y seleccionas ese archivo. */
+ const desk=window.duoFrameDesktop;
+ if(!desk||typeof desk.openEditor!=="function"){
+  status("El editor vive en el programa instalado. Primero guarda tu video crudo.","err");
+  return false;
+ }
+ const original=btn?btn.textContent:"";
+ if(btn){btn.disabled=true;btn.textContent="Abriendo Editor…";}
+ try{
+  const r=await desk.openEditor();
+  if(r&&r.ok===false)throw new Error(r.error||"No abrió el editor.");
+  status("Editor abierto. Selecciona el archivo que guardaste para editarlo.","ok");
+  return true;
+ }catch(e){
+  status("No pude abrir el editor: "+((e&&e.message)||e),"err");
+  return false;
+ }finally{if(btn){btn.disabled=false;btn.textContent=original;}}
 }
+/* La pestaña Editor tampoco pasa la grabación sola. */
+window.__duo122OpenEditor=function(){passOptional(null);return true;};
+window.__duo116OpenEditor=window.__duo122OpenEditor;
 
 /* ---------- pantalla final: Guardar principal, editor opcional ---------- */
 function transformResults(){
@@ -28626,11 +28643,11 @@ function transformResults(){
  save.onclick=()=>saveRecordingFast(save);
  const pass=document.createElement("button");
  pass.type="button";pass.className="duo125Pass";
- pass.textContent="✂ Pasar al editor (opcional)";
+ pass.textContent="✂ Abrir Editor y seleccionar archivo";
  pass.onclick=()=>passOptional(pass);
  const note=document.createElement("p");
  note.className="duo125FinalNote";
- note.textContent="Guardar es directo, sin reprocesar. El editor es de un solo video; el vertical para shorts sale de AutoClip.";
+ note.textContent="1. Guarda el video crudo. 2. Si quieres, abre el Editor y selecciona ese archivo. Nada pasa solo.";
  bar.appendChild(save);bar.appendChild(pass);bar.appendChild(note);
  const close=box.querySelector(".closeRes");
  if(close)close.after(bar);else box.prepend(bar);
@@ -28659,7 +28676,7 @@ function transformExportBar(){
  if(!pass&&save){
   pass=document.createElement("button");
   pass.type="button";pass.setAttribute("data-d125-pass","1");
-  pass.textContent="✂ Pasar al editor (opcional)";
+  pass.textContent="✂ Abrir Editor y seleccionar archivo";
   pass.onclick=()=>passOptional(pass);
   save.after(pass);
  }
@@ -28706,8 +28723,7 @@ if(typeof stopRecording==="function"&&!stopRecording.__duo125){
   const r=await innerStop.apply(this,arguments);
   transformResults();
   transformExportBar();
-  status("Grabación lista. Toca ⬇ Guardar video para guardarla directo; "+
-   "pasar al editor es opcional.","ok");
+  status("Grabación lista. Guarda el crudo; luego tú decides si abres el Editor y seleccionas el archivo.","ok");
   return r;
  };
  wrappedStop.__duo125=true;
