@@ -1,9 +1,9 @@
 diff --git a/DUOFRAME.md b/DUOFRAME.md
 new file mode 100644
-index 0000000..1eed10b
+index 0000000..ae6f8c5
 --- /dev/null
 +++ b/DUOFRAME.md
-@@ -0,0 +1,26 @@
+@@ -0,0 +1,30 @@
 +# DuoFrame Editor — fork OpenCut MIT
 +
 +Fork procesado el 2027-01-01 con aprobación de Richy.
@@ -30,6 +30,10 @@ index 0000000..1eed10b
 +  efectos, stickers de creador, texto con selector de fuentes,
 +  sonidos locales sintetizados y limpieza de audio por clip.
 +  Pendiente: prueba real en la PC de Richy.
++- 0.10.24: editor real normal; claves DuoFrame = exportar dúo
++  16:9 + 9:16 y las dos escenas juntas en la vista previa
++  (principal editable + segunda sincronizada, tocarla la vuelve
++  principal). Español como idioma base.
 diff --git a/LICENSE-OPENCUT-MIT b/LICENSE-OPENCUT-MIT
 new file mode 100644
 index 0000000..3df4f89
@@ -975,9 +979,23 @@ index 0000000..c7d0750
 @@ -0,0 +1 @@
 +<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="4" y="14" width="42" height="30" rx="7" fill="none" stroke="#a990ff" stroke-width="5"/><rect x="34" y="6" width="24" height="42" rx="7" fill="none" stroke="#20e38a" stroke-width="5"/></svg>
 diff --git a/apps/web/src/actions/definitions.ts b/apps/web/src/actions/definitions.ts
-index 986510e..8c36b94 100644
+index 986510e..337293d 100644
 --- a/apps/web/src/actions/definitions.ts
 +++ b/apps/web/src/actions/definitions.ts
+@@ -103,11 +103,11 @@ export const ACTIONS = {
+ 		category: "editing",
+ 	},
+ 	"select-all": {
+-		description: "Select all elements",
++		description: "Seleccionar todo elements",
+ 		category: "selection",
+ 	},
+ 	"cancel-interaction": {
+-		description: "Cancel current interaction",
++		description: "Cancelar",
+ 		category: "controls",
+ 	},
+ 	"deselect-all": {
 @@ -208,3 +208,14 @@ export function getDefaultShortcuts(): Map<
  
  	return shortcuts;
@@ -2372,7 +2390,7 @@ index f4d1373..0000000
 -	);
 -}
 diff --git a/apps/web/src/app/editor/[project_id]/page.tsx b/apps/web/src/app/editor/[project_id]/page.tsx
-index 680dfff..003dd54 100644
+index 680dfff..fb0f1a5 100644
 --- a/apps/web/src/app/editor/[project_id]/page.tsx
 +++ b/apps/web/src/app/editor/[project_id]/page.tsx
 @@ -22,7 +22,6 @@ import { useEditor } from "@/editor/use-editor";
@@ -2392,7 +2410,7 @@ index 680dfff..003dd54 100644
  				</div>
  			</EditorProvider>
  		</MobileGate>
-@@ -64,7 +63,7 @@ function DegradedRendererBanner() {
+@@ -64,13 +63,13 @@ function DegradedRendererBanner() {
  
  	return (
  		<div className="bg-accent border-b h-9 flex items-center justify-center gap-2 text-xs text-muted-foreground">
@@ -2401,6 +2419,13 @@ index 680dfff..003dd54 100644
  			<Button
  				variant="text"
  				size="icon"
+ 				className="p-0 w-auto [&_svg]:size-3.5"
+ 				onClick={() => setDismissed(true)}
+-				aria-label="Dismiss"
++				aria-label="Cerrar"
+ 			>
+ 				<HugeiconsIcon icon={Cancel01Icon} />
+ 			</Button>
 diff --git a/apps/web/src/app/layout.tsx b/apps/web/src/app/layout.tsx
 index 558ae53..bc9013b 100644
 --- a/apps/web/src/app/layout.tsx
@@ -2837,7 +2862,7 @@ index 1777514..0000000
 -	);
 -}
 diff --git a/apps/web/src/app/projects/page.tsx b/apps/web/src/app/projects/page.tsx
-index c39c4fd..47691c4 100644
+index c39c4fd..91ef84c 100644
 --- a/apps/web/src/app/projects/page.tsx
 +++ b/apps/web/src/app/projects/page.tsx
 @@ -66,7 +66,6 @@ import { DeleteProjectDialog } from "@/project/components/delete-project-dialog"
@@ -2917,6 +2942,15 @@ index c39c4fd..47691c4 100644
  };
  
  function ProjectsToolbar({ projectIds }: { projectIds: string[] }) {
+@@ -243,7 +248,7 @@ function ProjectsToolbar({ projectIds }: { projectIds: string[] }) {
+ 						}
+ 					/>
+ 					<span className="text-muted-foreground hidden md:block">
+-						Select all
++						Seleccionar todo
+ 					</span>
+ 				</Label>
+ 
 @@ -331,7 +336,7 @@ function SearchBar({
  						aria-hidden="true"
  					/>
@@ -2951,6 +2985,42 @@ index c39c4fd..47691c4 100644
  		});
  		router.push(`/editor/${projectId}`);
  	};
+@@ -521,7 +526,7 @@ function NewProjectButton() {
+ 			className="flex px-5 md:px-6"
+ 			onClick={handleCreateProject}
+ 		>
+-			<span className="text-sm font-medium hidden md:block">New project</span>
++			<span className="text-sm font-medium hidden md:block">Nuevo proyecto</span>
+ 			<span className="text-sm font-medium block md:hidden">New</span>
+ 		</Button>
+ 	);
+@@ -584,7 +589,7 @@ function ProjectItem({
+ 					{project.thumbnail ? (
+ 						<Image
+ 							src={project.thumbnail}
+-							alt="Project thumbnail"
++							alt="Miniatura del proyecto"
+ 							fill
+ 							className="object-cover"
+ 						/>
+@@ -620,7 +625,7 @@ function ProjectItem({
+ 				{project.thumbnail ? (
+ 					<Image
+ 						src={project.thumbnail}
+-						alt="Project thumbnail"
++						alt="Miniatura del proyecto"
+ 						fill
+ 						className="object-cover"
+ 					/>
+@@ -874,7 +879,7 @@ function ProjectMenu({
+ 							: "!bg-transparent !shadow-none"
+ 					}
+ 					size="icon"
+-					aria-label="Project menu"
++					aria-label="Menú del proyecto"
+ 					onClick={(event) =>
+ 						handleMenuClick({
+ 							event: event as unknown as MouseEvent<HTMLButtonElement>,
 @@ -956,13 +961,13 @@ function EmptyState() {
  	const handleCreateProject = async () => {
  		try {
@@ -2968,6 +3038,15 @@ index c39c4fd..47691c4 100644
  			});
  		}
  	};
+@@ -1004,7 +1009,7 @@ function EmptyState() {
+ 				</div>
+ 				<h3 className="text-lg font-medium">No projects yet</h3>
+ 				<p className="text-muted-foreground max-w-md">
+-					Start creating your first project. Import media, edit, and export your
++					Crea tu primer proyecto. Importa material, edita y exporta tu
+ 					videos. All privately.
+ 				</p>
+ 			</div>
 diff --git a/apps/web/src/app/roadmap/page.tsx b/apps/web/src/app/roadmap/page.tsx
 deleted file mode 100644
 index a0c3d9b..0000000
@@ -4867,7 +4946,7 @@ index 0000000..ba1fe3c
 +	return null;
 +}
 diff --git a/apps/web/src/components/editor/editor-header.tsx b/apps/web/src/components/editor/editor-header.tsx
-index 6404dc0..b7267da 100644
+index 6404dc0..151a599 100644
 --- a/apps/web/src/components/editor/editor-header.tsx
 +++ b/apps/web/src/components/editor/editor-header.tsx
 @@ -1,248 +1,263 @@
@@ -5261,7 +5340,7 @@ index 6404dc0..b7267da 100644
 +					<Button variant="ghost" size="icon" className="p-1 rounded-sm size-8">
 +						<Image
 +							src={DEFAULT_LOGO_URL}
-+							alt="Project thumbnail"
++							alt="Miniatura del proyecto"
 +							width={32}
 +							height={32}
 +							className="invert dark:invert-0 size-5"
@@ -5383,7 +5462,7 @@ index 6404dc0..b7267da 100644
 +	);
 +}
 diff --git a/apps/web/src/components/editor/export-button.tsx b/apps/web/src/components/editor/export-button.tsx
-index e738fb6..c6d3ef9 100644
+index e738fb6..3e1aa55 100644
 --- a/apps/web/src/components/editor/export-button.tsx
 +++ b/apps/web/src/components/editor/export-button.tsx
 @@ -1,336 +1,353 @@
@@ -5887,14 +5966,14 @@ index e738fb6..c6d3ef9 100644
 +		<PopoverContent className="bg-background mr-4 flex w-80 flex-col p-0">
 +			{exportResult && !exportResult.success ? (
 +				<ExportError
-+					error={exportResult.error || "Unknown error occurred"}
++					error={exportResult.error || "Ocurrió un error desconocido"}
 +					onRetry={handleExport}
 +				/>
 +			) : (
 +				<>
 +					<div className="flex items-center justify-between p-3 border-b">
 +						<h3 className="font-medium text-sm">
-+							{isExporting ? "Exporting project" : "Export project"}
++							{isExporting ? "Exportando proyecto" : "Exportar proyecto"}
 +						</h3>
 +					</div>
 +
@@ -5908,7 +5987,7 @@ index e738fb6..c6d3ef9 100644
 +										showTopBorder={false}
 +									>
 +										<SectionHeader>
-+											<SectionTitle>Format</SectionTitle>
++											<SectionTitle>Formato</SectionTitle>
 +										</SectionHeader>
 +										<SectionContent>
 +											<RadioGroup
@@ -5922,13 +6001,13 @@ index e738fb6..c6d3ef9 100644
 +												<div className="flex items-center space-x-2">
 +													<RadioGroupItem value="mp4" id="mp4" />
 +													<Label htmlFor="mp4">
-+														MP4 (H.264) - Better compatibility
++														MP4 (H.264) - Mejor compatibilidad
 +													</Label>
 +												</div>
 +												<div className="flex items-center space-x-2">
 +													<RadioGroupItem value="webm" id="webm" />
 +													<Label htmlFor="webm">
-+														WebM (VP9) - Smaller file size
++														WebM (VP9) - Archivo más chico
 +													</Label>
 +												</div>
 +											</RadioGroup>
@@ -5937,7 +6016,7 @@ index e738fb6..c6d3ef9 100644
 +
 +									<Section collapsible defaultOpen={false}>
 +										<SectionHeader>
-+											<SectionTitle>Quality</SectionTitle>
++											<SectionTitle>Calidad</SectionTitle>
 +										</SectionHeader>
 +										<SectionContent>
 +											<RadioGroup
@@ -5950,20 +6029,20 @@ index e738fb6..c6d3ef9 100644
 +											>
 +												<div className="flex items-center space-x-2">
 +													<RadioGroupItem value="low" id="low" />
-+													<Label htmlFor="low">Low - Smallest file size</Label>
++													<Label htmlFor="low">Baja - Archivo más chico</Label>
 +												</div>
 +												<div className="flex items-center space-x-2">
 +													<RadioGroupItem value="medium" id="medium" />
-+													<Label htmlFor="medium">Medium - Balanced</Label>
++													<Label htmlFor="medium">Media - Equilibrada</Label>
 +												</div>
 +												<div className="flex items-center space-x-2">
 +													<RadioGroupItem value="high" id="high" />
-+													<Label htmlFor="high">High - Recommended</Label>
++													<Label htmlFor="high">Alta - Recomendada</Label>
 +												</div>
 +												<div className="flex items-center space-x-2">
 +													<RadioGroupItem value="very_high" id="very_high" />
 +													<Label htmlFor="very_high">
-+														Very high - Largest file size
++														Muy alta - Archivo más grande
 +													</Label>
 +												</div>
 +											</RadioGroup>
@@ -5984,7 +6063,7 @@ index e738fb6..c6d3ef9 100644
 +													}
 +												/>
 +												<Label htmlFor="include-audio">
-+													Include audio in export
++													Incluir audio al exportar
 +												</Label>
 +											</div>
 +										</SectionContent>
@@ -6049,7 +6128,7 @@ index e738fb6..c6d3ef9 100644
 +	return (
 +		<div className="space-y-4 p-3">
 +			<div className="flex flex-col gap-1.5">
-+				<p className="text-destructive text-sm font-medium">Export failed</p>
++				<p className="text-destructive text-sm font-medium">La exportación falló</p>
 +				<p className="text-muted-foreground text-xs">{error}</p>
 +			</div>
 +
@@ -6076,8 +6155,157 @@ index e738fb6..c6d3ef9 100644
 +		</div>
 +	);
 +}
+diff --git a/apps/web/src/components/editor/mobile-gate.tsx b/apps/web/src/components/editor/mobile-gate.tsx
+index 3dde2fa..e7474ed 100644
+--- a/apps/web/src/components/editor/mobile-gate.tsx
++++ b/apps/web/src/components/editor/mobile-gate.tsx
+@@ -1,72 +1,72 @@
+-"use client";
+-
+-import { useEffect, useState } from "react";
+-import Link from "next/link";
+-import { Button } from "../ui/button";
+-import { HugeiconsIcon } from "@hugeicons/react";
+-import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
+-import { useRouter } from "next/navigation";
+-
+-const STORAGE_KEY = "mobile-acknowledged";
+-
+-interface MobileGateProps {
+-	children: React.ReactNode;
+-}
+-
+-export function MobileGate({ children }: MobileGateProps) {
+-	const router = useRouter();
+-	const [show, setShow] = useState<boolean | null>(null);
+-
+-	useEffect(() => {
+-		const isMobile = window.innerWidth < 1024;
+-		const acknowledged = localStorage.getItem(STORAGE_KEY) === "true";
+-		setShow(isMobile && !acknowledged);
+-	}, []);
+-
+-	if (show === null) return null;
+-	if (!show) return <>{children}</>;
+-
+-	const handleContinue = () => {
+-		localStorage.setItem(STORAGE_KEY, "true");
+-		setShow(false);
+-	};
+-
+-	const handleGoBack = () => {
+-		router.back();
+-	};
+-
+-	return (
+-		<div className="bg-background relative flex h-screen w-screen flex-col overflow-hidden">
+-			<Button
+-				variant="text"
+-				className="absolute top-6 left-6 flex items-center gap-1 text-muted-foreground"
+-				onClick={handleGoBack}
+-			>
+-				<HugeiconsIcon icon={ArrowLeft01Icon} className="size-4" />
+-				<span className=" text-sm">Go back</span>
+-			</Button>
+-
+-			<div className="flex flex-1 flex-col justify-center gap-5 px-7">
+-				<div className="flex flex-col gap-3">
+-					<h1 className="text-foreground text-3xl font-bold tracking-tight">
+-						Desktop only (for now)
+-					</h1>
+-					<p className="text-muted-foreground text-sm leading-relaxed">
+-						OpenCut isn't optimized for mobile or iPad yet. Things will break
+-						and the layout will be a mess. Come back on a desktop for the real
+-						experience.
+-					</p>
+-				</div>
+-				<div className="flex items-center gap-3">
+-					<Button onClick={handleContinue}>Take a look anyway</Button>
+-					<Button variant="ghost" asChild>
+-						<Link href="/roadmap" className="flex items-center gap-1">
+-							Roadmap
+-							<HugeiconsIcon icon={ArrowRight01Icon} size={14} />
+-						</Link>
+-					</Button>
+-				</div>
+-			</div>
+-		</div>
+-	);
+-}
++"use client";
++
++import { useEffect, useState } from "react";
++import Link from "next/link";
++import { Button } from "../ui/button";
++import { HugeiconsIcon } from "@hugeicons/react";
++import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
++import { useRouter } from "next/navigation";
++
++const STORAGE_KEY = "mobile-acknowledged";
++
++interface MobileGateProps {
++	children: React.ReactNode;
++}
++
++export function MobileGate({ children }: MobileGateProps) {
++	const router = useRouter();
++	const [show, setShow] = useState<boolean | null>(null);
++
++	useEffect(() => {
++		const isMobile = window.innerWidth < 1024;
++		const acknowledged = localStorage.getItem(STORAGE_KEY) === "true";
++		setShow(isMobile && !acknowledged);
++	}, []);
++
++	if (show === null) return null;
++	if (!show) return <>{children}</>;
++
++	const handleContinue = () => {
++		localStorage.setItem(STORAGE_KEY, "true");
++		setShow(false);
++	};
++
++	const handleGoBack = () => {
++		router.back();
++	};
++
++	return (
++		<div className="bg-background relative flex h-screen w-screen flex-col overflow-hidden">
++			<Button
++				variant="text"
++				className="absolute top-6 left-6 flex items-center gap-1 text-muted-foreground"
++				onClick={handleGoBack}
++			>
++				<HugeiconsIcon icon={ArrowLeft01Icon} className="size-4" />
++				<span className=" text-sm">Go back</span>
++			</Button>
++
++			<div className="flex flex-1 flex-col justify-center gap-5 px-7">
++				<div className="flex flex-col gap-3">
++					<h1 className="text-foreground text-3xl font-bold tracking-tight">
++						Desktop only (for now)
++					</h1>
++					<p className="text-muted-foreground text-sm leading-relaxed">
++						OpenCut isn't optimized for mobile or iPad yet. Things will break
++						and the layout will be a mess. Come back on a desktop for the real
++						experience.
++					</p>
++				</div>
++				<div className="flex items-center gap-3">
++					<Button onClick={handleContinue}>Ver de todos modos</Button>
++					<Button variant="ghost" asChild>
++						<Link href="/roadmap" className="flex items-center gap-1">
++							Roadmap
++							<HugeiconsIcon icon={ArrowRight01Icon} size={14} />
++						</Link>
++					</Button>
++				</div>
++			</div>
++		</div>
++	);
++}
 diff --git a/apps/web/src/components/editor/onboarding.tsx b/apps/web/src/components/editor/onboarding.tsx
-index bc5533c..fb8b863 100644
+index bc5533c..870e231 100644
 --- a/apps/web/src/components/editor/onboarding.tsx
 +++ b/apps/web/src/components/editor/onboarding.tsx
 @@ -28,13 +28,13 @@ export function Onboarding() {
@@ -6096,7 +6324,7 @@ index bc5533c..fb8b863 100644
  		}
  	};
  
-@@ -44,7 +44,7 @@ export function Onboarding() {
+@@ -44,10 +44,10 @@ export function Onboarding() {
  				return (
  					<div className="space-y-5">
  						<div className="space-y-3">
@@ -6104,7 +6332,29 @@ index bc5533c..fb8b863 100644
 +							<Title title="Welcome to DuoFrame Editor! 🎉" />
  							<Description description="You're among the first to try OpenCut - the fully open source CapCut alternative." />
  						</div>
- 						<NextButton onClick={handleNext}>Next</NextButton>
+-						<NextButton onClick={handleNext}>Next</NextButton>
++						<NextButton onClick={handleNext}>Siguiente</NextButton>
+ 					</div>
+ 				);
+ 			case 1:
+@@ -59,7 +59,7 @@ export function Onboarding() {
+ 							<Description description="A lot of features are still missing. We're working hard to build them out!" />
+ 							<Description description="If you're curious, check out our roadmap [here](https://opencut.app/roadmap)" />
+ 						</div>
+-						<NextButton onClick={handleNext}>Next</NextButton>
++						<NextButton onClick={handleNext}>Siguiente</NextButton>
+ 					</div>
+ 				);
+ 			case 2:
+@@ -71,7 +71,7 @@ export function Onboarding() {
+ 								description={`Join our [Discord](${SOCIAL_LINKS.discord}), chat with cool people and share feedback to help make OpenCut the best editor ever.`}
+ 							/>
+ 						</div>
+-						<NextButton onClick={handleClose}>Finish</NextButton>
++						<NextButton onClick={handleClose}>Terminar</NextButton>
+ 					</div>
+ 				);
+ 			default:
 diff --git a/apps/web/src/components/editor/panels/assets/assets-panel-store.tsx b/apps/web/src/components/editor/panels/assets/assets-panel-store.tsx
 index b412de7..936b7a9 100644
 --- a/apps/web/src/components/editor/panels/assets/assets-panel-store.tsx
@@ -6157,6 +6407,493 @@ index b412de7..936b7a9 100644
  	},
  } satisfies Record<
  	Tab,
+diff --git a/apps/web/src/components/editor/panels/assets/draggable-item.tsx b/apps/web/src/components/editor/panels/assets/draggable-item.tsx
+index 8cfb99c..9e4a4d6 100644
+--- a/apps/web/src/components/editor/panels/assets/draggable-item.tsx
++++ b/apps/web/src/components/editor/panels/assets/draggable-item.tsx
+@@ -1,241 +1,241 @@
+-"use client";
+-
+-import { Plus } from "lucide-react";
+-import { type ReactNode, useEffect, useRef, useState } from "react";
+-import { createPortal } from "react-dom";
+-import { AspectRatio } from "@/components/ui/aspect-ratio";
+-import { Button } from "@/components/ui/button";
+-import {
+-	Tooltip,
+-	TooltipContent,
+-	TooltipTrigger,
+-} from "@/components/ui/tooltip";
+-import { useEditor } from "@/editor/use-editor";
+-import type { TimelineDragData } from "@/timeline/drag";
+-import { cn } from "@/utils/ui";
+-import type { MediaTime } from "@/wasm";
+-
+-export interface DraggableItemProps {
+-	name: string;
+-	preview: ReactNode;
+-	dragData: TimelineDragData;
+-	onDragStart?: ({ e }: { e: React.DragEvent }) => void;
+-	onAddToTimeline?: ({ currentTime }: { currentTime: MediaTime }) => void;
+-	aspectRatio?: number;
+-	className?: string;
+-	containerClassName?: string;
+-	shouldShowPlusOnDrag?: boolean;
+-	shouldShowLabel?: boolean;
+-	isRounded?: boolean;
+-	variant?: "card" | "compact";
+-	isDraggable?: boolean;
+-}
+-
+-export function DraggableItem({
+-	name,
+-	preview,
+-	dragData,
+-	onDragStart,
+-	onAddToTimeline,
+-	aspectRatio = 16 / 9,
+-	className = "",
+-	containerClassName,
+-	shouldShowPlusOnDrag = true,
+-	shouldShowLabel = true,
+-	isRounded = true,
+-	variant = "card",
+-	isDraggable = true,
+-}: DraggableItemProps) {
+-	const [isDragging, setIsDragging] = useState(false);
+-	const [dragPosition, setDragPosition] = useState({ x: 0, y: 0 });
+-	const dragRef = useRef<HTMLDivElement>(null);
+-	const editor = useEditor();
+-
+-	const handleAddToTimeline = () => {
+-		onAddToTimeline?.({ currentTime: editor.playback.getCurrentTime() });
+-	};
+-
+-	const emptyImg = new window.Image();
+-	emptyImg.src =
+-		"data:image/gif;base64,R0lGODlhAQABAIAAAAUEBAAAACwAAAAAAQABAAACAkQBADs=";
+-
+-	useEffect(() => {
+-		if (!isDragging) return;
+-
+-		const handleDragOver = (e: DragEvent) => {
+-			setDragPosition({ x: e.clientX, y: e.clientY });
+-		};
+-
+-		document.addEventListener("dragover", handleDragOver);
+-
+-		return () => {
+-			document.removeEventListener("dragover", handleDragOver);
+-		};
+-	}, [isDragging]);
+-
+-	const handleDragStart = (event: React.DragEvent) => {
+-		event.dataTransfer.setDragImage(emptyImg, 0, 0);
+-
+-		editor.timeline.dragSource.begin({
+-			dataTransfer: event.dataTransfer,
+-			dragData,
+-		});
+-
+-		setDragPosition({ x: event.clientX, y: event.clientY });
+-		setIsDragging(true);
+-
+-		onDragStart?.({ e: event });
+-	};
+-
+-	const handleDragEnd = () => {
+-		setIsDragging(false);
+-		editor.timeline.dragSource.end();
+-	};
+-
+-	return (
+-		<>
+-			{variant === "card" ? (
+-				<div
+-					ref={dragRef}
+-					className={cn("group relative", containerClassName ?? "w-28")}
+-				>
+-					<div
+-						className={cn(
+-							"relative flex h-auto w-full cursor-default flex-col gap-1 p-",
+-							className,
+-						)}
+-					>
+-						<AspectRatio
+-							ratio={aspectRatio}
+-							className={cn(
+-								"bg-accent relative overflow-hidden",
+-								isRounded && "rounded-sm",
+-								isDraggable && "[&::-webkit-drag-ghost]:opacity-0",
+-							)}
+-							draggable={isDraggable}
+-							onDragStart={isDraggable ? handleDragStart : undefined}
+-							onDragEnd={isDraggable ? handleDragEnd : undefined}
+-						>
+-							{preview}
+-							{!isDragging && (
+-								<PlusButton
+-									className="opacity-0 group-hover:opacity-100"
+-									onClick={handleAddToTimeline}
+-								/>
+-							)}
+-						</AspectRatio>
+-						{shouldShowLabel && (
+-							<span
+-								className="text-muted-foreground w-full truncate text-left text-[0.7rem]"
+-								title={name}
+-							>
+-								<span className="sr-only">{name}</span>
+-								<span aria-hidden="true">
+-									{name.length > 8
+-										? `${name.slice(0, 16)}...${name.slice(-3)}`
+-										: name}
+-								</span>
+-							</span>
+-						)}
+-					</div>
+-				</div>
+-			) : (
+-				<div
+-					ref={dragRef}
+-					className={cn("group relative w-full", containerClassName)}
+-				>
+-					<button
+-						type="button"
+-						className={cn(
+-							"flex h-8 w-full cursor-default items-center gap-3 px-1 outline-none",
+-							isDraggable && "[&::-webkit-drag-ghost]:opacity-0",
+-							className,
+-						)}
+-						draggable={isDraggable}
+-						onDragStart={isDraggable ? handleDragStart : undefined}
+-						onDragEnd={isDraggable ? handleDragEnd : undefined}
+-					>
+-						<div className="size-6 shrink-0 overflow-hidden rounded-sm">
+-							{preview}
+-						</div>
+-						<span className="w-full flex-1 truncate text-sm text-left">
+-							{name}
+-						</span>
+-					</button>
+-				</div>
+-			)}
+-
+-			{isDraggable &&
+-				isDragging &&
+-				typeof document !== "undefined" &&
+-				createPortal(
+-					<div
+-						className="pointer-events-none fixed z-9999"
+-						style={{
+-							left: dragPosition.x - 40,
+-							top: dragPosition.y - 40,
+-						}}
+-					>
+-						<div className="w-[80px]">
+-							<AspectRatio
+-								ratio={1}
+-								className="ring-primary relative overflow-hidden rounded-md shadow-2xl ring-3"
+-							>
+-								<div className="size-full [&_img]:size-full [&_img]:rounded-none [&_img]:object-cover">
+-									{preview}
+-								</div>
+-								{shouldShowPlusOnDrag && (
+-									<PlusButton
+-										onClick={handleAddToTimeline}
+-										tooltipText="Add to timeline or drag to position"
+-									/>
+-								)}
+-							</AspectRatio>
+-						</div>
+-					</div>,
+-					document.body,
+-				)}
+-		</>
+-	);
+-}
+-
+-function PlusButton({
+-	className,
+-	onClick,
+-	tooltipText,
+-}: {
+-	className?: string;
+-	onClick?: () => void;
+-	tooltipText?: string;
+-}) {
+-	const button = (
+-		<Button
+-			size="icon"
+-			className={cn(
+-				"bg-background hover:bg-background text-foreground absolute right-2 bottom-2 size-5",
+-				className,
+-			)}
+-			onClick={(e) => {
+-				e.preventDefault();
+-				e.stopPropagation();
+-				onClick?.();
+-			}}
+-			title={tooltipText}
+-		>
+-			<Plus />
+-		</Button>
+-	);
+-
+-	if (tooltipText) {
+-		return (
+-			<Tooltip>
+-				<TooltipTrigger asChild>{button}</TooltipTrigger>
+-				<TooltipContent>
+-					<p>{tooltipText}</p>
+-				</TooltipContent>
+-			</Tooltip>
+-		);
+-	}
+-
+-	return button;
+-}
++"use client";
++
++import { Plus } from "lucide-react";
++import { type ReactNode, useEffect, useRef, useState } from "react";
++import { createPortal } from "react-dom";
++import { AspectRatio } from "@/components/ui/aspect-ratio";
++import { Button } from "@/components/ui/button";
++import {
++	Tooltip,
++	TooltipContent,
++	TooltipTrigger,
++} from "@/components/ui/tooltip";
++import { useEditor } from "@/editor/use-editor";
++import type { TimelineDragData } from "@/timeline/drag";
++import { cn } from "@/utils/ui";
++import type { MediaTime } from "@/wasm";
++
++export interface DraggableItemProps {
++	name: string;
++	preview: ReactNode;
++	dragData: TimelineDragData;
++	onDragStart?: ({ e }: { e: React.DragEvent }) => void;
++	onAddToTimeline?: ({ currentTime }: { currentTime: MediaTime }) => void;
++	aspectRatio?: number;
++	className?: string;
++	containerClassName?: string;
++	shouldShowPlusOnDrag?: boolean;
++	shouldShowLabel?: boolean;
++	isRounded?: boolean;
++	variant?: "card" | "compact";
++	isDraggable?: boolean;
++}
++
++export function DraggableItem({
++	name,
++	preview,
++	dragData,
++	onDragStart,
++	onAddToTimeline,
++	aspectRatio = 16 / 9,
++	className = "",
++	containerClassName,
++	shouldShowPlusOnDrag = true,
++	shouldShowLabel = true,
++	isRounded = true,
++	variant = "card",
++	isDraggable = true,
++}: DraggableItemProps) {
++	const [isDragging, setIsDragging] = useState(false);
++	const [dragPosition, setDragPosition] = useState({ x: 0, y: 0 });
++	const dragRef = useRef<HTMLDivElement>(null);
++	const editor = useEditor();
++
++	const handleAddToTimeline = () => {
++		onAddToTimeline?.({ currentTime: editor.playback.getCurrentTime() });
++	};
++
++	const emptyImg = new window.Image();
++	emptyImg.src =
++		"data:image/gif;base64,R0lGODlhAQABAIAAAAUEBAAAACwAAAAAAQABAAACAkQBADs=";
++
++	useEffect(() => {
++		if (!isDragging) return;
++
++		const handleDragOver = (e: DragEvent) => {
++			setDragPosition({ x: e.clientX, y: e.clientY });
++		};
++
++		document.addEventListener("dragover", handleDragOver);
++
++		return () => {
++			document.removeEventListener("dragover", handleDragOver);
++		};
++	}, [isDragging]);
++
++	const handleDragStart = (event: React.DragEvent) => {
++		event.dataTransfer.setDragImage(emptyImg, 0, 0);
++
++		editor.timeline.dragSource.begin({
++			dataTransfer: event.dataTransfer,
++			dragData,
++		});
++
++		setDragPosition({ x: event.clientX, y: event.clientY });
++		setIsDragging(true);
++
++		onDragStart?.({ e: event });
++	};
++
++	const handleDragEnd = () => {
++		setIsDragging(false);
++		editor.timeline.dragSource.end();
++	};
++
++	return (
++		<>
++			{variant === "card" ? (
++				<div
++					ref={dragRef}
++					className={cn("group relative", containerClassName ?? "w-28")}
++				>
++					<div
++						className={cn(
++							"relative flex h-auto w-full cursor-default flex-col gap-1 p-",
++							className,
++						)}
++					>
++						<AspectRatio
++							ratio={aspectRatio}
++							className={cn(
++								"bg-accent relative overflow-hidden",
++								isRounded && "rounded-sm",
++								isDraggable && "[&::-webkit-drag-ghost]:opacity-0",
++							)}
++							draggable={isDraggable}
++							onDragStart={isDraggable ? handleDragStart : undefined}
++							onDragEnd={isDraggable ? handleDragEnd : undefined}
++						>
++							{preview}
++							{!isDragging && (
++								<PlusButton
++									className="opacity-0 group-hover:opacity-100"
++									onClick={handleAddToTimeline}
++								/>
++							)}
++						</AspectRatio>
++						{shouldShowLabel && (
++							<span
++								className="text-muted-foreground w-full truncate text-left text-[0.7rem]"
++								title={name}
++							>
++								<span className="sr-only">{name}</span>
++								<span aria-hidden="true">
++									{name.length > 8
++										? `${name.slice(0, 16)}...${name.slice(-3)}`
++										: name}
++								</span>
++							</span>
++						)}
++					</div>
++				</div>
++			) : (
++				<div
++					ref={dragRef}
++					className={cn("group relative w-full", containerClassName)}
++				>
++					<button
++						type="button"
++						className={cn(
++							"flex h-8 w-full cursor-default items-center gap-3 px-1 outline-none",
++							isDraggable && "[&::-webkit-drag-ghost]:opacity-0",
++							className,
++						)}
++						draggable={isDraggable}
++						onDragStart={isDraggable ? handleDragStart : undefined}
++						onDragEnd={isDraggable ? handleDragEnd : undefined}
++					>
++						<div className="size-6 shrink-0 overflow-hidden rounded-sm">
++							{preview}
++						</div>
++						<span className="w-full flex-1 truncate text-sm text-left">
++							{name}
++						</span>
++					</button>
++				</div>
++			)}
++
++			{isDraggable &&
++				isDragging &&
++				typeof document !== "undefined" &&
++				createPortal(
++					<div
++						className="pointer-events-none fixed z-9999"
++						style={{
++							left: dragPosition.x - 40,
++							top: dragPosition.y - 40,
++						}}
++					>
++						<div className="w-[80px]">
++							<AspectRatio
++								ratio={1}
++								className="ring-primary relative overflow-hidden rounded-md shadow-2xl ring-3"
++							>
++								<div className="size-full [&_img]:size-full [&_img]:rounded-none [&_img]:object-cover">
++									{preview}
++								</div>
++								{shouldShowPlusOnDrag && (
++									<PlusButton
++										onClick={handleAddToTimeline}
++										tooltipText="Agregar a la línea de tiempo o arrastrar"
++									/>
++								)}
++							</AspectRatio>
++						</div>
++					</div>,
++					document.body,
++				)}
++		</>
++	);
++}
++
++function PlusButton({
++	className,
++	onClick,
++	tooltipText,
++}: {
++	className?: string;
++	onClick?: () => void;
++	tooltipText?: string;
++}) {
++	const button = (
++		<Button
++			size="icon"
++			className={cn(
++				"bg-background hover:bg-background text-foreground absolute right-2 bottom-2 size-5",
++				className,
++			)}
++			onClick={(e) => {
++				e.preventDefault();
++				e.stopPropagation();
++				onClick?.();
++			}}
++			title={tooltipText}
++		>
++			<Plus />
++		</Button>
++	);
++
++	if (tooltipText) {
++		return (
++			<Tooltip>
++				<TooltipTrigger asChild>{button}</TooltipTrigger>
++				<TooltipContent>
++					<p>{tooltipText}</p>
++				</TooltipContent>
++			</Tooltip>
++		);
++	}
++
++	return button;
++}
 diff --git a/apps/web/src/components/editor/panels/assets/index.tsx b/apps/web/src/components/editor/panels/assets/index.tsx
 index bae7329..d9a2949 100644
 --- a/apps/web/src/components/editor/panels/assets/index.tsx
@@ -6190,7 +6927,7 @@ index bae7329..d9a2949 100644
  	};
  
 diff --git a/apps/web/src/components/editor/panels/assets/views/assets.tsx b/apps/web/src/components/editor/panels/assets/views/assets.tsx
-index 00cb015..023ae15 100644
+index 00cb015..84fc1ff 100644
 --- a/apps/web/src/components/editor/panels/assets/views/assets.tsx
 +++ b/apps/web/src/components/editor/panels/assets/views/assets.tsx
 @@ -192,7 +192,7 @@ export function MediaView() {
@@ -6202,7 +6939,14 @@ index 00cb015..023ae15 100644
  				actions={
  					<MediaActions
  						mediaViewMode={mediaViewMode}
-@@ -324,7 +324,7 @@ function MediaItemWithContextMenu({
+@@ -318,13 +318,13 @@ function MediaItemWithContextMenu({
+ 	const { isSelected, selectedIds } = useSelection();
+ 	const idsToDelete = isSelected(item.id) ? selectedIds : [item.id];
+ 	const deleteLabel =
+-		idsToDelete.length > 1 ? `Delete ${idsToDelete.length} items` : "Delete";
++		idsToDelete.length > 1 ? `Borrar ${idsToDelete.length} elementos` : "Borrar";
+ 
+ 	return (
  		<ContextMenu>
  			<ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
  			<ContextMenuContent>
@@ -6366,9 +7110,18 @@ index 0000000..5b79096
 +	);
 +}
 diff --git a/apps/web/src/components/editor/panels/assets/views/settings/background.tsx b/apps/web/src/components/editor/panels/assets/views/settings/background.tsx
-index 9ce34eb..56f5d03 100644
+index 9ce34eb..45c6dec 100644
 --- a/apps/web/src/components/editor/panels/assets/views/settings/background.tsx
 +++ b/apps/web/src/components/editor/panels/assets/views/settings/background.tsx
+@@ -158,7 +158,7 @@ function CustomColorPreview({
+ 						isSelected && "border-primary border-2",
+ 					)}
+ 					type="button"
+-					aria-label="Pick a custom background color"
++					aria-label="Elegir color de fondo"
+ 				>
+ 					<span
+ 						className="absolute inset-0"
 @@ -263,7 +263,7 @@ export function BackgroundContent() {
  				showTopBorder={false}
  			>
@@ -6379,7 +7132,7 @@ index 9ce34eb..56f5d03 100644
  				<SectionContent>
  					<div className="flex flex-wrap gap-2">{blurPreviews}</div>
 diff --git a/apps/web/src/components/editor/panels/assets/views/settings/index.tsx b/apps/web/src/components/editor/panels/assets/views/settings/index.tsx
-index 5edbeab..28266e7 100644
+index 5edbeab..17e4686 100644
 --- a/apps/web/src/components/editor/panels/assets/views/settings/index.tsx
 +++ b/apps/web/src/components/editor/panels/assets/views/settings/index.tsx
 @@ -222,8 +222,8 @@ export function SettingsView() {
@@ -6411,6 +7164,15 @@ index 5edbeab..28266e7 100644
  					<Select
  							value={String(Math.round(frameRateToFloat(activeProject.settings.fps)))}
  							onValueChange={(value) => {
+@@ -249,7 +249,7 @@ export function SettingsView() {
+ 							}}
+ 							>
+ 								<SelectTrigger className="bg-transparent border-none p-1 h-auto">
+-									<SelectValue placeholder="Select a frame rate" />
++									<SelectValue placeholder="Elige los fps" />
+ 								</SelectTrigger>
+ 								<SelectContent>
+ 									{FPS_PRESETS.map((preset) => (
 @@ -267,7 +267,7 @@ export function SettingsView() {
  						sectionKey="settings:aspect-ratio"
  					>
@@ -6429,6 +7191,24 @@ index 5edbeab..28266e7 100644
  									previewIcon={<OcSquarePlusIcon />}
  									isSelected={isCustomSelected}
  									onClick={selectCustomCanvasSize}
+@@ -295,7 +295,7 @@ export function SettingsView() {
+ 											<NumberField
+ 												value={widthDraft.displayValue}
+ 												className="w-full"
+-												aria-label="Canvas width"
++												aria-label="Ancho del lienzo"
+ 												onFocus={widthDraft.onFocus}
+ 												onChange={widthDraft.onChange}
+ 												onBlur={widthDraft.onBlur}
+@@ -303,7 +303,7 @@ export function SettingsView() {
+ 											<NumberField
+ 												value={heightDraft.displayValue}
+ 												className="w-full"
+-												aria-label="Canvas height"
++												aria-label="Alto del lienzo"
+ 												onFocus={heightDraft.onFocus}
+ 												onChange={heightDraft.onChange}
+ 												onBlur={heightDraft.onBlur}
 diff --git a/apps/web/src/components/editor/panels/properties/components/duo-tools.tsx b/apps/web/src/components/editor/panels/properties/components/duo-tools.tsx
 new file mode 100644
 index 0000000..dcaf00a
@@ -6980,6 +7760,462 @@ index 1eda657..ec1ec4d 100644
  			buildBlendingTab({ element }),
  			buildMasksTab({ element }),
  			buildClipEffectsTab({ element }),
+diff --git a/apps/web/src/components/editor/scenes-view.tsx b/apps/web/src/components/editor/scenes-view.tsx
+index b0f487a..033a5b5 100644
+--- a/apps/web/src/components/editor/scenes-view.tsx
++++ b/apps/web/src/components/editor/scenes-view.tsx
+@@ -1,219 +1,219 @@
+-"use client";
+-
+-import {
+-	Sheet,
+-	SheetContent,
+-	SheetDescription,
+-	SheetHeader,
+-	SheetTitle,
+-	SheetTrigger,
+-} from "@/components/ui/sheet";
+-import { Button } from "@/components/ui/button";
+-import { Check, ListCheck, Trash2 } from "lucide-react";
+-import { cn } from "@/utils/ui";
+-import { useState } from "react";
+-import {
+-	Dialog,
+-	DialogContent,
+-	DialogHeader,
+-	DialogTitle,
+-	DialogDescription,
+-	DialogFooter,
+-	DialogTrigger,
+-} from "@/components/ui/dialog";
+-import { canDeleteScene, getMainScene } from "@/timeline/scenes";
+-import { toast } from "sonner";
+-import { useEditor } from "@/editor/use-editor";
+-
+-export function ScenesView({ children }: { children: React.ReactNode }) {
+-	const editor = useEditor();
+-	const scenes = editor.scenes.getScenes();
+-	const currentScene = editor.scenes.getActiveScene();
+-	const [isSelectMode, setIsSelectMode] = useState(false);
+-	const [selectedScenes, setSelectedScenes] = useState<Set<string>>(new Set());
+-
+-	const handleSceneSwitch = async (sceneId: string) => {
+-		if (isSelectMode) {
+-			toggleSceneSelection({ sceneId });
+-			return;
+-		}
+-
+-		try {
+-			await editor.scenes.switchToScene({ sceneId });
+-		} catch (error) {
+-			console.error("Failed to switch scene:", error);
+-		}
+-	};
+-
+-	const toggleSceneSelection = ({ sceneId }: { sceneId: string }) => {
+-		setSelectedScenes((prev) => {
+-			const newSet = new Set(prev);
+-			if (newSet.has(sceneId)) {
+-				newSet.delete(sceneId);
+-			} else {
+-				newSet.add(sceneId);
+-			}
+-			return newSet;
+-		});
+-	};
+-
+-	const handleSelectMode = () => {
+-		setIsSelectMode(!isSelectMode);
+-		setSelectedScenes(new Set());
+-	};
+-
+-	const handleDeleteSelected = async () => {
+-		for (const sceneId of selectedScenes) {
+-			const scene = scenes.find((scene) => scene.id === sceneId);
+-			if (!scene) {
+-				continue;
+-			}
+-
+-			const { canDelete, reason } = canDeleteScene({ scene });
+-			if (!canDelete) {
+-				toast.error(reason || "Failed to delete scene");
+-				continue;
+-			}
+-
+-			try {
+-				await editor.scenes.deleteScene({ sceneId });
+-			} catch (error) {
+-				console.error("Failed to delete scene:", error);
+-			}
+-		}
+-		setSelectedScenes(new Set());
+-		setIsSelectMode(false);
+-	};
+-
+-	const isMainSceneSelected = (() => {
+-		const mainScene = getMainScene({ scenes });
+-		return Boolean(mainScene?.id && selectedScenes.has(mainScene.id));
+-	})();
+-
+-	return (
+-		<Sheet>
+-			<SheetTrigger asChild>{children}</SheetTrigger>
+-			<SheetContent>
+-				<SheetHeader>
+-					<SheetTitle>
+-						{isSelectMode ? `Select scenes (${selectedScenes.size})` : "Scenes"}
+-					</SheetTitle>
+-					<SheetDescription>
+-						{isSelectMode
+-							? "Select scenes to delete"
+-							: "Switch between scenes in your project"}
+-					</SheetDescription>
+-				</SheetHeader>
+-				<div className="flex flex-col gap-4 py-4">
+-					<div className="flex items-center gap-2">
+-						<Button
+-							className="rounded-md"
+-							variant={isSelectMode ? "default" : "outline"}
+-							size="sm"
+-							onClick={handleSelectMode}
+-						>
+-							<ListCheck />
+-							{isSelectMode ? "Cancel" : "Select"}
+-						</Button>
+-						{isSelectMode && (
+-							<DeleteDialog
+-								count={selectedScenes.size}
+-								onDelete={handleDeleteSelected}
+-								disabled={isMainSceneSelected}
+-								trigger={
+-									<Button
+-										className="rounded-md"
+-										variant="destructive"
+-										disabled={isMainSceneSelected}
+-										size="sm"
+-									>
+-										<Trash2 />
+-										Delete ({selectedScenes.size})
+-									</Button>
+-								}
+-							/>
+-						)}
+-					</div>
+-					{scenes.length === 0 ? (
+-						<div className="text-muted-foreground text-sm">
+-							No scenes available
+-						</div>
+-					) : (
+-						<div className="space-y-2">
+-							{scenes.map((scene) => (
+-								<Button
+-									key={scene.id}
+-									variant="outline"
+-									className={cn(
+-										"w-full justify-between font-normal",
+-										currentScene?.id === scene.id &&
+-											!isSelectMode &&
+-											"border-primary !text-primary",
+-										isSelectMode &&
+-											selectedScenes.has(scene.id) &&
+-											"bg-accent border-foreground/30",
+-									)}
+-									onClick={() => handleSceneSwitch(scene.id)}
+-								>
+-									<span>{scene.name}</span>
+-									<div className="flex items-center gap-2">
+-										{((isSelectMode && selectedScenes.has(scene.id)) ||
+-											(!isSelectMode && currentScene?.id === scene.id)) && (
+-											<Check className="size-4" />
+-										)}
+-									</div>
+-								</Button>
+-							))}
+-						</div>
+-					)}
+-				</div>
+-			</SheetContent>
+-		</Sheet>
+-	);
+-}
+-
+-function DeleteDialog({
+-	count,
+-	onDelete,
+-	disabled,
+-	trigger,
+-}: {
+-	count: number;
+-	onDelete: () => void;
+-	disabled?: boolean;
+-	trigger: React.ReactNode;
+-}) {
+-	const [open, setOpen] = useState(false);
+-
+-	const handleDelete = () => {
+-		onDelete();
+-		setOpen(false);
+-	};
+-
+-	return (
+-		<Dialog open={open} onOpenChange={setOpen}>
+-			<DialogTrigger asChild>{trigger}</DialogTrigger>
+-			<DialogContent>
+-				<DialogHeader>
+-					<DialogTitle>Delete Scenes</DialogTitle>
+-					<DialogDescription>
+-						Are you sure you want to delete {count} scene
+-						{count === 1 ? "" : "s"}? This action cannot be undone.
+-					</DialogDescription>
+-				</DialogHeader>
+-				<DialogFooter>
+-					<Button variant="outline" onClick={() => setOpen(false)}>
+-						Cancel
+-					</Button>
+-					<Button
+-						variant="destructive"
+-						onClick={handleDelete}
+-						disabled={disabled}
+-					>
+-						Delete
+-					</Button>
+-				</DialogFooter>
+-			</DialogContent>
+-		</Dialog>
+-	);
+-}
++"use client";
++
++import {
++	Sheet,
++	SheetContent,
++	SheetDescription,
++	SheetHeader,
++	SheetTitle,
++	SheetTrigger,
++} from "@/components/ui/sheet";
++import { Button } from "@/components/ui/button";
++import { Check, ListCheck, Trash2 } from "lucide-react";
++import { cn } from "@/utils/ui";
++import { useState } from "react";
++import {
++	Dialog,
++	DialogContent,
++	DialogHeader,
++	DialogTitle,
++	DialogDescription,
++	DialogFooter,
++	DialogTrigger,
++} from "@/components/ui/dialog";
++import { canDeleteScene, getMainScene } from "@/timeline/scenes";
++import { toast } from "sonner";
++import { useEditor } from "@/editor/use-editor";
++
++export function ScenesView({ children }: { children: React.ReactNode }) {
++	const editor = useEditor();
++	const scenes = editor.scenes.getScenes();
++	const currentScene = editor.scenes.getActiveScene();
++	const [isSelectMode, setIsSelectMode] = useState(false);
++	const [selectedScenes, setSelectedScenes] = useState<Set<string>>(new Set());
++
++	const handleSceneSwitch = async (sceneId: string) => {
++		if (isSelectMode) {
++			toggleSceneSelection({ sceneId });
++			return;
++		}
++
++		try {
++			await editor.scenes.switchToScene({ sceneId });
++		} catch (error) {
++			console.error("Failed to switch scene:", error);
++		}
++	};
++
++	const toggleSceneSelection = ({ sceneId }: { sceneId: string }) => {
++		setSelectedScenes((prev) => {
++			const newSet = new Set(prev);
++			if (newSet.has(sceneId)) {
++				newSet.delete(sceneId);
++			} else {
++				newSet.add(sceneId);
++			}
++			return newSet;
++		});
++	};
++
++	const handleSelectMode = () => {
++		setIsSelectMode(!isSelectMode);
++		setSelectedScenes(new Set());
++	};
++
++	const handleDeleteSelected = async () => {
++		for (const sceneId of selectedScenes) {
++			const scene = scenes.find((scene) => scene.id === sceneId);
++			if (!scene) {
++				continue;
++			}
++
++			const { canDelete, reason } = canDeleteScene({ scene });
++			if (!canDelete) {
++				toast.error(reason || "Failed to delete scene");
++				continue;
++			}
++
++			try {
++				await editor.scenes.deleteScene({ sceneId });
++			} catch (error) {
++				console.error("Failed to delete scene:", error);
++			}
++		}
++		setSelectedScenes(new Set());
++		setIsSelectMode(false);
++	};
++
++	const isMainSceneSelected = (() => {
++		const mainScene = getMainScene({ scenes });
++		return Boolean(mainScene?.id && selectedScenes.has(mainScene.id));
++	})();
++
++	return (
++		<Sheet>
++			<SheetTrigger asChild>{children}</SheetTrigger>
++			<SheetContent>
++				<SheetHeader>
++					<SheetTitle>
++						{isSelectMode ? `Seleccionar escenas (${selectedScenes.size})` : "Escenas"}
++					</SheetTitle>
++					<SheetDescription>
++						{isSelectMode
++							? "Select scenes to delete"
++							: "Switch between scenes in your project"}
++					</SheetDescription>
++				</SheetHeader>
++				<div className="flex flex-col gap-4 py-4">
++					<div className="flex items-center gap-2">
++						<Button
++							className="rounded-md"
++							variant={isSelectMode ? "default" : "outline"}
++							size="sm"
++							onClick={handleSelectMode}
++						>
++							<ListCheck />
++							{isSelectMode ? "Cancelar" : "Seleccionar"}
++						</Button>
++						{isSelectMode && (
++							<DeleteDialog
++								count={selectedScenes.size}
++								onDelete={handleDeleteSelected}
++								disabled={isMainSceneSelected}
++								trigger={
++									<Button
++										className="rounded-md"
++										variant="destructive"
++										disabled={isMainSceneSelected}
++										size="sm"
++									>
++										<Trash2 />
++										Delete ({selectedScenes.size})
++									</Button>
++								}
++							/>
++						)}
++					</div>
++					{scenes.length === 0 ? (
++						<div className="text-muted-foreground text-sm">
++							No scenes available
++						</div>
++					) : (
++						<div className="space-y-2">
++							{scenes.map((scene) => (
++								<Button
++									key={scene.id}
++									variant="outline"
++									className={cn(
++										"w-full justify-between font-normal",
++										currentScene?.id === scene.id &&
++											!isSelectMode &&
++											"border-primary !text-primary",
++										isSelectMode &&
++											selectedScenes.has(scene.id) &&
++											"bg-accent border-foreground/30",
++									)}
++									onClick={() => handleSceneSwitch(scene.id)}
++								>
++									<span>{scene.name}</span>
++									<div className="flex items-center gap-2">
++										{((isSelectMode && selectedScenes.has(scene.id)) ||
++											(!isSelectMode && currentScene?.id === scene.id)) && (
++											<Check className="size-4" />
++										)}
++									</div>
++								</Button>
++							))}
++						</div>
++					)}
++				</div>
++			</SheetContent>
++		</Sheet>
++	);
++}
++
++function DeleteDialog({
++	count,
++	onDelete,
++	disabled,
++	trigger,
++}: {
++	count: number;
++	onDelete: () => void;
++	disabled?: boolean;
++	trigger: React.ReactNode;
++}) {
++	const [open, setOpen] = useState(false);
++
++	const handleDelete = () => {
++		onDelete();
++		setOpen(false);
++	};
++
++	return (
++		<Dialog open={open} onOpenChange={setOpen}>
++			<DialogTrigger asChild>{trigger}</DialogTrigger>
++			<DialogContent>
++				<DialogHeader>
++					<DialogTitle>Borrar escenas</DialogTitle>
++					<DialogDescription>
++						Are you sure you want to delete {count} scene
++						{count === 1 ? "" : "s"}? This action cannot be undone.
++					</DialogDescription>
++				</DialogHeader>
++				<DialogFooter>
++					<Button variant="outline" onClick={() => setOpen(false)}>
++						Cancel
++					</Button>
++					<Button
++						variant="destructive"
++						onClick={handleDelete}
++						disabled={disabled}
++					>
++						Delete
++					</Button>
++				</DialogFooter>
++			</DialogContent>
++		</Dialog>
++	);
++}
+diff --git a/apps/web/src/components/providers/editor-provider.tsx b/apps/web/src/components/providers/editor-provider.tsx
+index fdc84af..6c0505f 100644
+--- a/apps/web/src/components/providers/editor-provider.tsx
++++ b/apps/web/src/components/providers/editor-provider.tsx
+@@ -57,7 +57,7 @@ export function EditorProvider({ projectId, children }: EditorProviderProps) {
+ 				if (isNotFound) {
+ 					try {
+ 						const newProjectId = await editor.project.createNewProject({
+-							name: "Untitled Project",
++							name: "Proyecto sin título",
+ 						});
+ 						router.replace(`/editor/${newProjectId}`);
+ 					} catch (_createErr) {
 diff --git a/apps/web/src/components/ui/font-picker.tsx b/apps/web/src/components/ui/font-picker.tsx
 index 27ea4bd..5e4a241 100644
 --- a/apps/web/src/components/ui/font-picker.tsx
@@ -7589,7 +8825,7 @@ index d0716aa..30d2273 100644
  		const startTimestamp =
  			this.playbackStartContextTime +
 diff --git a/apps/web/src/core/managers/project-manager.ts b/apps/web/src/core/managers/project-manager.ts
-index b38fd50..65bfda6 100644
+index b38fd50..1659821 100644
 --- a/apps/web/src/core/managers/project-manager.ts
 +++ b/apps/web/src/core/managers/project-manager.ts
 @@ -14,6 +14,7 @@ import { generateUUID } from "@/utils/id";
@@ -7600,6 +8836,15 @@ index b38fd50..65bfda6 100644
  import { DEFAULT_FPS } from "@/fps/defaults";
  import { buildDefaultScene, getProjectDurationFromScenes } from "@/timeline/scenes";
  import { buildScene } from "@/services/renderer/scene-builder";
+@@ -80,7 +81,7 @@ export class ProjectManager {
+ 	}
+ 
+ 	async createNewProject({ name }: { name: string }): Promise<string> {
+-		const mainScene = buildDefaultScene({ name: "Main scene", isMain: true });
++		const mainScene = buildDefaultScene({ name: "Escena principal", isMain: true });
+ 		const newProject: TProject = {
+ 			metadata: {
+ 				id: generateUUID(),
 @@ -101,6 +102,7 @@ export class ProjectManager {
  					type: "color",
  					color: DEFAULT_BACKGROUND_COLOR,
@@ -7634,7 +8879,7 @@ index b38fd50..65bfda6 100644
  		this.exportCancelRequested = true;
  	}
 diff --git a/apps/web/src/core/managers/renderer-manager.ts b/apps/web/src/core/managers/renderer-manager.ts
-index 7984655..26fa760 100644
+index 7984655..badf227 100644
 --- a/apps/web/src/core/managers/renderer-manager.ts
 +++ b/apps/web/src/core/managers/renderer-manager.ts
 @@ -5,6 +5,7 @@ import { CanvasRenderer } from "@/services/renderer/canvas-renderer";
@@ -7666,6 +8911,24 @@ index 7984655..26fa760 100644
  
  			let audioBuffer: AudioBuffer | null = null;
  			if (includeAudio) {
+@@ -220,7 +224,7 @@ export class RendererManager {
+ 				}
+ 
+ 				if (!buffer) {
+-					return { success: false, error: "Export failed to produce buffer" };
++					return { success: false, error: "La exportación falló to produce buffer" };
+ 				}
+ 
+ 				return {
+@@ -231,7 +235,7 @@ export class RendererManager {
+ 				clearInterval(cancelInterval);
+ 			}
+ 		} catch (error) {
+-			console.error("Export failed:", error);
++			console.error("La exportación falló:", error);
+ 			return {
+ 				success: false,
+ 				error: error instanceof Error ? error.message : "Unknown export error",
 diff --git a/apps/web/src/db/index.ts b/apps/web/src/db/index.ts
 deleted file mode 100644
 index 29e3ffd..0000000
@@ -9395,6 +10658,46 @@ index 3aa40fe..2a928db 100644
 +		}
 +	},
 +};
+diff --git a/apps/web/src/masks/components/masks-tab.tsx b/apps/web/src/masks/components/masks-tab.tsx
+index d6729d6..fb0d865 100644
+--- a/apps/web/src/masks/components/masks-tab.tsx
++++ b/apps/web/src/masks/components/masks-tab.tsx
+@@ -267,7 +267,7 @@ export function MasksTab({ element, trackId }: MasksTabProps) {
+ 										variant="ghost"
+ 										size="icon"
+ 										disabled
+-										aria-label="Add mask"
++										aria-label="Agregar máscara"
+ 									>
+ 										<HugeiconsIcon icon={PlusSignIcon} className="size-3.5!" />
+ 									</Button>
+@@ -280,7 +280,7 @@ export function MasksTab({ element, trackId }: MasksTabProps) {
+ 						</Tooltip>
+ 					) : (
+ 						<DropdownMenuTrigger asChild>
+-							<Button variant="ghost" size="icon" aria-label="Add mask">
++							<Button variant="ghost" size="icon" aria-label="Agregar máscara">
+ 								<HugeiconsIcon icon={PlusSignIcon} className="size-3.5!" />
+ 							</Button>
+ 						</DropdownMenuTrigger>
+@@ -432,7 +432,7 @@ function MaskParamsFields({
+ 			{definition.features.hasPosition &&
+ 				"centerX" in mask.params &&
+ 				"centerY" in mask.params && (
+-					<SectionField label="Position">
++					<SectionField label="Posición">
+ 						<div className="flex items-center gap-2">
+ 							<MaskNumberField
+ 								className="flex-1"
+@@ -542,7 +542,7 @@ function MaskParamsFields({
+ 				)}
+ 
+ 			{definition.features.sizeMode === "uniform" && "scale" in mask.params && (
+-				<SectionField label="Scale">
++				<SectionField label="Escala">
+ 					<MaskNumberField
+ 						icon={
+ 							isTextMask(mask) ? <HugeiconsIcon icon={ArrowExpandIcon} /> : "S"
 diff --git a/apps/web/src/media/audio.ts b/apps/web/src/media/audio.ts
 index 7abaf90..4daaee7 100644
 --- a/apps/web/src/media/audio.ts
@@ -9826,6 +11129,423 @@ index 9e363c8..3de8f7e 100644
  elementParamRegistry.register({ key: "effect", definition: [] });
  
  export function getElementParams({
+diff --git a/apps/web/src/preview/components/duo-second-preview.tsx b/apps/web/src/preview/components/duo-second-preview.tsx
+new file mode 100644
+index 0000000..cb31554
+--- /dev/null
++++ b/apps/web/src/preview/components/duo-second-preview.tsx
+@@ -0,0 +1,142 @@
++"use client";
++
++/* DuoFrame: las dos escenas juntas. La principal se edita como siempre
++   (editor normal); esta segunda vista muestra el otro formato en vivo,
++   sincronizado, con su propio encuadre guardado. Tocar la segunda
++   escena la vuelve la principal para ajustarla. */
++import { useCallback, useEffect, useMemo, useRef } from "react";
++import useDeepCompareEffect from "use-deep-compare-effect";
++import { useEditor } from "@/editor/use-editor";
++import { useRafLoop } from "@/hooks/use-raf-loop";
++import { CanvasRenderer } from "@/services/renderer/canvas-renderer";
++import { buildScene } from "@/services/renderer/scene-builder";
++import type { RootNode } from "@/services/renderer/nodes/root-node";
++import { TICKS_PER_SECOND } from "@/wasm";
++import {
++	applyDuoTransformsToTracks,
++	duoTransformsForExport,
++	ensureDuoSettings,
++	switchDuoFormat,
++	type DuoFormatId,
++} from "@/project/duo";
++
++export function DuoSecondPreview() {
++	const editor = useEditor();
++	const activeProject = useEditor((e) => e.project.getActiveOrNull());
++	const tracks = useEditor(
++		(e) => e.timeline.getPreviewTracks() ?? e.scenes.getActiveScene().tracks,
++	);
++	const mediaAssets = useEditor((e) => e.media.getAssets());
++	const mountRef = useRef<HTMLDivElement>(null);
++	const lastFrameRef = useRef(-1);
++	const lastSceneRef = useRef<RootNode | null>(null);
++	const renderingRef = useRef(false);
++	const sceneRef = useRef<RootNode | null>(null);
++
++	const duo = ensureDuoSettings(activeProject?.settings.duo);
++	const other: DuoFormatId = duo.activeFormat === "h" ? "v" : "h";
++	const canvasSize = duo.canvases[other];
++	const fps = activeProject?.settings.fps;
++
++	const renderer = useMemo(() => {
++		if (!fps) return null;
++		return new CanvasRenderer({ width: canvasSize.width, height: canvasSize.height, fps });
++	}, [canvasSize.width, canvasSize.height, fps]);
++
++	useEffect(() => {
++		const mount = mountRef.current;
++		if (!mount || !renderer) return;
++		const canvas = renderer.getOutputCanvas();
++		canvas.style.display = "block";
++		canvas.style.width = "100%";
++		canvas.style.height = "100%";
++		canvas.style.objectFit = "contain";
++		mount.appendChild(canvas);
++		lastFrameRef.current = -1;
++		return () => {
++			if (canvas.parentElement === mount) mount.removeChild(canvas);
++		};
++	}, [renderer]);
++
++	useDeepCompareEffect(() => {
++		if (!activeProject) return;
++		const duration = editor.timeline.getTotalDuration();
++		const otherTracks = applyDuoTransformsToTracks({
++			tracks,
++			transforms: duoTransformsForExport({ tracks, duo: activeProject.settings.duo, format: other }),
++		});
++		sceneRef.current = buildScene({
++			tracks: otherTracks,
++			mediaAssets,
++			duration,
++			canvasSize,
++			background: activeProject.settings.background,
++			isPreview: true,
++		});
++		lastFrameRef.current = -1;
++	}, [tracks, mediaAssets, activeProject?.settings.background, activeProject?.settings.duo, other, canvasSize.width, canvasSize.height]);
++
++	const render = useCallback(() => {
++		if (!renderer || !sceneRef.current || renderingRef.current) return;
++		const renderTime = Math.min(
++			editor.playback.getCurrentTime(),
++			editor.timeline.getLastFrameTime(),
++		);
++		const ticksPerFrame = Math.round(
++			(TICKS_PER_SECOND * renderer.fps.denominator) / renderer.fps.numerator,
++		);
++		const frame = Math.floor(renderTime / ticksPerFrame);
++		if (frame === lastFrameRef.current && sceneRef.current === lastSceneRef.current) return;
++		renderingRef.current = true;
++		lastSceneRef.current = sceneRef.current;
++		lastFrameRef.current = frame;
++		renderer
++			.render({ node: sceneRef.current, time: renderTime })
++			.then(() => {
++				renderingRef.current = false;
++			})
++			.catch(() => {
++				renderingRef.current = false;
++			});
++	}, [renderer, editor.playback, editor.timeline]);
++
++	useRafLoop(render);
++
++	if (!activeProject) return null;
++
++	const makeActive = () => {
++		const sceneTracks = editor.scenes.getActiveScene().tracks;
++		const { duo: next, updates } = switchDuoFormat({
++			tracks: sceneTracks,
++			duo: activeProject.settings.duo,
++			target: other,
++		});
++		editor.timeline.updateElements({ updates, pushHistory: false });
++		editor.project.updateSettings({
++			settings: { duo: next, canvasSize: next.canvases[other], canvasSizeMode: "preset" },
++			pushHistory: false,
++		});
++	};
++
++	return (
++		<div className="flex min-h-0 w-[30%] min-w-[180px] max-w-[360px] flex-col gap-1.5 py-2 pr-2">
++			<button
++				type="button"
++				onClick={makeActive}
++				title="Tocar para ajustar este formato"
++				className="group relative min-h-0 flex-1 cursor-pointer overflow-hidden rounded-sm border bg-black"
++			>
++				<div ref={mountRef} className="absolute inset-0" />
++				<span className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-xs font-semibold text-white">
++					{other === "h" ? "16:9 Horizontal" : "9:16 Vertical"}
++				</span>
++				<span className="absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/70 px-2 py-0.5 text-[11px] text-white opacity-0 transition-opacity group-hover:opacity-100">
++					Tocar para ajustar
++				</span>
++			</button>
++			<p className="text-center text-[11px] text-muted-foreground">
++				Ambas escenas juntas · una sola línea de tiempo
++			</p>
++		</div>
++	);
++}
+diff --git a/apps/web/src/preview/components/guide-popover.tsx b/apps/web/src/preview/components/guide-popover.tsx
+index 5bfa92c..5349ccc 100644
+--- a/apps/web/src/preview/components/guide-popover.tsx
++++ b/apps/web/src/preview/components/guide-popover.tsx
+@@ -1,100 +1,100 @@
+-"use client";
+-
+-import { AnimatePresence, motion } from "motion/react";
+-import { GUIDE_REGISTRY, getGuideById } from "@/guides";
+-import { usePreviewStore } from "@/preview/preview-store";
+-import {
+-	Popover,
+-	PopoverContent,
+-	PopoverTrigger,
+-} from "@/components/ui/popover";
+-import { Label } from "@/components/ui/label";
+-import { Separator } from "@/components/ui/separator";
+-import { cn } from "@/utils/ui";
+-
+-export function GridPopover({ children }: { children: React.ReactNode }) {
+-	const activeGuide = usePreviewStore((state) => state.activeGuide);
+-	const toggleGuide = usePreviewStore((state) => state.toggleGuide);
+-	const activeGuideDef = getGuideById(activeGuide);
+-	const options = activeGuideDef?.renderOptions?.();
+-
+-	return (
+-		<Popover>
+-			<PopoverTrigger>{children}</PopoverTrigger>
+-			<PopoverContent sideOffset={8} className="w-60 px-0">
+-				<div className="flex flex-col gap-2 px-4">
+-					<Label>Guides</Label>
+-					<div className="grid grid-cols-3 gap-1">
+-						{GUIDE_REGISTRY.map((guide) => (
+-							<GridItem
+-								key={guide.id}
+-								label={guide.label}
+-								preview={guide.renderPreview()}
+-								isSelected={activeGuide === guide.id}
+-								onClick={() => toggleGuide(guide.id)}
+-							/>
+-						))}
+-					</div>
+-				</div>
+-				<AnimatePresence>
+-					{options && (
+-						<motion.div
+-							initial={{ height: 0, opacity: 0 }}
+-							animate={{ height: "auto", opacity: 1 }}
+-							exit={{ height: 0, opacity: 0 }}
+-							transition={{
+-								height: { type: "spring", duration: 0.2, bounce: 0 },
+-								opacity: { duration: 0.2 },
+-							}}
+-							className="overflow-hidden"
+-						>
+-							<Separator className="my-3" />
+-							<div className="px-4">{options}</div>
+-						</motion.div>
+-					)}
+-				</AnimatePresence>
+-			</PopoverContent>
+-		</Popover>
+-	);
+-}
+-
+-function GridItem({
+-	label,
+-	preview,
+-	isSelected,
+-	onClick,
+-}: {
+-	label: string;
+-	preview: React.ReactNode;
+-	isSelected?: boolean;
+-	onClick: () => void;
+-}) {
+-	return (
+-		<button
+-			type="button"
+-			onClick={onClick}
+-			aria-pressed={isSelected}
+-			className={cn(
+-				"flex cursor-pointer rounded-sm flex-col gap-2 px-1.5 py-1.5 hover:bg-foreground/5",
+-				isSelected && "bg-primary/5! text-primary",
+-			)}
+-		>
+-			<div
+-				className={cn(
+-					"aspect-video bg-foreground/5 flex items-center justify-center rounded-sm",
+-					isSelected && "bg-primary/5!",
+-				)}
+-			>
+-				{preview}
+-			</div>
+-			<span
+-				className={cn(
+-					"text-xs",
+-					isSelected ? "text-primary" : "text-muted-foreground",
+-				)}
+-			>
+-				{label}
+-			</span>
+-		</button>
+-	);
+-}
++"use client";
++
++import { AnimatePresence, motion } from "motion/react";
++import { GUIDE_REGISTRY, getGuideById } from "@/guides";
++import { usePreviewStore } from "@/preview/preview-store";
++import {
++	Popover,
++	PopoverContent,
++	PopoverTrigger,
++} from "@/components/ui/popover";
++import { Label } from "@/components/ui/label";
++import { Separator } from "@/components/ui/separator";
++import { cn } from "@/utils/ui";
++
++export function GridPopover({ children }: { children: React.ReactNode }) {
++	const activeGuide = usePreviewStore((state) => state.activeGuide);
++	const toggleGuide = usePreviewStore((state) => state.toggleGuide);
++	const activeGuideDef = getGuideById(activeGuide);
++	const options = activeGuideDef?.renderOptions?.();
++
++	return (
++		<Popover>
++			<PopoverTrigger>{children}</PopoverTrigger>
++			<PopoverContent sideOffset={8} className="w-60 px-0">
++				<div className="flex flex-col gap-2 px-4">
++					<Label>Guías</Label>
++					<div className="grid grid-cols-3 gap-1">
++						{GUIDE_REGISTRY.map((guide) => (
++							<GridItem
++								key={guide.id}
++								label={guide.label}
++								preview={guide.renderPreview()}
++								isSelected={activeGuide === guide.id}
++								onClick={() => toggleGuide(guide.id)}
++							/>
++						))}
++					</div>
++				</div>
++				<AnimatePresence>
++					{options && (
++						<motion.div
++							initial={{ height: 0, opacity: 0 }}
++							animate={{ height: "auto", opacity: 1 }}
++							exit={{ height: 0, opacity: 0 }}
++							transition={{
++								height: { type: "spring", duration: 0.2, bounce: 0 },
++								opacity: { duration: 0.2 },
++							}}
++							className="overflow-hidden"
++						>
++							<Separator className="my-3" />
++							<div className="px-4">{options}</div>
++						</motion.div>
++					)}
++				</AnimatePresence>
++			</PopoverContent>
++		</Popover>
++	);
++}
++
++function GridItem({
++	label,
++	preview,
++	isSelected,
++	onClick,
++}: {
++	label: string;
++	preview: React.ReactNode;
++	isSelected?: boolean;
++	onClick: () => void;
++}) {
++	return (
++		<button
++			type="button"
++			onClick={onClick}
++			aria-pressed={isSelected}
++			className={cn(
++				"flex cursor-pointer rounded-sm flex-col gap-2 px-1.5 py-1.5 hover:bg-foreground/5",
++				isSelected && "bg-primary/5! text-primary",
++			)}
++		>
++			<div
++				className={cn(
++					"aspect-video bg-foreground/5 flex items-center justify-center rounded-sm",
++					isSelected && "bg-primary/5!",
++				)}
++			>
++				{preview}
++			</div>
++			<span
++				className={cn(
++					"text-xs",
++					isSelected ? "text-primary" : "text-muted-foreground",
++				)}
++			>
++				{label}
++			</span>
++		</button>
++	);
++}
+diff --git a/apps/web/src/preview/components/index.tsx b/apps/web/src/preview/components/index.tsx
+index 894eec7..2f41414 100644
+--- a/apps/web/src/preview/components/index.tsx
++++ b/apps/web/src/preview/components/index.tsx
+@@ -19,6 +19,7 @@ import type {
+ } from "@/preview/overlays";
+ import { PreviewContextMenu } from "./context-menu";
+ import { PreviewToolbar } from "./toolbar";
++import { DuoSecondPreview } from "./duo-second-preview";
+ import {
+ 	PreviewViewportProvider,
+ 	usePreviewViewportState,
+@@ -80,13 +81,18 @@ export function PreviewPanel({
+ 			ref={handleContainerRef}
+ 			className="panel bg-background relative flex size-full min-h-0 min-w-0 flex-col rounded-sm border"
+ 		>
+-			<PreviewCanvas
+-				container={container}
+-				onToggleFullscreen={toggleFullscreen}
+-				overlayControls={overlayControls}
+-				overlayInstances={overlayInstances}
+-				onOverlayVisibilityChange={onOverlayVisibilityChange}
+-			/>
++			<div className="flex min-h-0 min-w-0 flex-1">
++				<div className="min-h-0 min-w-0 flex-1">
++					<PreviewCanvas
++						container={container}
++						onToggleFullscreen={toggleFullscreen}
++						overlayControls={overlayControls}
++						overlayInstances={overlayInstances}
++						onOverlayVisibilityChange={onOverlayVisibilityChange}
++					/>
++				</div>
++				<DuoSecondPreview />
++			</div>
+ 			<RenderTreeController />
+ 		</div>
+ 	);
+diff --git a/apps/web/src/preview/components/preview-interaction-overlay.tsx b/apps/web/src/preview/components/preview-interaction-overlay.tsx
+index e16a31d..bb3f100 100644
+--- a/apps/web/src/preview/components/preview-interaction-overlay.tsx
++++ b/apps/web/src/preview/components/preview-interaction-overlay.tsx
+@@ -70,7 +70,7 @@ export function PreviewInteractionOverlay() {
+ 			<div
+ 				className="absolute inset-0 pointer-events-auto"
+ 				role="application"
+-				aria-label="Preview canvas"
++				aria-label="Vista previa"
+ 				style={{
+ 					cursor: viewport.isPanning
+ 						? "grabbing"
+diff --git a/apps/web/src/preview/components/text-edit-overlay.tsx b/apps/web/src/preview/components/text-edit-overlay.tsx
+index c06d50e..9dc4fa2 100644
+--- a/apps/web/src/preview/components/text-edit-overlay.tsx
++++ b/apps/web/src/preview/components/text-edit-overlay.tsx
+@@ -122,7 +122,7 @@ export function TextEditOverlay({
+ 				suppressContentEditableWarning
+ 				tabIndex={0}
+ 				role="textbox"
+-				aria-label="Edit text"
++				aria-label="Editar texto"
+ 				className="cursor-text select-text outline-none whitespace-pre"
+ 				style={{
+ 					fontSize: resolvedTextLayout.scaledFontSize,
 diff --git a/apps/web/src/preview/components/toolbar.tsx b/apps/web/src/preview/components/toolbar.tsx
 index 1a5ce1b..9fffac2 100644
 --- a/apps/web/src/preview/components/toolbar.tsx
@@ -9897,6 +11617,28 @@ index 1a5ce1b..9fffac2 100644
 +		</div>
 +	);
 +}
+diff --git a/apps/web/src/project/components/project-info-dialog.tsx b/apps/web/src/project/components/project-info-dialog.tsx
+index f0ea364..cc5e00f 100644
+--- a/apps/web/src/project/components/project-info-dialog.tsx
++++ b/apps/web/src/project/components/project-info-dialog.tsx
+@@ -53,7 +53,7 @@ export function ProjectInfoDialog({
+ 				<DialogBody className="flex flex-col">
+ 					<InfoRow label="Duration" value={durationFormatted} />
+ 					<InfoRow
+-						label="Created"
++						label="Creado"
+ 						value={formatDate({ date: project.createdAt })}
+ 					/>
+ 					<InfoRow
+@@ -61,7 +61,7 @@ export function ProjectInfoDialog({
+ 						value={formatDate({ date: project.updatedAt })}
+ 					/>
+ 					<InfoRow
+-						label="Project ID"
++						label="ID del proyecto"
+ 						value={
+ 							<code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+ 								{project.id.slice(0, 8)}
 diff --git a/apps/web/src/project/duo.ts b/apps/web/src/project/duo.ts
 new file mode 100644
 index 0000000..2689fa1
@@ -10539,6 +12281,19 @@ index eed8071..e0e25ee 100644
  			migratedCount++;
  			currentVersion = migration.to;
  			projectRecord = result.project;
+diff --git a/apps/web/src/services/storage/migrations/transformers/v0-to-v1.ts b/apps/web/src/services/storage/migrations/transformers/v0-to-v1.ts
+index b1fcf00..eb549b1 100644
+--- a/apps/web/src/services/storage/migrations/transformers/v0-to-v1.ts
++++ b/apps/web/src/services/storage/migrations/transformers/v0-to-v1.ts
+@@ -36,7 +36,7 @@ export function transformProjectV0ToV1({
+ 
+ 	const mainScene: V1Scene = {
+ 		id: sceneId,
+-		name: "Main scene",
++		name: "Escena principal",
+ 		isMain: true,
+ 		tracks: [],
+ 		bookmarks: [],
 diff --git a/apps/web/src/services/storage/migrations/v1-to-v2.ts b/apps/web/src/services/storage/migrations/v1-to-v2.ts
 index a87b4a8..a28dd6c 100644
 --- a/apps/web/src/services/storage/migrations/v1-to-v2.ts
@@ -12254,6 +14009,323 @@ index fc7528c..9a2bb89 100644
 +		</PanelView>
 +	);
 +}
+diff --git a/apps/web/src/speed/components/speed-tab.tsx b/apps/web/src/speed/components/speed-tab.tsx
+index 2f9231d..cedeac1 100644
+--- a/apps/web/src/speed/components/speed-tab.tsx
++++ b/apps/web/src/speed/components/speed-tab.tsx
+@@ -1,156 +1,156 @@
+-import { useRef } from "react";
+-import { useEditor } from "@/editor/use-editor";
+-import { NumberField } from "@/components/ui/number-field";
+-import { Switch } from "@/components/ui/switch";
+-import { HugeiconsIcon } from "@hugeicons/react";
+-import { DashboardSpeed02Icon } from "@hugeicons/core-free-icons";
+-import { buildConstantRetime } from "@/retime";
+-import {
+-	DEFAULT_RETIME_RATE,
+-	MIN_RETIME_RATE,
+-	MAX_RETIME_RATE,
+-	clampRetimeRate,
+-	canMaintainPitch,
+-} from "@/retime/rate";
+-import type { AudioElement, VideoElement } from "@/timeline";
+-import {
+-	Section,
+-	SectionContent,
+-	SectionField,
+-	SectionFields,
+-	SectionHeader,
+-	SectionTitle,
+-} from "@/components/section";
+-import { usePropertyDraft } from "@/components/editor/panels/properties/hooks/use-property-draft";
+-import {
+-	formatNumberForDisplay,
+-	getFractionDigitsForStep,
+-	snapToStep,
+-} from "@/utils/math";
+-
+-const SPEED_STEP = 0.01;
+-const SPEED_FRACTION_DIGITS = getFractionDigitsForStep({ step: SPEED_STEP });
+-
+-function rateToDisplay({ rate }: { rate: number }): string {
+-	return formatNumberForDisplay({
+-		value: rate,
+-		fractionDigits: SPEED_FRACTION_DIGITS,
+-	});
+-}
+-
+-function parseSpeedInput({ input }: { input: string }): number | null {
+-	const parsed = parseFloat(input);
+-	if (Number.isNaN(parsed)) return null;
+-	return clampRetimeRate({
+-		rate: snapToStep({ value: parsed, step: SPEED_STEP }),
+-	});
+-}
+-
+-function buildRetime({
+-	rate,
+-	maintainPitch,
+-}: {
+-	rate: number;
+-	maintainPitch: boolean;
+-}) {
+-	if (rate === DEFAULT_RETIME_RATE && !maintainPitch) return undefined;
+-	return buildConstantRetime({ rate, maintainPitch });
+-}
+-
+-export function SpeedTab({
+-	element,
+-	trackId,
+-}: {
+-	element: AudioElement | VideoElement;
+-	trackId: string;
+-}) {
+-	const editor = useEditor();
+-	const rate = clampRetimeRate({
+-		rate: element.retime?.rate ?? DEFAULT_RETIME_RATE,
+-	});
+-	const isPitchPreserveAvailable = canMaintainPitch({ rate });
+-	const maintainPitch = element.retime?.maintainPitch ?? false;
+-	const pendingRateRef = useRef(rate);
+-
+-	const commitRetime = ({
+-		rate: nextRate,
+-		maintainPitch: nextMaintainPitch,
+-	}: {
+-		rate: number;
+-		maintainPitch: boolean;
+-	}) => {
+-		editor.timeline.updateElementRetime({
+-			trackId,
+-			elementId: element.id,
+-			retime: buildRetime({ rate: nextRate, maintainPitch: nextMaintainPitch }),
+-		});
+-	};
+-
+-	const speedDraft = usePropertyDraft({
+-		displayValue: rateToDisplay({ rate }),
+-		parse: (input) => parseSpeedInput({ input }),
+-		onPreview: (nextRate) => {
+-			pendingRateRef.current = nextRate;
+-			editor.timeline.previewElements({
+-				updates: [
+-					{
+-						trackId,
+-						elementId: element.id,
+-						updates: {
+-							retime: buildRetime({ rate: nextRate, maintainPitch }),
+-						},
+-					},
+-				],
+-			});
+-		},
+-		onCommit: () => {
+-			commitRetime({ rate: pendingRateRef.current, maintainPitch });
+-		},
+-	});
+-
+-	return (
+-		<Section collapsible sectionKey={`${element.id}:speed`}>
+-			<SectionHeader>
+-				<SectionTitle>Speed</SectionTitle>
+-			</SectionHeader>
+-			<SectionContent>
+-				<SectionFields>
+-					<SectionField label="Speed">
+-						<NumberField
+-							icon={<HugeiconsIcon icon={DashboardSpeed02Icon} />}
+-							value={speedDraft.displayValue}
+-							suffix="x"
+-							scrubRanges={[
+-								{ from: 0.01, to: 1, pixelsPerUnit: 160 },
+-								{ from: 1, to: 5, pixelsPerUnit: 48 },
+-							]}
+-							scrubClamp={{ min: MIN_RETIME_RATE, max: MAX_RETIME_RATE }}
+-							onFocus={() => {
+-								pendingRateRef.current = rate;
+-								speedDraft.onFocus();
+-							}}
+-							onChange={speedDraft.onChange}
+-							onBlur={speedDraft.onBlur}
+-							onScrub={speedDraft.scrubTo}
+-							onScrubEnd={speedDraft.commitScrub}
+-							onReset={() =>
+-								commitRetime({ rate: DEFAULT_RETIME_RATE, maintainPitch })
+-							}
+-							isDefault={rate === DEFAULT_RETIME_RATE}
+-						/>
+-					</SectionField>
+-					<div className="flex items-center justify-between">
+-						<span className="text-sm">Change pitch</span>
+-						<Switch
+-							checked={!maintainPitch}
+-							disabled={!isPitchPreserveAvailable}
+-							onCheckedChange={(checked) =>
+-								commitRetime({ rate, maintainPitch: !checked })
+-							}
+-						/>
+-					</div>
+-				</SectionFields>
+-			</SectionContent>
+-		</Section>
+-	);
+-}
++import { useRef } from "react";
++import { useEditor } from "@/editor/use-editor";
++import { NumberField } from "@/components/ui/number-field";
++import { Switch } from "@/components/ui/switch";
++import { HugeiconsIcon } from "@hugeicons/react";
++import { DashboardSpeed02Icon } from "@hugeicons/core-free-icons";
++import { buildConstantRetime } from "@/retime";
++import {
++	DEFAULT_RETIME_RATE,
++	MIN_RETIME_RATE,
++	MAX_RETIME_RATE,
++	clampRetimeRate,
++	canMaintainPitch,
++} from "@/retime/rate";
++import type { AudioElement, VideoElement } from "@/timeline";
++import {
++	Section,
++	SectionContent,
++	SectionField,
++	SectionFields,
++	SectionHeader,
++	SectionTitle,
++} from "@/components/section";
++import { usePropertyDraft } from "@/components/editor/panels/properties/hooks/use-property-draft";
++import {
++	formatNumberForDisplay,
++	getFractionDigitsForStep,
++	snapToStep,
++} from "@/utils/math";
++
++const SPEED_STEP = 0.01;
++const SPEED_FRACTION_DIGITS = getFractionDigitsForStep({ step: SPEED_STEP });
++
++function rateToDisplay({ rate }: { rate: number }): string {
++	return formatNumberForDisplay({
++		value: rate,
++		fractionDigits: SPEED_FRACTION_DIGITS,
++	});
++}
++
++function parseSpeedInput({ input }: { input: string }): number | null {
++	const parsed = parseFloat(input);
++	if (Number.isNaN(parsed)) return null;
++	return clampRetimeRate({
++		rate: snapToStep({ value: parsed, step: SPEED_STEP }),
++	});
++}
++
++function buildRetime({
++	rate,
++	maintainPitch,
++}: {
++	rate: number;
++	maintainPitch: boolean;
++}) {
++	if (rate === DEFAULT_RETIME_RATE && !maintainPitch) return undefined;
++	return buildConstantRetime({ rate, maintainPitch });
++}
++
++export function SpeedTab({
++	element,
++	trackId,
++}: {
++	element: AudioElement | VideoElement;
++	trackId: string;
++}) {
++	const editor = useEditor();
++	const rate = clampRetimeRate({
++		rate: element.retime?.rate ?? DEFAULT_RETIME_RATE,
++	});
++	const isPitchPreserveAvailable = canMaintainPitch({ rate });
++	const maintainPitch = element.retime?.maintainPitch ?? false;
++	const pendingRateRef = useRef(rate);
++
++	const commitRetime = ({
++		rate: nextRate,
++		maintainPitch: nextMaintainPitch,
++	}: {
++		rate: number;
++		maintainPitch: boolean;
++	}) => {
++		editor.timeline.updateElementRetime({
++			trackId,
++			elementId: element.id,
++			retime: buildRetime({ rate: nextRate, maintainPitch: nextMaintainPitch }),
++		});
++	};
++
++	const speedDraft = usePropertyDraft({
++		displayValue: rateToDisplay({ rate }),
++		parse: (input) => parseSpeedInput({ input }),
++		onPreview: (nextRate) => {
++			pendingRateRef.current = nextRate;
++			editor.timeline.previewElements({
++				updates: [
++					{
++						trackId,
++						elementId: element.id,
++						updates: {
++							retime: buildRetime({ rate: nextRate, maintainPitch }),
++						},
++					},
++				],
++			});
++		},
++		onCommit: () => {
++			commitRetime({ rate: pendingRateRef.current, maintainPitch });
++		},
++	});
++
++	return (
++		<Section collapsible sectionKey={`${element.id}:speed`}>
++			<SectionHeader>
++				<SectionTitle>Speed</SectionTitle>
++			</SectionHeader>
++			<SectionContent>
++				<SectionFields>
++					<SectionField label="Velocidad">
++						<NumberField
++							icon={<HugeiconsIcon icon={DashboardSpeed02Icon} />}
++							value={speedDraft.displayValue}
++							suffix="x"
++							scrubRanges={[
++								{ from: 0.01, to: 1, pixelsPerUnit: 160 },
++								{ from: 1, to: 5, pixelsPerUnit: 48 },
++							]}
++							scrubClamp={{ min: MIN_RETIME_RATE, max: MAX_RETIME_RATE }}
++							onFocus={() => {
++								pendingRateRef.current = rate;
++								speedDraft.onFocus();
++							}}
++							onChange={speedDraft.onChange}
++							onBlur={speedDraft.onBlur}
++							onScrub={speedDraft.scrubTo}
++							onScrubEnd={speedDraft.commitScrub}
++							onReset={() =>
++								commitRetime({ rate: DEFAULT_RETIME_RATE, maintainPitch })
++							}
++							isDefault={rate === DEFAULT_RETIME_RATE}
++						/>
++					</SectionField>
++					<div className="flex items-center justify-between">
++						<span className="text-sm">Change pitch</span>
++						<Switch
++							checked={!maintainPitch}
++							disabled={!isPitchPreserveAvailable}
++							onCheckedChange={(checked) =>
++								commitRetime({ rate, maintainPitch: !checked })
++							}
++						/>
++					</div>
++				</SectionFields>
++			</SectionContent>
++		</Section>
++	);
++}
 diff --git a/apps/web/src/stickers/categories.ts b/apps/web/src/stickers/categories.ts
 index e8a8b71..1a8c222 100644
 --- a/apps/web/src/stickers/categories.ts
@@ -12270,7 +14342,7 @@ index e8a8b71..1a8c222 100644
 +	shapes: "Formas y símbolos",
  };
 diff --git a/apps/web/src/stickers/components/assets-view.tsx b/apps/web/src/stickers/components/assets-view.tsx
-index aab84c1..a34e154 100644
+index aab84c1..31d1deb 100644
 --- a/apps/web/src/stickers/components/assets-view.tsx
 +++ b/apps/web/src/stickers/components/assets-view.tsx
 @@ -55,7 +55,7 @@ export function StickersView() {
@@ -12282,6 +14354,15 @@ index aab84c1..a34e154 100644
  					value={searchQuery}
  					onChange={(e) => {
  						setSearchQuery({ query: e.target.value });
+@@ -79,7 +79,7 @@ export function StickersView() {
+ 				variant="underline"
+ 				className="mt-2 flex min-h-0 flex-1 flex-col"
+ 			>
+-				<TabsList aria-label="Sticker categories">
++				<TabsList aria-label="Categorías de stickers">
+ 					{Object.entries(STICKER_CATEGORIES).map(([key, label]) => (
+ 						<TabsTrigger key={key} value={key}>
+ 							{label}
 diff --git a/apps/web/src/stickers/providers/index.ts b/apps/web/src/stickers/providers/index.ts
 index 56b3f6c..b0ea6ef 100644
 --- a/apps/web/src/stickers/providers/index.ts
@@ -12694,8 +14775,120 @@ index 6917378..061b0af 100644
  }
  
  function cloneVolumeAnimations({
+diff --git a/apps/web/src/timeline/bookmarks/components/bookmarks.tsx b/apps/web/src/timeline/bookmarks/components/bookmarks.tsx
+index 43ba4ff..9499971 100644
+--- a/apps/web/src/timeline/bookmarks/components/bookmarks.tsx
++++ b/apps/web/src/timeline/bookmarks/components/bookmarks.tsx
+@@ -92,7 +92,7 @@ export function TimelineBookmarksRow({
+ 					height: TIMELINE_BOOKMARK_ROW_HEIGHT_PX,
+ 					width: `${dynamicTimelineWidth}px`,
+ 				}}
+-				aria-label="Timeline ruler"
++				aria-label="Regla de tiempo"
+ 				type="button"
+ 				onWheel={handleWheel}
+ 				onClick={(event) => {
+@@ -351,7 +351,7 @@ function BookmarkPopoverContent({
+ 			<div className="flex flex-col gap-2">
+ 				<Label className="text-xs">Note</Label>
+ 				<Input
+-					placeholder="Add a note..."
++					placeholder="Agregar nota..."
+ 					value={bookmark.note ?? ""}
+ 					onChange={(event) => handleUpdate({ note: event.target.value })}
+ 					className="h-8 text-sm"
+@@ -378,7 +378,7 @@ function BookmarkPopoverContent({
+ 								type="button"
+ 								variant="text"
+ 								size="text"
+-								aria-label="Reset to default color"
++								aria-label="Restablecer color"
+ 								className="absolute top-1/2 right-1 -translate-y-1/2 mr-1"
+ 								onClick={() =>
+ 									editor.scenes.updateBookmark({
+@@ -432,7 +432,7 @@ function BookmarkPopoverContent({
+ 						handleRemove();
+ 					}
+ 				}}
+-				aria-label="delete bookmark"
++				aria-label="Borrar marcador"
+ 			>
+ 				<HugeiconsIcon icon={Delete02Icon} className="!size-3.5" />
+ 				Delete
+diff --git a/apps/web/src/timeline/bookmarks/preview-overlay-source.tsx b/apps/web/src/timeline/bookmarks/preview-overlay-source.tsx
+index 2c254c8..9ff4933 100644
+--- a/apps/web/src/timeline/bookmarks/preview-overlay-source.tsx
++++ b/apps/web/src/timeline/bookmarks/preview-overlay-source.tsx
+@@ -9,7 +9,7 @@ import type { MediaTime } from "@/wasm";
+ 
+ export const bookmarkNotesPreviewOverlay: PreviewOverlayDefinition = {
+ 	id: "bookmark-notes",
+-	label: "Show bookmark notes",
++	label: "Mostrar notas",
+ 	defaultVisible: true,
+ };
+ 
+diff --git a/apps/web/src/timeline/components/audio-volume-line.tsx b/apps/web/src/timeline/components/audio-volume-line.tsx
+index 659bc5d..46cdc7b 100644
+--- a/apps/web/src/timeline/components/audio-volume-line.tsx
++++ b/apps/web/src/timeline/components/audio-volume-line.tsx
+@@ -250,7 +250,7 @@ export function AudioVolumeLine({
+ 					onPointerUp={handlePointerUp}
+ 					onPointerCancel={handlePointerCancel}
+ 					onLostPointerCapture={handleLostPointerCapture}
+-					title="Drag to adjust clip volume"
++					title="Arrastrar para ajustar volumen"
+ 				/>
+ 				{isDragging &&
+ 					tooltipClientPos &&
+diff --git a/apps/web/src/timeline/components/graph-editor/easing-presets.ts b/apps/web/src/timeline/components/graph-editor/easing-presets.ts
+index 78a605d..ff18698 100644
+--- a/apps/web/src/timeline/components/graph-editor/easing-presets.ts
++++ b/apps/web/src/timeline/components/graph-editor/easing-presets.ts
+@@ -10,10 +10,10 @@ export interface EasingPreset {
+ }
+ 
+ export const BUILTIN_PRESETS: EasingPreset[] = [
+-	{ id: "smooth", label: "Smooth", value: [0.25, 0.1, 0.25, 1] },
+-	{ id: "ease-out", label: "Ease out", value: [0, 0, 0.2, 1] },
+-	{ id: "ease-in", label: "Ease in", value: [0.8, 0, 1, 1] },
+-	{ id: "ease-in-out", label: "In out", value: [0.4, 0, 0.2, 1] },
++	{ id: "smooth", label: "Suave", value: [0.25, 0.1, 0.25, 1] },
++	{ id: "ease-out", label: "Salida suave", value: [0, 0, 0.2, 1] },
++	{ id: "ease-in", label: "Entrada suave", value: [0.8, 0, 1, 1] },
++	{ id: "ease-in-out", label: "Entrada y salida", value: [0.4, 0, 0.2, 1] },
+ 	{ id: "pop", label: "Pop", value: [0.175, 0.885, 0.32, 1.275] },
+-	{ id: "linear", label: "Linear", value: [0, 0, 1, 1] },
++	{ id: "linear", label: "Lineal", value: [0, 0, 1, 1] },
+ ];
+diff --git a/apps/web/src/timeline/components/graph-editor/session.ts b/apps/web/src/timeline/components/graph-editor/session.ts
+index c5d1c13..f0015b4 100644
+--- a/apps/web/src/timeline/components/graph-editor/session.ts
++++ b/apps/web/src/timeline/components/graph-editor/session.ts
+@@ -336,7 +336,7 @@ function resolvePropertySelection({
+ 			? [
+ 					{
+ 						key: "value",
+-						label: "Curve",
++						label: "Curva",
+ 						context: contexts[0].context,
+ 						allContexts: contexts.map(({ context }) => context),
+ 					},
+diff --git a/apps/web/src/timeline/components/index.tsx b/apps/web/src/timeline/components/index.tsx
+index 8edbb6f..f5ffdfd 100644
+--- a/apps/web/src/timeline/components/index.tsx
++++ b/apps/web/src/timeline/components/index.tsx
+@@ -434,7 +434,7 @@ export function Timeline() {
+ 				"panel bg-background relative flex h-full flex-col overflow-hidden rounded-sm border"
+ 			}
+ 			{...dragProps}
+-			aria-label="Timeline"
++			aria-label="Línea de tiempo"
+ 		>
+ 			<TimelineToolbar
+ 				zoomLevel={zoomLevel}
 diff --git a/apps/web/src/timeline/components/timeline-element.tsx b/apps/web/src/timeline/components/timeline-element.tsx
-index 1b549a1..60b16d5 100644
+index 1b549a1..4f316bf 100644
 --- a/apps/web/src/timeline/components/timeline-element.tsx
 +++ b/apps/web/src/timeline/components/timeline-element.tsx
 @@ -343,7 +343,7 @@ export function TimelineElement({
@@ -12707,8 +14900,70 @@ index 1b549a1..60b16d5 100644
  	const isElementSourceAudioSeparated =
  		element.type === "video" && isSourceAudioSeparated({ element });
  	const hasKeyframes = elementKeyframes.length > 0;
+@@ -722,7 +722,7 @@ function KeyframeIndicators({
+ 						indicatorTime: indicator.time,
+ 					})
+ 				}
+-				aria-label="Select keyframe"
++				aria-label="Seleccionar fotograma clave"
+ 			>
+ 				<HugeiconsIcon
+ 					icon={KeyframeIcon}
+@@ -875,7 +875,7 @@ function ExpandedKeyframeLanes({
+ 											indicatorTime: kf.time,
+ 										});
+ 									}}
+-									aria-label="Select keyframe"
++									aria-label="Seleccionar fotograma clave"
+ 								>
+ 									<HugeiconsIcon
+ 										icon={KeyframeIcon}
+@@ -1214,7 +1214,7 @@ function MuteMenuItem({
+ 
+ 	return (
+ 		<ActionMenuItem action="toggle-elements-muted-selected" icon={getIcon()}>
+-			{isMuted ? "Unmute" : "Mute"}
++			{isMuted ? "Activar sonido" : "Silenciar"}
+ 		</ActionMenuItem>
+ 	);
+ }
+diff --git a/apps/web/src/timeline/components/timeline-playhead.tsx b/apps/web/src/timeline/components/timeline-playhead.tsx
+index 6d77789..a44e6fe 100644
+--- a/apps/web/src/timeline/components/timeline-playhead.tsx
++++ b/apps/web/src/timeline/components/timeline-playhead.tsx
+@@ -107,7 +107,7 @@ export function TimelinePlayhead({
+ 		<div
+ 			ref={playheadRef}
+ 			role="slider"
+-			aria-label="Timeline playhead"
++			aria-label="Cabeza lectora"
+ 			aria-valuemin={0}
+ 			aria-valuemax={duration}
+ 			aria-valuenow={currentTime}
+@@ -126,7 +126,7 @@ export function TimelinePlayhead({
+ 
+ 			<button
+ 				type="button"
+-				aria-label="Drag playhead"
++				aria-label="Arrastrar cabeza lectora"
+ 				className={`pointer-events-auto absolute top-1 left-1/2 size-3 -translate-x-1/2 transform cursor-col-resize rounded-full border-2 shadow-xs ${isSnappingToPlayhead ? "bg-primary border-primary" : "bg-primary border-primary/50"}`}
+ 				onMouseDown={handlePlayheadMouseDown}
+ 			/>
+diff --git a/apps/web/src/timeline/components/timeline-ruler.tsx b/apps/web/src/timeline/components/timeline-ruler.tsx
+index ccacdae..61988fa 100644
+--- a/apps/web/src/timeline/components/timeline-ruler.tsx
++++ b/apps/web/src/timeline/components/timeline-ruler.tsx
+@@ -101,7 +101,7 @@ export function TimelineRuler({
+ 		<div
+ 			role="slider"
+ 			tabIndex={0}
+-			aria-label="Timeline ruler"
++			aria-label="Regla de tiempo"
+ 			aria-valuemin={0}
+ 			aria-valuemax={effectiveDurationSeconds}
+ 			aria-valuenow={0}
 diff --git a/apps/web/src/timeline/components/timeline-toolbar.tsx b/apps/web/src/timeline/components/timeline-toolbar.tsx
-index 22acd44..26eb9a2 100644
+index 22acd44..989d44e 100644
 --- a/apps/web/src/timeline/components/timeline-toolbar.tsx
 +++ b/apps/web/src/timeline/components/timeline-toolbar.tsx
 @@ -121,7 +121,7 @@ function ToolbarLeftSection() {
@@ -12720,6 +14975,289 @@ index 22acd44..26eb9a2 100644
  	const isSelectedSourceAudioSeparated =
  		selectedElement?.element.type === "video" &&
  		isSourceAudioSeparated({
+@@ -144,19 +144,19 @@ function ToolbarLeftSection() {
+ 			<TooltipProvider delayDuration={500}>
+ 				<ToolbarButton
+ 					icon={<HugeiconsIcon icon={ScissorIcon} />}
+-					tooltip="Split element"
++					tooltip="Dividir elemento"
+ 					onClick={({ event }) => handleAction({ action: "split", event })}
+ 				/>
+ 
+ 				<ToolbarButton
+ 					icon={<HugeiconsIcon icon={AlignLeftIcon} />}
+-					tooltip="Split left"
++					tooltip="Dividir a la izquierda"
+ 					onClick={({ event }) => handleAction({ action: "split-left", event })}
+ 				/>
+ 
+ 				<ToolbarButton
+ 					icon={<HugeiconsIcon icon={AlignRightIcon} />}
+-					tooltip="Split right"
++					tooltip="Dividir a la derecha"
+ 					onClick={({ event }) =>
+ 						handleAction({ action: "split-right", event })
+ 					}
+@@ -177,7 +177,7 @@ function ToolbarLeftSection() {
+ 
+ 				<ToolbarButton
+ 					icon={<HugeiconsIcon icon={Copy01Icon} />}
+-					tooltip="Duplicate element"
++					tooltip="Duplicar elemento"
+ 					onClick={({ event }) =>
+ 						handleAction({ action: "duplicate-selected", event })
+ 					}
+@@ -192,7 +192,7 @@ function ToolbarLeftSection() {
+ 
+ 				<ToolbarButton
+ 					icon={<HugeiconsIcon icon={Delete02Icon} />}
+-					tooltip="Delete element"
++					tooltip="Borrar elemento"
+ 					onClick={({ event }) =>
+ 						handleAction({ action: "delete-selected", event })
+ 					}
+@@ -204,7 +204,7 @@ function ToolbarLeftSection() {
+ 					<ToolbarButton
+ 						icon={<HugeiconsIcon icon={Bookmark02Icon} />}
+ 						isActive={isCurrentlyBookmarked}
+-						tooltip={isCurrentlyBookmarked ? "Remove bookmark" : "Add bookmark"}
++						tooltip={isCurrentlyBookmarked ? "Quitar marcador" : "Agregar marcador"}
+ 						onClick={({ event }) =>
+ 							handleAction({ action: "toggle-bookmark", event })
+ 						}
+diff --git a/apps/web/src/timeline/scenes.ts b/apps/web/src/timeline/scenes.ts
+index 8aa1b6b..64057bf 100644
+--- a/apps/web/src/timeline/scenes.ts
++++ b/apps/web/src/timeline/scenes.ts
+@@ -1,114 +1,114 @@
+-import type { TScene } from "@/timeline";
+-import { generateUUID } from "@/utils/id";
+-import { calculateTotalDuration } from "@/timeline";
+-import { MAIN_TRACK_NAME } from "@/timeline/placement/main-track";
+-import { type MediaTime, ZERO_MEDIA_TIME } from "@/wasm";
+-
+-export function getMainScene({ scenes }: { scenes: TScene[] }): TScene | null {
+-	return scenes.find((scene) => scene.isMain) || null;
+-}
+-
+-export function ensureMainScene({ scenes }: { scenes: TScene[] }): TScene[] {
+-	const hasMain = scenes.some((scene) => scene.isMain);
+-	if (!hasMain) {
+-		const mainScene = buildDefaultScene({ name: "Main scene", isMain: true });
+-		return [mainScene, ...scenes];
+-	}
+-	return scenes;
+-}
+-
+-export function buildDefaultScene({
+-	name,
+-	isMain,
+-}: {
+-	name: string;
+-	isMain: boolean;
+-}): TScene {
+-	return {
+-		id: generateUUID(),
+-		name,
+-		isMain,
+-		tracks: {
+-			overlay: [],
+-			main: {
+-				id: generateUUID(),
+-				name: MAIN_TRACK_NAME,
+-				type: "video",
+-				elements: [],
+-				muted: false,
+-				hidden: false,
+-			},
+-			audio: [],
+-		},
+-		bookmarks: [],
+-		createdAt: new Date(),
+-		updatedAt: new Date(),
+-	};
+-}
+-
+-export function canDeleteScene({ scene }: { scene: TScene }): {
+-	canDelete: boolean;
+-	reason?: string;
+-} {
+-	if (scene.isMain) {
+-		return { canDelete: false, reason: "Cannot delete main scene" };
+-	}
+-	return { canDelete: true };
+-}
+-
+-export function getFallbackSceneAfterDelete({
+-	scenes,
+-	deletedSceneId,
+-	currentSceneId,
+-}: {
+-	scenes: TScene[];
+-	deletedSceneId: string;
+-	currentSceneId: string | null;
+-}): TScene | null {
+-	if (currentSceneId !== deletedSceneId) {
+-		return scenes.find((s) => s.id === currentSceneId) || null;
+-	}
+-	return getMainScene({ scenes });
+-}
+-
+-export function findCurrentScene({
+-	scenes,
+-	currentSceneId,
+-}: {
+-	scenes: TScene[];
+-	currentSceneId: string;
+-}): TScene | null {
+-	return (
+-		scenes.find((s) => s.id === currentSceneId) ||
+-		getMainScene({ scenes }) ||
+-		scenes[0] ||
+-		null
+-	);
+-}
+-
+-export function getProjectDurationFromScenes({
+-	scenes,
+-}: {
+-	scenes: TScene[];
+-}): MediaTime {
+-	const mainScene = getMainScene({ scenes }) ?? scenes[0] ?? null;
+-	if (!mainScene?.tracks) {
+-		return ZERO_MEDIA_TIME;
+-	}
+-
+-	return calculateTotalDuration({ tracks: mainScene.tracks });
+-}
+-
+-export function updateSceneInArray({
+-	scenes,
+-	sceneId,
+-	updates,
+-}: {
+-	scenes: TScene[];
+-	sceneId: string;
+-	updates: Partial<TScene>;
+-}): TScene[] {
+-	return scenes.map((scene) =>
+-		scene.id === sceneId ? { ...scene, ...updates } : scene,
+-	);
+-}
++import type { TScene } from "@/timeline";
++import { generateUUID } from "@/utils/id";
++import { calculateTotalDuration } from "@/timeline";
++import { MAIN_TRACK_NAME } from "@/timeline/placement/main-track";
++import { type MediaTime, ZERO_MEDIA_TIME } from "@/wasm";
++
++export function getMainScene({ scenes }: { scenes: TScene[] }): TScene | null {
++	return scenes.find((scene) => scene.isMain) || null;
++}
++
++export function ensureMainScene({ scenes }: { scenes: TScene[] }): TScene[] {
++	const hasMain = scenes.some((scene) => scene.isMain);
++	if (!hasMain) {
++		const mainScene = buildDefaultScene({ name: "Escena principal", isMain: true });
++		return [mainScene, ...scenes];
++	}
++	return scenes;
++}
++
++export function buildDefaultScene({
++	name,
++	isMain,
++}: {
++	name: string;
++	isMain: boolean;
++}): TScene {
++	return {
++		id: generateUUID(),
++		name,
++		isMain,
++		tracks: {
++			overlay: [],
++			main: {
++				id: generateUUID(),
++				name: MAIN_TRACK_NAME,
++				type: "video",
++				elements: [],
++				muted: false,
++				hidden: false,
++			},
++			audio: [],
++		},
++		bookmarks: [],
++		createdAt: new Date(),
++		updatedAt: new Date(),
++	};
++}
++
++export function canDeleteScene({ scene }: { scene: TScene }): {
++	canDelete: boolean;
++	reason?: string;
++} {
++	if (scene.isMain) {
++		return { canDelete: false, reason: "Cannot delete main scene" };
++	}
++	return { canDelete: true };
++}
++
++export function getFallbackSceneAfterDelete({
++	scenes,
++	deletedSceneId,
++	currentSceneId,
++}: {
++	scenes: TScene[];
++	deletedSceneId: string;
++	currentSceneId: string | null;
++}): TScene | null {
++	if (currentSceneId !== deletedSceneId) {
++		return scenes.find((s) => s.id === currentSceneId) || null;
++	}
++	return getMainScene({ scenes });
++}
++
++export function findCurrentScene({
++	scenes,
++	currentSceneId,
++}: {
++	scenes: TScene[];
++	currentSceneId: string;
++}): TScene | null {
++	return (
++		scenes.find((s) => s.id === currentSceneId) ||
++		getMainScene({ scenes }) ||
++		scenes[0] ||
++		null
++	);
++}
++
++export function getProjectDurationFromScenes({
++	scenes,
++}: {
++	scenes: TScene[];
++}): MediaTime {
++	const mainScene = getMainScene({ scenes }) ?? scenes[0] ?? null;
++	if (!mainScene?.tracks) {
++		return ZERO_MEDIA_TIME;
++	}
++
++	return calculateTotalDuration({ tracks: mainScene.tracks });
++}
++
++export function updateSceneInArray({
++	scenes,
++	sceneId,
++	updates,
++}: {
++	scenes: TScene[];
++	sceneId: string;
++	updates: Partial<TScene>;
++}): TScene[] {
++	return scenes.map((scene) =>
++		scene.id === sceneId ? { ...scene, ...updates } : scene,
++	);
++}
 diff --git a/apps/web/src/transcription/languages.ts b/apps/web/src/transcription/languages.ts
 index e567814..ec4f359 100644
 --- a/apps/web/src/transcription/languages.ts
