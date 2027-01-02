@@ -1,4 +1,4 @@
-/* DuoFrame Studio EXE 0.10.24: app empaquetada local (offline). Solo el celular usa duoframeapp.com para QR/WebRTC. Auto-update electron-updater GitHub Releases. */
+/* DuoFrame Studio EXE 0.10.25: app empaquetada local (offline). Solo el celular usa duoframeapp.com para QR/WebRTC. Auto-update electron-updater GitHub Releases. */
 const { app, BrowserWindow, shell, session, dialog, Menu, ipcMain, safeStorage } = require("electron");
 const path = require("path");
 const fs = require("fs");
@@ -70,7 +70,7 @@ function setupAutoUpdate(win) {
   if (!app.isPackaged) return;
   try {
     const { autoUpdater } = require("electron-updater");
-    // 0.10.24: freno anti-ciclo. La app se abria y se cerraba sola porque
+    // 0.10.25: freno anti-ciclo. La app se abria y se cerraba sola porque
     // quitAndInstall podia repetirse en cada arranque. Ahora: solo se
     // instala una version MAYOR que la actual, una sola vez por arranque,
     // y si ya se intento esa version y seguimos en la vieja, no se
@@ -123,7 +123,7 @@ function setupAutoUpdate(win) {
 }
 
 
-/* 0.10.24 IA Pro sin pantalla de llave: no hay forma de agregar una
+/* 0.10.25 IA Pro sin pantalla de llave: no hay forma de agregar una
    desde el programa. Las llamadas salen desde aqui con la llave ya
    guardada cifrada en la PC del dueno; para clientes vivira en el
    servidor. Sin voz IA de pago: solo texto e imagen. */
@@ -135,7 +135,7 @@ function aiReadKey() {
     return safeStorage.decryptString(buf);
   } catch (e) { return ""; }
 }
-/* 0.10.24: gpt-image-1 fue retirado por OpenAI (23-oct-2026) y
+/* 0.10.25: gpt-image-1 fue retirado por OpenAI (23-oct-2026) y
    gpt-image-1.5 / gpt-image-1-mini el 1-dic-2026: pedirlos da
    "The model ... does not exist". Modelo vigente de detalle para
    editar la foto: gpt-image-2.6-sunburst. Respaldos en orden, solo
@@ -259,7 +259,7 @@ function setupAiBridge() {
 }
 
 
-/* 0.10.24 Editor nuevo (fork OpenCut MIT) dentro del EXE: va como
+/* 0.10.25 Editor nuevo (fork OpenCut MIT) dentro del EXE: va como
    extraResources en resources/editor, fuera del asar. Al tocar Editor
    se levanta su servidor local solo en 127.0.0.1 (nada sale a internet)
    y se abre en su ventana. Primero exportar el crudo en Grabar. */
