@@ -1014,6 +1014,41 @@ index aeec2fd..791e2ee 100644
 +	const modifier = parts.slice(0, -1).join("+");
 +	return MODIFIERS.has(modifier) && isKey(key);
 +}
+diff --git a/apps/web/src/actions/use-editor-actions.ts b/apps/web/src/actions/use-editor-actions.ts
+index e5d3a23..000e5b3 100644
+--- a/apps/web/src/actions/use-editor-actions.ts
++++ b/apps/web/src/actions/use-editor-actions.ts
+@@ -20,6 +20,7 @@ import { getElementsAtTime, hasMediaId } from "@/timeline";
+ import { cancelInteraction } from "@/editor/cancel-interaction";
+ import { invokeAction } from "@/actions";
+ import { canToggleSourceAudio } from "@/timeline/audio-separation";
++import { usePropertiesStore } from "@/components/editor/panels/properties/stores/properties-store";
+ import {
+ 	activateScope,
+ 	clearActiveScope,
+@@ -364,10 +365,22 @@ export function useEditorActions() {
+ 				return;
+ 			}
+ 
++			const wasVideo = selectedElement.element.type === "video";
+ 			editor.timeline.toggleSourceAudioSeparation({
+ 				trackId: selectedElement.track.id,
+ 				elementId: selectedElement.element.id,
+ 			});
++			if (wasVideo) {
++				const scene = editor.scenes.getActiveScene();
++				for (const track of scene.tracks.audio) {
++					const separated = [...track.elements].reverse().find((el) => el.type === "audio" && el.name.startsWith("Audio separado"));
++					if (separated) {
++						setElementSelection({ elements: [{ trackId: track.id, elementId: separated.id }] });
++						usePropertiesStore.getState().setActiveTab({ elementType: "audio", tabId: "audio" });
++						break;
++					}
++				}
++			}
+ 		},
+ 		undefined,
+ 	);
 diff --git a/apps/web/src/app/api/auth/[...all]/route.ts b/apps/web/src/app/api/auth/[...all]/route.ts
 deleted file mode 100644
 index edf0d0c..0000000
@@ -6396,7 +6431,7 @@ index 5edbeab..28266e7 100644
  									onClick={selectCustomCanvasSize}
 diff --git a/apps/web/src/components/editor/panels/properties/components/duo-tools.tsx b/apps/web/src/components/editor/panels/properties/components/duo-tools.tsx
 new file mode 100644
-index 0000000..8071883
+index 0000000..dcaf00a
 --- /dev/null
 +++ b/apps/web/src/components/editor/panels/properties/components/duo-tools.tsx
 @@ -0,0 +1,256 @@
@@ -6452,12 +6487,12 @@ index 0000000..8071883
 +
 +	return (
 +		<div className="px-4 pb-4">
-+			<p className="text-muted-foreground mb-2 text-xs">
++			<p className="text-muted-foreground mb-2 text-sm">
 +				Encuadre solo para {format}. El otro formato no se mueve.
 +			</p>
-+			<div className="flex flex-wrap gap-1.5">
++			<div className="grid grid-cols-2 gap-2">
 +				<Button
-+					size="sm"
++					size="default"
 +					variant="secondary"
 +					onClick={() =>
 +						apply({
@@ -6472,7 +6507,7 @@ index 0000000..8071883
 +					Completo
 +				</Button>
 +				<Button
-+					size="sm"
++					size="default"
 +					variant="secondary"
 +					onClick={() => {
 +						const scale = Math.round(fillScale() * 100) / 100;
@@ -6487,7 +6522,7 @@ index 0000000..8071883
 +					Llenar pantalla
 +				</Button>
 +				<Button
-+					size="sm"
++					size="default"
 +					variant="secondary"
 +					onClick={() =>
 +						apply({ "transform.positionX": 0, "transform.positionY": 0 })
@@ -6522,16 +6557,16 @@ index 0000000..8071883
 +	return (
 +		<div>
 +			<div className="px-4 pt-4">
-+				<p className="text-muted-foreground mb-2 text-xs">Looks rápidos</p>
-+				<div className="flex flex-wrap gap-1.5">
++				<p className="text-muted-foreground mb-2 text-sm">Looks rápidos</p>
++				<div className="grid grid-cols-2 gap-2">
 +					{COLOR_LOOKS.map((look) => (
 +						<Button
 +							key={look.name}
-+							size="sm"
++							size="default"
 +							variant="secondary"
 +							onClick={() => apply(look.params)}
 +						>
-+							{look.name}
++							<span className="mr-2 inline-block h-4 w-7 rounded" style={{background: look.name==="Noir"?"linear-gradient(90deg,#111,#eee)":look.name==="Neón Vivo"?"linear-gradient(90deg,#7c3aed,#06b6d4)":look.name==="Dorado"||look.name==="Atardecer"?"linear-gradient(90deg,#f59e0b,#ef4444)":look.name==="Piel Estudio"?"linear-gradient(90deg,#fbbf24,#f9a8d4)":"linear-gradient(90deg,#164e63,#a990ff)"}} />{look.name}
 +						</Button>
 +					))}
 +				</div>
@@ -6577,14 +6612,14 @@ index 0000000..8071883
 +	return (
 +		<div>
 +			<div className="px-4 pt-4">
-+				<p className="text-muted-foreground mb-2 text-xs">
++				<p className="text-muted-foreground mb-2 text-sm">
 +					Entrada y salida de este clip
 +				</p>
-+				<div className="flex flex-wrap gap-1.5">
++				<div className="grid grid-cols-2 gap-2">
 +					{TRANSITION_PRESETS.map((preset) => (
 +						<Button
 +							key={preset.name}
-+							size="sm"
++							size="default"
 +							variant="secondary"
 +							onClick={() => apply(preset.params)}
 +						>
@@ -6618,12 +6653,12 @@ index 0000000..8071883
 +	const apply = useApplyParams(element, trackId);
 +	return (
 +		<div className="px-4 pb-2">
-+			<p className="text-muted-foreground mb-2 text-xs">
-+				Limpieza rápida de voz
++			<p className="text-muted-foreground mb-2 text-sm">
++				Limpiar audio · quita ruido de PC y fondo
 +			</p>
-+			<div className="flex flex-wrap gap-1.5">
++			<div className="grid grid-cols-2 gap-2">
 +				<Button
-+					size="sm"
++					size="default"
 +					variant="secondary"
 +					onClick={() =>
 +						apply({
@@ -6634,10 +6669,10 @@ index 0000000..8071883
 +						})
 +					}
 +				>
-+					Solo tu voz
++					🎙 Solo tu voz · limpiar
 +				</Button>
 +				<Button
-+					size="sm"
++					size="default"
 +					variant="secondary"
 +					onClick={() =>
 +						apply({
@@ -6695,6 +6730,54 @@ index 6622590..cd78b26 100644
  			/>
  		);
  	}
+diff --git a/apps/web/src/components/editor/panels/properties/index.tsx b/apps/web/src/components/editor/panels/properties/index.tsx
+index d946027..9a7278c 100644
+--- a/apps/web/src/components/editor/panels/properties/index.tsx
++++ b/apps/web/src/components/editor/panels/properties/index.tsx
+@@ -64,13 +64,13 @@ export function PropertiesPanel() {
+ 	return (
+ 		<div className="panel bg-background flex h-full overflow-hidden rounded-sm border">
+ 			<TooltipProvider delayDuration={0}>
+-				<div className="flex shrink-0 flex-col gap-0.5 border-r p-1 scrollbar-hidden overflow-y-auto">
++				<div className="flex w-[92px] shrink-0 flex-col gap-1.5 border-r p-2 scrollbar-hidden overflow-y-auto">
+ 					{visibleTabs.map((tab) => (
+ 						<Tooltip key={tab.id}>
+ 							<TooltipTrigger asChild>
+ 								<Button
+ 									variant={tab.id === activeTab.id ? "secondary" : "ghost"}
+-									size="icon"
++									size="sm"
+ 									onClick={() =>
+ 										setActiveTab({
+ 											elementType: element.type,
+@@ -80,7 +80,7 @@ export function PropertiesPanel() {
+ 									aria-label={tab.label}
+ 									className={cn(
+ 										"shrink-0",
+-										"h-8 w-8",
++										"h-12 w-full flex-col gap-1 text-[11px] leading-none",
+ 										tab.id !== activeTab.id && "text-muted-foreground",
+ 									)}
+ 								>
+@@ -92,9 +92,15 @@ export function PropertiesPanel() {
+ 					))}
+ 				</div>
+ 			</TooltipProvider>
+-			<ScrollArea className="flex-1 scrollbar-hidden">
+-				{activeTab.content({ trackId: track.id })}
+-			</ScrollArea>
++			<div className="flex min-w-0 flex-1 flex-col">
++				<div className="border-b px-4 py-3">
++					<p className="text-sm font-semibold">Detalles · {activeTab.label}</p>
++					<p className="text-muted-foreground truncate text-xs">{element.name}</p>
++				</div>
++				<ScrollArea className="flex-1 scrollbar-hidden">
++					{activeTab.content({ trackId: track.id })}
++				</ScrollArea>
++			</div>
+ 		</div>
+ 	);
+ }
 diff --git a/apps/web/src/components/editor/panels/properties/registry.tsx b/apps/web/src/components/editor/panels/properties/registry.tsx
 index 1eda657..ec1ec4d 100644
 --- a/apps/web/src/components/editor/panels/properties/registry.tsx
@@ -10496,6 +10579,748 @@ index a87b4a8..a28dd6c 100644
  
  	const mediaEntries = await Promise.all(
  		mediaIds.map(async (mediaId) => {
+diff --git a/apps/web/src/services/transcription/service.ts b/apps/web/src/services/transcription/service.ts
+index 9fa17a8..87103a4 100644
+--- a/apps/web/src/services/transcription/service.ts
++++ b/apps/web/src/services/transcription/service.ts
+@@ -1,186 +1,193 @@
+-import type {
+-	TranscriptionLanguage,
+-	TranscriptionResult,
+-	TranscriptionProgress,
+-	TranscriptionModelId,
+-} from "@/transcription/types";
+-import {
+-	DEFAULT_TRANSCRIPTION_MODEL,
+-	TRANSCRIPTION_MODELS,
+-} from "@/transcription/models";
+-import type { WorkerMessage, WorkerResponse } from "./worker";
+-
+-type ProgressCallback = (progress: TranscriptionProgress) => void;
+-
+-class TranscriptionService {
+-	private worker: Worker | null = null;
+-	private currentModelId: TranscriptionModelId | null = null;
+-	private isInitialized = false;
+-	private isInitializing = false;
+-
+-	async transcribe({
+-		audioData,
+-		language = "auto",
+-		modelId = DEFAULT_TRANSCRIPTION_MODEL,
+-		onProgress,
+-	}: {
+-		audioData: Float32Array;
+-		language?: TranscriptionLanguage;
+-		modelId?: TranscriptionModelId;
+-		onProgress?: ProgressCallback;
+-	}): Promise<TranscriptionResult> {
+-		await this.ensureWorker({ modelId, onProgress });
+-
+-		return new Promise((resolve, reject) => {
+-			if (!this.worker) {
+-				reject(new Error("Worker not initialized"));
+-				return;
+-			}
+-
+-			const handleMessage = (event: MessageEvent<WorkerResponse>) => {
+-				const response = event.data;
+-
+-				switch (response.type) {
+-					case "transcribe-progress":
+-						onProgress?.({
+-							status: "transcribing",
+-							progress: response.progress,
+-							message: "Transcribing audio...",
+-						});
+-						break;
+-
+-					case "transcribe-complete":
+-						this.worker?.removeEventListener("message", handleMessage);
+-						resolve({
+-							text: response.text,
+-							segments: response.segments,
+-							language,
+-						});
+-						break;
+-
+-					case "transcribe-error":
+-						this.worker?.removeEventListener("message", handleMessage);
+-						reject(new Error(response.error));
+-						break;
+-
+-					case "cancelled":
+-						this.worker?.removeEventListener("message", handleMessage);
+-						reject(new Error("Transcription cancelled"));
+-						break;
+-				}
+-			};
+-
+-			this.worker.addEventListener("message", handleMessage);
+-
+-			this.worker.postMessage({
+-				type: "transcribe",
+-				audio: audioData,
+-				language,
+-			} satisfies WorkerMessage);
+-		});
+-	}
+-
+-	cancel() {
+-		this.worker?.postMessage({ type: "cancel" } satisfies WorkerMessage);
+-	}
+-
+-	private async ensureWorker({
+-		modelId,
+-		onProgress,
+-	}: {
+-		modelId: TranscriptionModelId;
+-		onProgress?: ProgressCallback;
+-	}): Promise<void> {
+-		const needsNewModel = this.currentModelId !== modelId;
+-
+-		if (this.worker && this.isInitialized && !needsNewModel) {
+-			return;
+-		}
+-
+-		if (this.isInitializing && !needsNewModel) {
+-			await this.waitForInit();
+-			return;
+-		}
+-
+-		this.terminate();
+-		this.isInitializing = true;
+-		this.isInitialized = false;
+-
+-		const model = TRANSCRIPTION_MODELS.find((m) => m.id === modelId);
+-		if (!model) {
+-			throw new Error(`Unknown model: ${modelId}`);
+-		}
+-
+-		this.worker = new Worker(new URL("./worker.ts", import.meta.url), {
+-			type: "module",
+-		});
+-
+-		return new Promise((resolve, reject) => {
+-			if (!this.worker) {
+-				reject(new Error("Failed to create worker"));
+-				return;
+-			}
+-
+-			const handleMessage = (event: MessageEvent<WorkerResponse>) => {
+-				const response = event.data;
+-
+-				switch (response.type) {
+-					case "init-progress":
+-						onProgress?.({
+-							status: "loading-model",
+-							progress: response.progress,
+-							message: `Loading ${model.name} model...`,
+-						});
+-						break;
+-
+-					case "init-complete":
+-						this.worker?.removeEventListener("message", handleMessage);
+-						this.isInitialized = true;
+-						this.isInitializing = false;
+-						this.currentModelId = modelId;
+-						resolve();
+-						break;
+-
+-					case "init-error":
+-						this.worker?.removeEventListener("message", handleMessage);
+-						this.isInitializing = false;
+-						this.terminate();
+-						reject(new Error(response.error));
+-						break;
+-				}
+-			};
+-
+-			this.worker.addEventListener("message", handleMessage);
+-
+-			this.worker.postMessage({
+-				type: "init",
+-				modelId: model.huggingFaceId,
+-			} satisfies WorkerMessage);
+-		});
+-	}
+-
+-	private waitForInit(): Promise<void> {
+-		return new Promise((resolve) => {
+-			const checkInit = () => {
+-				if (this.isInitialized) {
+-					resolve();
+-				} else if (!this.isInitializing) {
+-					resolve();
+-				} else {
+-					setTimeout(checkInit, 100);
+-				}
+-			};
+-			checkInit();
+-		});
+-	}
+-
+-	terminate() {
+-		this.worker?.terminate();
+-		this.worker = null;
+-		this.isInitialized = false;
+-		this.isInitializing = false;
+-		this.currentModelId = null;
+-	}
+-}
+-
+-export const transcriptionService = new TranscriptionService();
++import type {
++	TranscriptionLanguage,
++	TranscriptionResult,
++	TranscriptionProgress,
++	TranscriptionModelId,
++} from "@/transcription/types";
++import {
++	DEFAULT_TRANSCRIPTION_MODEL,
++	TRANSCRIPTION_MODELS,
++} from "@/transcription/models";
++import type { WorkerMessage, WorkerResponse } from "./worker";
++
++type ProgressCallback = (progress: TranscriptionProgress) => void;
++
++class TranscriptionService {
++	private worker: Worker | null = null;
++	private currentModelId: TranscriptionModelId | null = null;
++	private isInitialized = false;
++	private isInitializing = false;
++
++	async transcribe({
++		audioData,
++		language = "auto",
++		modelId = DEFAULT_TRANSCRIPTION_MODEL,
++		onProgress,
++	}: {
++		audioData: Float32Array;
++		language?: TranscriptionLanguage;
++		modelId?: TranscriptionModelId;
++		onProgress?: ProgressCallback;
++	}): Promise<TranscriptionResult> {
++		await this.ensureWorker({ modelId, onProgress });
++
++		return new Promise((resolve, reject) => {
++			if (!this.worker) {
++				reject(new Error("Worker not initialized"));
++				return;
++			}
++
++			const handleMessage = (event: MessageEvent<WorkerResponse>) => {
++				const response = event.data;
++
++				switch (response.type) {
++					case "transcribe-progress":
++						onProgress?.({
++							status: "transcribing",
++							progress: response.progress,
++							message: "Transcribing audio...",
++						});
++						break;
++
++					case "transcribe-complete":
++						this.worker?.removeEventListener("message", handleMessage);
++						resolve({
++							text: response.text,
++							segments: response.segments,
++							language,
++						});
++						break;
++
++					case "transcribe-error":
++						this.worker?.removeEventListener("message", handleMessage);
++						reject(new Error(response.error));
++						break;
++
++					case "cancelled":
++						this.worker?.removeEventListener("message", handleMessage);
++						reject(new Error("Transcription cancelled"));
++						break;
++				}
++			};
++
++			this.worker.addEventListener("message", handleMessage);
++
++			this.worker.postMessage({
++				type: "transcribe",
++				audio: audioData,
++				language,
++			} satisfies WorkerMessage);
++		});
++	}
++
++	cancel() {
++		this.worker?.postMessage({ type: "cancel" } satisfies WorkerMessage);
++	}
++
++	private async ensureWorker({
++		modelId,
++		onProgress,
++	}: {
++		modelId: TranscriptionModelId;
++		onProgress?: ProgressCallback;
++	}): Promise<void> {
++		const needsNewModel = this.currentModelId !== modelId;
++
++		if (this.worker && this.isInitialized && !needsNewModel) {
++			return;
++		}
++
++		if (this.isInitializing && !needsNewModel) {
++			await this.waitForInit();
++			return;
++		}
++
++		this.terminate();
++		this.isInitializing = true;
++		this.isInitialized = false;
++
++		const model = TRANSCRIPTION_MODELS.find((m) => m.id === modelId);
++		if (!model) {
++			throw new Error(`Unknown model: ${modelId}`);
++		}
++
++		this.worker = new Worker(new URL("./worker.ts", import.meta.url), {
++			type: "module",
++		});
++
++		return new Promise((resolve, reject) => {
++			if (!this.worker) {
++				reject(new Error("No se pudo iniciar el modelo de subtítulos"));
++				return;
++			}
++			const timeout = setTimeout(() => {
++				this.isInitializing = false;
++				this.terminate();
++				reject(new Error("El modelo tardó demasiado en cargar. Revisa tu internet y toca Crear subtítulos otra vez, o importa un .srt."));
++			}, 120000);
++
++			const handleMessage = (event: MessageEvent<WorkerResponse>) => {
++				const response = event.data;
++
++				switch (response.type) {
++					case "init-progress":
++						onProgress?.({
++							status: "loading-model",
++							progress: response.progress,
++							message: `Loading ${model.name} model...`,
++						});
++						break;
++
++					case "init-complete":
++						clearTimeout(timeout);
++						this.worker?.removeEventListener("message", handleMessage);
++						this.isInitialized = true;
++						this.isInitializing = false;
++						this.currentModelId = modelId;
++						resolve();
++						break;
++
++					case "init-error":
++						clearTimeout(timeout);
++						this.worker?.removeEventListener("message", handleMessage);
++						this.isInitializing = false;
++						this.terminate();
++						reject(new Error(response.error));
++						break;
++				}
++			};
++
++			this.worker.addEventListener("message", handleMessage);
++
++			this.worker.postMessage({
++				type: "init",
++				modelId: model.huggingFaceId,
++			} satisfies WorkerMessage);
++		});
++	}
++
++	private waitForInit(): Promise<void> {
++		return new Promise((resolve) => {
++			const checkInit = () => {
++				if (this.isInitialized) {
++					resolve();
++				} else if (!this.isInitializing) {
++					resolve();
++				} else {
++					setTimeout(checkInit, 100);
++				}
++			};
++			checkInit();
++		});
++	}
++
++	terminate() {
++		this.worker?.terminate();
++		this.worker = null;
++		this.isInitialized = false;
++		this.isInitializing = false;
++		this.currentModelId = null;
++	}
++}
++
++export const transcriptionService = new TranscriptionService();
+diff --git a/apps/web/src/services/transcription/worker.ts b/apps/web/src/services/transcription/worker.ts
+index 0ced648..38e797d 100644
+--- a/apps/web/src/services/transcription/worker.ts
++++ b/apps/web/src/services/transcription/worker.ts
+@@ -1,176 +1,177 @@
+-import {
+-	pipeline,
+-	type AutomaticSpeechRecognitionPipeline,
+-	type AutomaticSpeechRecognitionOutput,
+-} from "@huggingface/transformers";
+-import type { TranscriptionSegment } from "@/transcription/types";
+-import {
+-	DEFAULT_CHUNK_LENGTH_SECONDS,
+-	DEFAULT_STRIDE_SECONDS,
+-} from "@/transcription/audio";
+-
+-export type WorkerMessage =
+-	| { type: "init"; modelId: string }
+-	| { type: "transcribe"; audio: Float32Array; language: string }
+-	| { type: "cancel" };
+-
+-export type WorkerResponse =
+-	| { type: "init-progress"; progress: number }
+-	| { type: "init-complete" }
+-	| { type: "init-error"; error: string }
+-	| { type: "transcribe-progress"; progress: number }
+-	| {
+-			type: "transcribe-complete";
+-			text: string;
+-			segments: TranscriptionSegment[];
+-	  }
+-	| { type: "transcribe-error"; error: string }
+-	| { type: "cancelled" };
+-
+-let transcriber: AutomaticSpeechRecognitionPipeline | null = null;
+-let cancelled = false;
+-let lastReportedProgress = -1;
+-const fileBytes = new Map<string, { loaded: number; total: number }>();
+-
+-self.onmessage = async (event: MessageEvent<WorkerMessage>) => {
+-	const message = event.data;
+-
+-	switch (message.type) {
+-		case "init":
+-			await handleInit({ modelId: message.modelId });
+-			break;
+-		case "transcribe":
+-			await handleTranscribe({
+-				audio: message.audio,
+-				language: message.language,
+-			});
+-			break;
+-		case "cancel":
+-			cancelled = true;
+-			self.postMessage({ type: "cancelled" } satisfies WorkerResponse);
+-			break;
+-	}
+-};
+-
+-async function handleInit({ modelId }: { modelId: string }) {
+-	lastReportedProgress = -1;
+-	fileBytes.clear();
+-
+-	try {
+-		transcriber = (await pipeline("automatic-speech-recognition", modelId, {
+-			dtype: "q4",
+-			device: "auto",
+-			progress_callback: (progressInfo: {
+-				status?: string;
+-				file?: string;
+-				loaded?: number;
+-				total?: number;
+-			}) => {
+-				const file = progressInfo.file;
+-				if (!file) return;
+-
+-				const loaded = progressInfo.loaded ?? 0;
+-				const total = progressInfo.total ?? 0;
+-
+-				if (progressInfo.status === "progress" && total > 0) {
+-					fileBytes.set(file, { loaded, total });
+-				} else if (progressInfo.status === "done") {
+-					const existing = fileBytes.get(file);
+-					if (existing) {
+-						fileBytes.set(file, {
+-							loaded: existing.total,
+-							total: existing.total,
+-						});
+-					}
+-				}
+-
+-				// sum all bytes
+-				let totalLoaded = 0;
+-				let totalSize = 0;
+-				for (const { loaded, total } of fileBytes.values()) {
+-					totalLoaded += loaded;
+-					totalSize += total;
+-				}
+-
+-				if (totalSize === 0) return;
+-
+-				const overallProgress = (totalLoaded / totalSize) * 100;
+-				const roundedProgress = Math.floor(overallProgress);
+-
+-				if (roundedProgress !== lastReportedProgress) {
+-					lastReportedProgress = roundedProgress;
+-					self.postMessage({
+-						type: "init-progress",
+-						progress: roundedProgress,
+-					} satisfies WorkerResponse);
+-				}
+-			},
+-		})) as unknown as AutomaticSpeechRecognitionPipeline;
+-
+-		self.postMessage({ type: "init-complete" } satisfies WorkerResponse);
+-	} catch (error) {
+-		self.postMessage({
+-			type: "init-error",
+-			error: error instanceof Error ? error.message : "Failed to load model",
+-		} satisfies WorkerResponse);
+-	}
+-}
+-
+-async function handleTranscribe({
+-	audio,
+-	language,
+-}: {
+-	audio: Float32Array;
+-	language: string;
+-}) {
+-	if (!transcriber) {
+-		self.postMessage({
+-			type: "transcribe-error",
+-			error: "Model not initialized",
+-		} satisfies WorkerResponse);
+-		return;
+-	}
+-
+-	cancelled = false;
+-
+-	try {
+-		const rawResult = await transcriber(audio, {
+-			chunk_length_s: DEFAULT_CHUNK_LENGTH_SECONDS,
+-			stride_length_s: DEFAULT_STRIDE_SECONDS,
+-			language: language === "auto" ? undefined : language,
+-			return_timestamps: true,
+-		});
+-
+-		if (cancelled) return;
+-
+-		const result: AutomaticSpeechRecognitionOutput = Array.isArray(rawResult)
+-			? rawResult[0]
+-			: rawResult;
+-
+-		const segments: TranscriptionSegment[] = [];
+-
+-		if (result.chunks) {
+-			for (const chunk of result.chunks) {
+-				if (chunk.timestamp && chunk.timestamp.length >= 2) {
+-					segments.push({
+-						text: chunk.text,
+-						start: chunk.timestamp[0] ?? 0,
+-						end: chunk.timestamp[1] ?? chunk.timestamp[0] ?? 0,
+-					});
+-				}
+-			}
+-		}
+-
+-		self.postMessage({
+-			type: "transcribe-complete",
+-			text: result.text,
+-			segments,
+-		} satisfies WorkerResponse);
+-	} catch (error) {
+-		if (cancelled) return;
+-		self.postMessage({
+-			type: "transcribe-error",
+-			error: error instanceof Error ? error.message : "Transcription failed",
+-		} satisfies WorkerResponse);
+-	}
+-}
++import {
++	pipeline,
++	type AutomaticSpeechRecognitionPipeline,
++	type AutomaticSpeechRecognitionOutput,
++} from "@huggingface/transformers";
++import type { TranscriptionSegment } from "@/transcription/types";
++import {
++	DEFAULT_CHUNK_LENGTH_SECONDS,
++	DEFAULT_STRIDE_SECONDS,
++} from "@/transcription/audio";
++
++export type WorkerMessage =
++	| { type: "init"; modelId: string }
++	| { type: "transcribe"; audio: Float32Array; language: string }
++	| { type: "cancel" };
++
++export type WorkerResponse =
++	| { type: "init-progress"; progress: number }
++	| { type: "init-complete" }
++	| { type: "init-error"; error: string }
++	| { type: "transcribe-progress"; progress: number }
++	| {
++			type: "transcribe-complete";
++			text: string;
++			segments: TranscriptionSegment[];
++	  }
++	| { type: "transcribe-error"; error: string }
++	| { type: "cancelled" };
++
++let transcriber: AutomaticSpeechRecognitionPipeline | null = null;
++let cancelled = false;
++let lastReportedProgress = -1;
++const fileBytes = new Map<string, { loaded: number; total: number }>();
++
++self.onmessage = async (event: MessageEvent<WorkerMessage>) => {
++	const message = event.data;
++
++	switch (message.type) {
++		case "init":
++			await handleInit({ modelId: message.modelId });
++			break;
++		case "transcribe":
++			await handleTranscribe({
++				audio: message.audio,
++				language: message.language,
++			});
++			break;
++		case "cancel":
++			cancelled = true;
++			self.postMessage({ type: "cancelled" } satisfies WorkerResponse);
++			break;
++	}
++};
++
++async function handleInit({ modelId }: { modelId: string }) {
++	lastReportedProgress = -1;
++	fileBytes.clear();
++
++	self.postMessage({ type: "init-progress", progress: 1 } satisfies WorkerResponse);
++	try {
++		transcriber = (await pipeline("automatic-speech-recognition", modelId, {
++			dtype: "q4",
++			device: "auto",
++			progress_callback: (progressInfo: {
++				status?: string;
++				file?: string;
++				loaded?: number;
++				total?: number;
++			}) => {
++				const file = progressInfo.file;
++				if (!file) return;
++
++				const loaded = progressInfo.loaded ?? 0;
++				const total = progressInfo.total ?? 0;
++
++				if (progressInfo.status === "progress" && total > 0) {
++					fileBytes.set(file, { loaded, total });
++				} else if (progressInfo.status === "done") {
++					const existing = fileBytes.get(file);
++					if (existing) {
++						fileBytes.set(file, {
++							loaded: existing.total,
++							total: existing.total,
++						});
++					}
++				}
++
++				// sum all bytes
++				let totalLoaded = 0;
++				let totalSize = 0;
++				for (const { loaded, total } of fileBytes.values()) {
++					totalLoaded += loaded;
++					totalSize += total;
++				}
++
++				if (totalSize === 0) return;
++
++				const overallProgress = (totalLoaded / totalSize) * 100;
++				const roundedProgress = Math.floor(overallProgress);
++
++				if (roundedProgress !== lastReportedProgress) {
++					lastReportedProgress = roundedProgress;
++					self.postMessage({
++						type: "init-progress",
++						progress: roundedProgress,
++					} satisfies WorkerResponse);
++				}
++			},
++		})) as unknown as AutomaticSpeechRecognitionPipeline;
++
++		self.postMessage({ type: "init-complete" } satisfies WorkerResponse);
++	} catch (error) {
++		self.postMessage({
++			type: "init-error",
++			error: error instanceof Error ? error.message : "Failed to load model",
++		} satisfies WorkerResponse);
++	}
++}
++
++async function handleTranscribe({
++	audio,
++	language,
++}: {
++	audio: Float32Array;
++	language: string;
++}) {
++	if (!transcriber) {
++		self.postMessage({
++			type: "transcribe-error",
++			error: "Model not initialized",
++		} satisfies WorkerResponse);
++		return;
++	}
++
++	cancelled = false;
++
++	try {
++		const rawResult = await transcriber(audio, {
++			chunk_length_s: DEFAULT_CHUNK_LENGTH_SECONDS,
++			stride_length_s: DEFAULT_STRIDE_SECONDS,
++			language: language === "auto" ? undefined : language,
++			return_timestamps: true,
++		});
++
++		if (cancelled) return;
++
++		const result: AutomaticSpeechRecognitionOutput = Array.isArray(rawResult)
++			? rawResult[0]
++			: rawResult;
++
++		const segments: TranscriptionSegment[] = [];
++
++		if (result.chunks) {
++			for (const chunk of result.chunks) {
++				if (chunk.timestamp && chunk.timestamp.length >= 2) {
++					segments.push({
++						text: chunk.text,
++						start: chunk.timestamp[0] ?? 0,
++						end: chunk.timestamp[1] ?? chunk.timestamp[0] ?? 0,
++					});
++				}
++			}
++		}
++
++		self.postMessage({
++			type: "transcribe-complete",
++			text: result.text,
++			segments,
++		} satisfies WorkerResponse);
++	} catch (error) {
++		if (cancelled) return;
++		self.postMessage({
++			type: "transcribe-error",
++			error: error instanceof Error ? error.message : "Transcription failed",
++		} satisfies WorkerResponse);
++	}
++}
 diff --git a/apps/web/src/site/brand.ts b/apps/web/src/site/brand.ts
 index 2701608..71e7320 100644
 --- a/apps/web/src/site/brand.ts
@@ -11470,10 +12295,19 @@ index 56b3f6c..b0ea6ef 100644
  	}
  }
 diff --git a/apps/web/src/subtitles/components/assets-view.tsx b/apps/web/src/subtitles/components/assets-view.tsx
-index 84480fa..63bbb39 100644
+index 84480fa..21d15c5 100644
 --- a/apps/web/src/subtitles/components/assets-view.tsx
 +++ b/apps/web/src/subtitles/components/assets-view.tsx
-@@ -85,7 +85,7 @@ function processingReducer(
+@@ -7,7 +7,7 @@ import {
+ 	SelectTrigger,
+ 	SelectValue,
+ } from "@/components/ui/select";
+-import { useReducer, useRef, useState } from "react";
++import { useEffect, useReducer, useRef, useState } from "react";
+ import { extractTimelineAudio } from "@/media/mediabunny";
+ import { useEditor } from "@/editor/use-editor";
+ import { TRANSCRIPTION_DIAGNOSTICS_SCOPE } from "@/transcription/diagnostics";
+@@ -85,11 +85,18 @@ function processingReducer(
  
  export function Captions() {
  	const [selectedLanguage, setSelectedLanguage] =
@@ -11482,12 +12316,23 @@ index 84480fa..63bbb39 100644
  	const [processing, dispatch] = useReducer(processingReducer, IDLE_STATE);
  	const containerRef = useRef<HTMLDivElement>(null);
  	const fileInputRef = useRef<HTMLInputElement>(null);
-@@ -101,10 +101,10 @@ export function Captions() {
+ 	const editor = useEditor();
++	const [elapsed, setElapsed] = useState(0);
++	useEffect(() => {
++		if (processing.status !== "processing") { setElapsed(0); return; }
++		const started = Date.now();
++		const id = setInterval(() => setElapsed(Math.floor((Date.now() - started) / 1000)), 1000);
++		return () => clearInterval(id);
++	}, [processing.status]);
+ 
+ 	const isProcessing = processing.status === "processing";
+ 
+@@ -101,10 +108,10 @@ export function Captions() {
  		if (progress.status === "loading-model") {
  			dispatch({
  				type: "update_step",
 -				step: `Loading model ${Math.round(progress.progress)}%`,
-+				step: `Cargando modelo ${Math.round(progress.progress)}%`,
++				step: `Cargando modelo ligero ${Math.round(progress.progress)}% · primera vez descarga, luego queda guardado`,
  			});
  		} else if (progress.status === "transcribing") {
 -			dispatch({ type: "update_step", step: "Transcribing..." });
@@ -11495,7 +12340,7 @@ index 84480fa..63bbb39 100644
  		}
  	};
  
-@@ -118,7 +118,7 @@ export function Captions() {
+@@ -118,7 +125,7 @@ export function Captions() {
  	};
  
  	const handleGenerateTranscript = async () => {
@@ -11504,7 +12349,7 @@ index 84480fa..63bbb39 100644
  		try {
  			const audioBlob = await extractTimelineAudio({
  				tracks: editor.scenes.getActiveScene().tracks,
-@@ -126,7 +126,7 @@ export function Captions() {
+@@ -126,7 +133,7 @@ export function Captions() {
  				totalDuration: editor.timeline.getTotalDuration(),
  			});
  
@@ -11513,7 +12358,7 @@ index 84480fa..63bbb39 100644
  			const { samples } = await decodeAudioToFloat32({
  				audioBlob,
  				sampleRate: DEFAULT_TRANSCRIPTION_SAMPLE_RATE,
-@@ -138,11 +138,11 @@ export function Captions() {
+@@ -138,11 +145,11 @@ export function Captions() {
  				onProgress: handleProgress,
  			});
  
@@ -11527,7 +12372,7 @@ index 84480fa..63bbb39 100644
  				return;
  			}
  
-@@ -154,17 +154,31 @@ export function Captions() {
+@@ -154,17 +161,31 @@ export function Captions() {
  				error:
  					error instanceof Error
  						? error.message
@@ -11561,7 +12406,7 @@ index 84480fa..63bbb39 100644
  		try {
  			const input = await file.text();
  			const result = parseSubtitleFile({
-@@ -175,22 +189,22 @@ export function Captions() {
+@@ -175,22 +196,22 @@ export function Captions() {
  			if (result.captions.length === 0) {
  				dispatch({
  					type: "fail",
@@ -11588,7 +12433,7 @@ index 84480fa..63bbb39 100644
  				);
  			}
  
-@@ -202,7 +216,7 @@ export function Captions() {
+@@ -202,7 +223,7 @@ export function Captions() {
  				error:
  					error instanceof Error
  						? error.message
@@ -11597,7 +12442,7 @@ index 84480fa..63bbb39 100644
  			});
  		}
  	};
-@@ -239,7 +253,7 @@ export function Captions() {
+@@ -239,7 +260,7 @@ export function Captions() {
  
  	return (
  		<PanelView
@@ -11606,7 +12451,7 @@ index 84480fa..63bbb39 100644
  			contentClassName="px-0 flex flex-col h-full"
  			actions={
  				<TooltipProvider>
-@@ -268,7 +282,7 @@ export function Captions() {
+@@ -268,7 +289,7 @@ export function Captions() {
  							className="items-center justify-center gap-1.5"
  						>
  							<HugeiconsIcon icon={CloudUploadIcon} />
@@ -11615,7 +12460,7 @@ index 84480fa..63bbb39 100644
  						</Button>
  					</div>
  				</TooltipProvider>
-@@ -289,16 +303,16 @@ export function Captions() {
+@@ -289,16 +310,16 @@ export function Captions() {
  			>
  				<SectionContent className="flex flex-col gap-4 h-full pt-1">
  					<SectionFields>
@@ -11635,7 +12480,7 @@ index 84480fa..63bbb39 100644
  									{TRANSCRIPTION_LANGUAGES.map((language) => (
  										<SelectItem key={language.code} value={language.code}>
  											{language.name}
-@@ -309,6 +323,26 @@ export function Captions() {
+@@ -309,6 +330,26 @@ export function Captions() {
  						</SectionField>
  					</SectionFields>
  
@@ -11643,17 +12488,17 @@ index 84480fa..63bbb39 100644
 +						<p className="text-muted-foreground mb-2 text-xs">
 +							Estilo para todos los subtítulos ya creados
 +						</p>
-+						<div className="flex flex-wrap gap-1.5">
-+							<Button size="sm" variant="secondary" onClick={() => applyCaptionStyle({ fontFamily: "Arial", fontSize: 20, fontWeight: "bold", color: "#ffffff", "background.enabled": true, "background.color": "#000000" })}>
++						<div className="grid grid-cols-2 gap-2">
++							<Button size="default" variant="secondary" onClick={() => applyCaptionStyle({ fontFamily: "Arial", fontSize: 20, fontWeight: "bold", color: "#ffffff", "background.enabled": true, "background.color": "#000000" })}>
 +								Caja negra
 +							</Button>
-+							<Button size="sm" variant="secondary" onClick={() => applyCaptionStyle({ fontFamily: "Impact", fontSize: 24, fontWeight: "bold", color: "#ffd400", "background.enabled": false })}>
++							<Button size="default" variant="secondary" onClick={() => applyCaptionStyle({ fontFamily: "Impact", fontSize: 24, fontWeight: "bold", color: "#ffd400", "background.enabled": false })}>
 +								Impacto
 +							</Button>
-+							<Button size="sm" variant="secondary" onClick={() => applyCaptionStyle({ fontFamily: "Arial", fontSize: 22, fontWeight: "bold", color: "#c4b5fd", "background.enabled": false })}>
++							<Button size="default" variant="secondary" onClick={() => applyCaptionStyle({ fontFamily: "Arial", fontSize: 22, fontWeight: "bold", color: "#c4b5fd", "background.enabled": false })}>
 +								Neón
 +							</Button>
-+							<Button size="sm" variant="secondary" onClick={() => applyCaptionStyle({ fontFamily: "Verdana", fontSize: 18, color: "#ffffff", "background.enabled": false })}>
++							<Button size="default" variant="secondary" onClick={() => applyCaptionStyle({ fontFamily: "Verdana", fontSize: 18, color: "#ffffff", "background.enabled": false })}>
 +								Limpio
 +							</Button>
 +						</div>
@@ -11662,15 +12507,21 @@ index 84480fa..63bbb39 100644
  					<Button
  						type="button"
  						className="mt-auto w-full"
-@@ -316,7 +350,7 @@ export function Captions() {
+@@ -316,8 +357,13 @@ export function Captions() {
  						disabled={isProcessing || activeDiagnostics.length > 0}
  					>
  						{isProcessing && <Spinner className="mr-1" />}
 -						{isProcessing ? processing.step : "Generate transcript"}
-+						{isProcessing ? processing.step : "Crear subtítulos"}
++						{isProcessing ? `${processing.step} · ${elapsed}s` : "Crear subtítulos"}
  					</Button>
++					{isProcessing && (
++						<Button type="button" variant="outline" className="w-full" onClick={() => { transcriptionService.cancel(); transcriptionService.terminate(); dispatch({ type: "fail", error: "Cancelado. Puedes intentarlo otra vez o importar un .srt." }); }}>
++							Cancelar
++						</Button>
++					)}
  					{error && (
  						<div className="bg-destructive/10 border-destructive/20 rounded-md border p-3">
+ 							<p className="text-destructive text-sm">{error}</p>
 diff --git a/apps/web/src/text/components/assets-view.tsx b/apps/web/src/text/components/assets-view.tsx
 index 036bc89..b483744 100644
 --- a/apps/web/src/text/components/assets-view.tsx
@@ -11803,6 +12654,72 @@ index 036bc89..b483744 100644
  		</PanelView>
  	);
  }
+diff --git a/apps/web/src/timeline/audio-separation/index.ts b/apps/web/src/timeline/audio-separation/index.ts
+index 6917378..061b0af 100644
+--- a/apps/web/src/timeline/audio-separation/index.ts
++++ b/apps/web/src/timeline/audio-separation/index.ts
+@@ -81,7 +81,7 @@ export function buildSeparatedAudioElement({
+ 		type: "audio",
+ 		sourceType: "upload",
+ 		mediaId: sourceElement.mediaId,
+-		name: sourceElement.name,
++		name: `Audio separado · ${sourceElement.name}`,
+ 		duration: sourceElement.duration,
+ 		startTime: sourceElement.startTime,
+ 		trimStart: sourceElement.trimStart,
+@@ -93,6 +93,12 @@ export function buildSeparatedAudioElement({
+ 					? sourceElement.params.volume
+ 					: DEFAULTS.element.volume,
+ 			muted: sourceElement.params.muted === true,
++			"audio.clean": typeof sourceElement.params["audio.clean"] === "number" ? sourceElement.params["audio.clean"] : 0,
++			"audio.bass": typeof sourceElement.params["audio.bass"] === "number" ? sourceElement.params["audio.bass"] : 0,
++			"audio.treble": typeof sourceElement.params["audio.treble"] === "number" ? sourceElement.params["audio.treble"] : 0,
++			"audio.fadeIn": typeof sourceElement.params["audio.fadeIn"] === "number" ? sourceElement.params["audio.fadeIn"] : 0,
++			"audio.fadeOut": typeof sourceElement.params["audio.fadeOut"] === "number" ? sourceElement.params["audio.fadeOut"] : 0,
++			"audio.normalize": sourceElement.params["audio.normalize"] === true,
+ 		},
+ 		retime: sourceElement.retime
+ 			? {
+@@ -110,10 +116,10 @@ export function getSourceAudioActionLabel({
+ 	element,
+ }: {
+ 	element: VideoElement;
+-}): "Extract audio" | "Recover audio" {
++}): "Separar audio" | "Recuperar audio" {
+ 	return isSourceAudioSeparated({ element })
+-		? "Recover audio"
+-		: "Extract audio";
++		? "Recuperar audio"
++		: "Separar audio";
+ }
+ 
+ function cloneVolumeAnimations({
+diff --git a/apps/web/src/timeline/components/timeline-element.tsx b/apps/web/src/timeline/components/timeline-element.tsx
+index 1b549a1..60b16d5 100644
+--- a/apps/web/src/timeline/components/timeline-element.tsx
++++ b/apps/web/src/timeline/components/timeline-element.tsx
+@@ -343,7 +343,7 @@ export function TimelineElement({
+ 	const sourceAudioLabel =
+ 		element.type === "video"
+ 			? getSourceAudioActionLabel({ element })
+-			: "Extract audio";
++			: "Separar audio";
+ 	const isElementSourceAudioSeparated =
+ 		element.type === "video" && isSourceAudioSeparated({ element });
+ 	const hasKeyframes = elementKeyframes.length > 0;
+diff --git a/apps/web/src/timeline/components/timeline-toolbar.tsx b/apps/web/src/timeline/components/timeline-toolbar.tsx
+index 22acd44..26eb9a2 100644
+--- a/apps/web/src/timeline/components/timeline-toolbar.tsx
++++ b/apps/web/src/timeline/components/timeline-toolbar.tsx
+@@ -121,7 +121,7 @@ function ToolbarLeftSection() {
+ 			? getSourceAudioActionLabel({
+ 					element: selectedElement.element,
+ 				})
+-			: "Extract audio";
++			: "Separar audio";
+ 	const isSelectedSourceAudioSeparated =
+ 		selectedElement?.element.type === "video" &&
+ 		isSourceAudioSeparated({
 diff --git a/apps/web/src/transcription/languages.ts b/apps/web/src/transcription/languages.ts
 index e567814..ec4f359 100644
 --- a/apps/web/src/transcription/languages.ts
@@ -11816,6 +12733,25 @@ index e567814..ec4f359 100644
  	{ code: "it", name: "Italian" },
  	{ code: "fr", name: "French" },
  	{ code: "de", name: "German" },
+diff --git a/apps/web/src/transcription/models.ts b/apps/web/src/transcription/models.ts
+index ee9047e..f93d520 100644
+--- a/apps/web/src/transcription/models.ts
++++ b/apps/web/src/transcription/models.ts
+@@ -11,7 +11,7 @@ export const TRANSCRIPTION_MODELS: TranscriptionModel[] = [
+ 		description: "Fastest, lower accuracy",
+ 	},
+ 	{
+-		id: "whisper-small",
++		id: "whisper-tiny",
+ 		name: "Small",
+ 		huggingFaceId: "onnx-community/whisper-small",
+ 		description: "Good balance of speed and accuracy",
+@@ -31,4 +31,4 @@ export const TRANSCRIPTION_MODELS: TranscriptionModel[] = [
+ ];
+ 
+ export const DEFAULT_TRANSCRIPTION_MODEL: TranscriptionModelId =
+-	"whisper-small";
++	"whisper-tiny";
 diff --git a/apps/web/wrangler.jsonc b/apps/web/wrangler.jsonc
 deleted file mode 100644
 index 7162e58..0000000
